@@ -21,7 +21,7 @@ main strong{display:block;font-size:30px}
 .drawn main{display:none}
 #desk{position:fixed;inset:0;width:100%;height:100%;display:block}
 #desk a,#desk .lamp{cursor:pointer;outline:none}
-#desk .lift{transition:transform .35s cubic-bezier(.2,.8,.3,1)}
+#desk .lift{transition:transform .35s cubic-bezier(.2,.8,.3,1);pointer-events:none}
 #desk a:hover .lift,#desk a:focus-visible .lift{transform:translateY(-9px)}
 #desk .name{font-weight:700;fill:#fff}
 #desk .say{fill:#fff;opacity:.94}
@@ -32,8 +32,14 @@ main strong{display:block;font-size:30px}
 #desk .glow{opacity:0;transition:opacity .5s;pointer-events:none}
 #desk .lit .glow,#desk.lit .glow{opacity:1}
 #desk .float{animation:float 9s ease-in-out infinite alternate}
+#desk .flame{transform-box:fill-box;transform-origin:50% 0;animation:flame .5s ease-in-out infinite alternate}
+#desk .slot{transition:transform .25s}
+#desk .slot.on{transform:scale(1.07)}
+#desk .sec{animation:sec 60s linear infinite}
 #desk .steam path{animation:steam 6s ease-in-out infinite;opacity:0}
 #desk .steam path+path{animation-delay:-3s}
+@keyframes flame{to{transform:scaleY(.8)}}
+@keyframes sec{to{transform:rotate(360deg)}}
 @keyframes float{to{transform:translate(9px,-11px)}}
 @keyframes steam{0%{opacity:0;transform:translateY(8px)}45%{opacity:.5}100%{opacity:0;transform:translateY(-14px)}}
-@media(prefers-reduced-motion:reduce){#desk *{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){#desk *{animation:none!important;transition:none!important}#desk .sec{display:none}}
