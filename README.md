@@ -1,17 +1,16 @@
 # lakp44.github.io
 
-[https://lakp44.github.io/](https://lakp44.github.io/)의 첫 화면입니다. 직접 만든 웹사이트로 가는 링크를 모아 둡니다.
+직접 만든 웹사이트로 이어지는 첫 화면입니다. 창가 책상 그림에서 창밖 우주는 ORBITAL, 펼친 책은 락락 북리뷰 에디터, 시계는 Life Planner로 이어집니다. 하늘과 방의 빛, 시곗바늘은 접속한 시각을 따르고, 스탠드는 누르면 켜고 끌 수 있습니다.
 
-| 사이트 | 주소 |
-| --- | --- |
-| ORBITAL | https://lakp44.github.io/orbital_english/ |
-| 락락 북리뷰 에디터 | https://lakp44.github.io/rakrak-book-review-editor/ |
-| Life Planner | https://lakp44.github.io/life_planner_releases/ |
+https://lakp44.github.io/
 
-## 사이트 추가하기
+## 파일
 
-1. `images/`에 화면 그림을 넣습니다.
-2. `index.html`에서 `<a class="site …">` 묶음 하나를 복사해 주소·이름·설명·그림을 바꿉니다.
-3. `style.css`에 새 묶음의 배경색과 그림 위치를 추가합니다.
+- `index.html`: 사이트 이름, 주소, 설명. 여기만 고치면 그림 속 글자에도 반영됩니다.
+- `desk.js`: 책상 그림과 시간별 색
+- `style.css`: 글꼴, 움직임, 그림을 그리지 못할 때의 목록 모양
+- `fonts/`: 화면에 쓰는 글자만 담은 글꼴. 문구를 바꾸면 `python make-fonts.py <마루 부리 ttf 폴더>`로 다시 만듭니다(fonttools, brotli 필요).
 
-빌드 과정은 없습니다. `main`에 올리면 그대로 게시됩니다.
+주소 뒤에 `?h=21`처럼 시각을 붙이면 그 시각의 화면을 미리 볼 수 있습니다.
+
+사이트를 추가할 때는 `index.html`에 링크를 하나 더 넣고, `desk.js`에 그 사이트를 나타낼 물건을 그립니다.

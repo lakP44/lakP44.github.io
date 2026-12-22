@@ -1,52 +1,39 @@
-*{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:#fff;color:#14161d;font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all}
-a{color:inherit}
-:focus-visible{outline:3px solid #2f62d9;outline-offset:3px}
+@font-face{font-family:Desk;src:url(fonts/desk-regular.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Desk;src:url(fonts/desk-bold.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--wall:#c9d6cf;--ink:#1c2825;--sky1:#6fb1de;--sky2:#d3ebf2;--sky-ink:#0b2338;--desk:#9a6642;--star:0;--serif:Desk,'Noto Serif KR',Batang,serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--wall);color:var(--ink);font:17px/1.6 var(--serif);word-break:keep-all}
+h1{margin:0;font:700 26px/1.3 var(--serif)}
+a{color:inherit;text-underline-offset:5px}
+header{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:16px clamp(18px,2.6vw,40px)}
+header a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+header a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:6px}
 
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;padding:26px clamp(20px,3vw,44px) 24px}
-h1{margin:0;font-size:clamp(34px,4vw,48px);line-height:1.05;letter-spacing:-.03em}
-header p{margin:0;color:#4c515e}
-header a{margin-left:auto;padding:10px 0;font-weight:600;text-underline-offset:4px}
+/* 그림을 그리지 못하는 환경에서 보이는 목록 */
+main{display:grid;gap:26px;padding:20px clamp(18px,2.6vw,40px)}
+main a{display:block}
+main strong{display:block;font-size:30px}
 
-main{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.site{display:flex;flex-direction:column;min-height:460px;overflow:hidden;text-decoration:none}
-.site:focus-visible{outline-offset:-6px}
-.picture{flex:1;position:relative;display:block;min-height:260px}
-.picture img{position:absolute;transition:transform .35s ease}
-.text{display:block;padding:26px clamp(20px,2.4vw,36px) 34px}
-.text strong{display:block;margin-bottom:6px;font-size:clamp(25px,2.3vw,32px);line-height:1.2;letter-spacing:-.02em}
-.text span{display:block;max-width:32ch;text-wrap:balance}
-.site:hover strong,.site:focus-visible strong{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
-
-.orbital{background:#101a3a;color:#f3f6ff}
-.orbital img{inset:0;width:100%;height:100%;object-fit:cover;object-position:74% 50%}
-.orbital:hover img{transform:scale(1.03)}
-.orbital:focus-visible{outline-color:#ffc857}
-
-.review{background:#9c4457;color:#fff6f1}
-.review img{height:auto;box-shadow:0 14px 30px rgb(40 8 18 / .38)}
-.review:focus-visible{outline-color:#ffc857}
-.review .cover{width:min(46%,250px);left:50%;top:50%;transform:translate(-92%,-56%) rotate(-5deg)}
-.review .page{width:min(50%,270px);left:50%;top:50%;transform:translate(-12%,-42%) rotate(3deg)}
-.review:hover .cover{transform:translate(-97%,-57%) rotate(-7deg)}
-.review:hover .page{transform:translate(-7%,-41%) rotate(4deg)}
-
-.planner{background:#ffc857;color:#2b2106}
-.planner img{left:50%;top:50%;height:min(84%,440px);width:auto;max-width:86%;aspect-ratio:1;object-fit:contain;transform:translate(-50%,-48%);filter:drop-shadow(0 12px 20px rgb(110 70 0 / .3))}
-.planner:hover img{transform:translate(-50%,-48%) rotate(6deg)}
-
-/* 두 칸일 때 홀수로 남는 마지막 사이트는 한 줄을 모두 쓴다. */
-@media(max-width:960px){
-  main{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .site:last-child:nth-child(odd){grid-column:1/-1}
-}
-@media(max-width:640px){
-  main{grid-template-columns:minmax(0,1fr)}
-  .site{min-height:0}
-  .picture{flex:none;height:min(66vw,320px);min-height:0}
-  .review .cover{width:auto;height:80%;top:53%}
-  .review .page{width:auto;height:76%;top:53%}
-  .text{padding-top:20px;padding-bottom:28px}
-}
-@media(prefers-reduced-motion:reduce){.picture img{transition:none}.site:hover img{transition:none}}
+.drawn body{overflow:hidden}
+.drawn header{position:fixed;inset:0 0 auto}
+.drawn main{display:none}
+#desk{position:fixed;inset:0;width:100%;height:100%;display:block}
+#desk a,#desk .lamp{cursor:pointer;outline:none}
+#desk .lift{transition:transform .35s cubic-bezier(.2,.8,.3,1)}
+#desk a:hover .lift,#desk a:focus-visible .lift{transform:translateY(-9px)}
+#desk .name{font-weight:700;fill:#fff}
+#desk .say{fill:#fff;opacity:.94}
+#desk .sky text{fill:var(--sky-ink);opacity:1}
+#desk a:hover .name,#desk a:focus-visible .name{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+#desk .ring{fill:none;stroke:#fff;stroke-width:4;opacity:0}
+#desk a:focus-visible .ring,#desk .lamp:focus-visible .ring{opacity:1}
+#desk .glow{opacity:0;transition:opacity .5s;pointer-events:none}
+#desk .lit .glow,#desk.lit .glow{opacity:1}
+#desk .float{animation:float 9s ease-in-out infinite alternate}
+#desk .steam path{animation:steam 6s ease-in-out infinite;opacity:0}
+#desk .steam path+path{animation-delay:-3s}
+@keyframes float{to{transform:translate(9px,-11px)}}
+@keyframes steam{0%{opacity:0;transform:translateY(8px)}45%{opacity:.5}100%{opacity:0;transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){#desk *{animation:none!important;transition:none!important}}
