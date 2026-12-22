@@ -67,8 +67,8 @@ ${tall?'':`<g pointer-events="none"><rect x="${wx-96}" y="${wy-40}" width="${ww+
    <g fill="none" stroke="#c9b7a2" stroke-width="5" stroke-linecap="round"><path d="M-104-108q42-6 82 7M-104-87q42-6 82 7M-104-66q42-6 82 7M-104-45q26-4 48-1M24-63q40-13 80-7M24-42q26-9 50-7"/></g><path d="M22-95q42-13 84-7" fill="none" stroke="#ffd94f" stroke-width="16"/></g></g>
  ${text(0,30,site.review,'middle',tall)}<rect class="ring" x="-172" y="-226" width="344" height="${222+deskH}" rx="10"/></g></a>
 
-<g transform="translate(${tall?-999:lx} ${top})">
- <g class="lamp" role="button" tabindex="${tall?-1:0}" aria-label="스탠드 켜고 끄기"><rect x="-60" y="-300" width="132" height="310" fill="transparent"/>
+<g${tall?' display="none"':''} transform="translate(${lx} ${top})">
+ <g class="lamp" role="button" tabindex="0" aria-label="스탠드 켜고 끄기"><rect x="-60" y="-300" width="132" height="310" fill="transparent"/>
   <ellipse cy="4" rx="66" ry="7" opacity=".18"/><path d="M-50 2q0-13 13-13h74q13 0 13 13z" fill="#24433c"/><path d="M0-10L-30-150 48-250" fill="none" stroke="#24433c" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-30" cy="-150" r="9" fill="#2f5d52"/>
   <g transform="translate(48 -254) rotate(-34)"><path class="glow" d="M-44 46H44L118 292H-118z" fill="url(#beam)"/><circle cy="44" r="19" fill="#fbf2dc"/><circle class="glow" cy="44" r="19" fill="#ffe08a"/><path d="M-15-16q15-9 30 0L46 46H-46z" fill="#2f5d52"/><path d="M-15-16q15-9 30 0l5 10q-20-9-40 0z" fill="#24433c"/></g>
   <rect class="ring" x="-66" y="-306" width="192" height="320" rx="10"/></g></g>
