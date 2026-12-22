@@ -1,7 +1,10 @@
 // 책상의 움직임: 로켓 발사, 책장 넘기기, 시계 한 바퀴.
-// 가만히 두면 하나씩 차례로 움직이고, 커서를 올리면 그 물건이 바로 움직인다. 주소에 ?move=hover 를 붙이면 커서를 올릴 때만 움직인다.
+// 가만히 두면 하나씩 차례로 움직이고, 커서를 올리면 그 물건이 바로 움직인다.
+// 기기에서 움직임 줄이기(Windows의 애니메이션 효과 끄기 등)를 쓰면 커서를 올릴 때만 움직인다.
+// 미리보기: ?move=hover 커서를 올릴 때만, ?move=auto 기기 설정과 상관없이 자동으로.
 const deskMotion=(()=>{
-const calm=matchMedia('(prefers-reduced-motion:reduce)'),hoverOnly=new URLSearchParams(location.search).get('move')==='hover';
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),want=new URLSearchParams(location.search).get('move');
+calm.addEventListener('change',()=>dispatchEvent(new Event('resize')));
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>t*t*(3-2*t),soft=t=>t<.5?4*t**3:1-(2-2*t)**3/2,out=t=>1-(1-t)**3,wait=ms=>new Promise(r=>setTimeout(r,ms)),f=v=>v.toFixed(2);
 let run=0,over=null,busy={},acts={},base=0,spin=0,hand=null,slices=[],slots=[],spread=0;
 
@@ -74,14 +77,13 @@ function clock(svg){
 return {
  hour(h){base=h/24*360;point();},
  start(svg,g){
-  const me=++run;busy={};slots=g.slots;rocket(svg,g);book(svg);clock(svg);
-  if(calm.matches)return;
+  const me=++run,still=calm.matches&&want!=='auto';busy={};document.documentElement.classList.toggle('still',still);slots=g.slots;rocket(svg,g);book(svg);clock(svg);
   for(const a of svg.querySelectorAll('a')){
    const name=a.dataset.site,go=async()=>{if(over===name)return;over=name;while(me===run&&over===name){await play(name);await wait(600);}},stop=()=>{if(over===name)over=null;};
    a.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')go();});a.addEventListener('pointerleave',stop);
    a.addEventListener('focus',()=>{if(a.matches(':focus-visible'))go();});a.addEventListener('blur',stop);
   }
-  if(!hoverOnly)(async()=>{
+  if(!still&&want!=='hover')(async()=>{
    const quiet=()=>me===run&&!over&&!document.hidden;
    await wait(1800);
    while(me===run){
