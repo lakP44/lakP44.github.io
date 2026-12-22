@@ -33,10 +33,10 @@ function draw(){
  const say=Math.max(tall?25:17,13.5/k),name=Math.max(tall?33:25,17/k),line=say*1.42,cx=W/2;
  const text=(x,y,s,anchor,split)=>{const L=split?s.say.split('|').map(v=>v.trim()):[s.say.replace('|','')];return `<text class="name" x="${x}" y="${y+name*.8}" font-size="${name}" text-anchor="${anchor}">${esc(s.name)}</text>`+L.map((l,i)=>`<text class="say" x="${x}" y="${y+name*.95+line*(i+.95)}" font-size="${say}" text-anchor="${anchor}">${esc(l)}</text>`).join('');};
  const deskH=26+name+line*(tall?2:1)+Math.max(tall?70:34,18/k),top=H-deskH;
- const ww=tall?Math.min(W-130,640):Math.min(W*.5,860),wy=Math.max(tall?120:62,72/k),wh=tall?top-wy-330:top-wy-150,wx=cx-ww/2;
+ const ww=tall?Math.min(W-130,640):Math.max(Math.min(W*.5,860),2*(60+say*11.8)),wy=Math.max(tall?120:62,72/k),wh=tall?top-wy-330:top-wy-150,wx=cx-ww/2;
  const bx=tall?cx-ww*.27:cx-390,px=tall?cx+ww*.31:cx+Math.max(405,ww*.5+20),lx=bx-205;
  const hw=ww/2,bar=30+name+line*2+32,stars=[[.09,.44],[.17,.68],[.29,.5],[.38,.12],[.45,.34],[.56,.1],[.63,.6],[.7,.13],[.88,.56],[.94,.12],[.8,.78],[.34,.82]].filter(([x,y])=>y*wh>bar||x*ww>50+say*15).map(([x,y],i)=>`<circle cx="${x*ww}" cy="${y*wh}" r="${[2.6,1.7,2][i%3]}"/>`).join('');
- const rx=ww*(tall?.36:.4),ry=tall?bar+(wh-bar)*.52:wh*.56,sx=ww*.75,sy=tall?bar+(wh-bar)*.3:wh*.36;
+ const rx=ww*(tall?.36:.4),ry=tall?bar+(wh-bar)*.52:Math.max(wh*.56,26+name+line*2+96),sx=ww*.75,sy=tall?bar+(wh-bar)*.3:wh*.36;
  const curtain=(x,dir)=>`<g transform="translate(${x} ${wy-34}) scale(${dir} 1)"><path d="M0 0H74C80 ${wh*.4} 66 ${wh*.7} 56 ${wh+58}H4C-4 ${wh*.6} 2 ${wh*.3} 0 0z" fill="#f6efe2"/><path d="M22 4C24 ${wh*.4} 20 ${wh*.7} 17 ${wh+56}M46 4C50 ${wh*.4} 42 ${wh*.7} 36 ${wh+56}" fill="none" stroke="#000" stroke-opacity=".07" stroke-width="7"/></g>`;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  svg.innerHTML=`<defs>
