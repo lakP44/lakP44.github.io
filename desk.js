@@ -18,7 +18,7 @@ function light(){
  const h=hour(),i=Math.max(0,KEYS.findIndex((k,n)=>n&&h<=k[0])-1),a=KEYS[i],b=KEYS[i+1],t=(h-a[0])/(b[0]-a[0]),c=n=>mix(a[n],b[n],t),wall=c(3),sky=c(1),set=(k,v)=>root.style.setProperty(k,v);
  set('--sky1',sky);set('--sky2',c(2));set('--wall',wall);set('--desk',c(4));set('--star',a[5]+(b[5]-a[5])*t);set('--ink',ink([wall],'#1c2825'));set('--sky-ink',ink([sky],'#0b2338'));
  document.querySelector('meta[name=theme-color]').content=wall;
- const on=lampByHand??(h>=17.3||h<6.8);svg.classList.toggle('lit',on);const L=svg.querySelector('.lamp');L.setAttribute('aria-pressed',on);
+ const on=lampByHand??(h>=17.3||h<6.8);svg.classList.toggle('lit',on);svg.querySelector('.lamp')?.setAttribute('aria-pressed',on);
  svg.querySelector('.hand').setAttribute('transform',`rotate(${h/24*360})`);
 }
 
@@ -67,11 +67,11 @@ ${tall?'':`<g pointer-events="none"><rect x="${wx-96}" y="${wy-40}" width="${ww+
    <g fill="none" stroke="#c9b7a2" stroke-width="5" stroke-linecap="round"><path d="M-104-108q42-6 82 7M-104-87q42-6 82 7M-104-66q42-6 82 7M-104-45q26-4 48-1M24-63q40-13 80-7M24-42q26-9 50-7"/></g><path d="M22-95q42-13 84-7" fill="none" stroke="#ffd94f" stroke-width="16"/></g></g>
  ${text(0,30,site.review,'middle',tall)}<rect class="ring" x="-172" y="-226" width="344" height="${222+deskH}" rx="10"/></g></a>
 
-<g${tall?' display="none"':''} transform="translate(${lx} ${top})">
+${tall?'':`<g transform="translate(${lx} ${top})">
  <g class="lamp" role="button" tabindex="0" aria-label="스탠드 켜고 끄기"><rect x="-60" y="-300" width="132" height="310" fill="transparent"/>
   <ellipse cy="4" rx="66" ry="7" opacity=".18"/><path d="M-50 2q0-13 13-13h74q13 0 13 13z" fill="#24433c"/><path d="M0-10L-30-150 48-250" fill="none" stroke="#24433c" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-30" cy="-150" r="9" fill="#2f5d52"/>
   <g transform="translate(48 -254) rotate(-34)"><path class="glow" d="M-44 46H44L118 292H-118z" fill="url(#beam)"/><circle cy="44" r="19" fill="#fbf2dc"/><circle class="glow" cy="44" r="19" fill="#ffe08a"/><path d="M-15-16q15-9 30 0L46 46H-46z" fill="#2f5d52"/><path d="M-15-16q15-9 30 0l5 10q-20-9-40 0z" fill="#24433c"/></g>
-  <rect class="ring" x="-66" y="-306" width="192" height="320" rx="10"/></g></g>
+  <rect class="ring" x="-66" y="-306" width="192" height="320" rx="10"/></g></g>`}
 
 ${tall?'':`<g transform="translate(${bx+222} ${top})"><ellipse cy="3" rx="46" ry="6" opacity=".18"/><g class="steam" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M-10-72q-10-14 0-26t0-24"/><path d="M12-72q-10-14 0-26t0-24"/></g><path d="M33-46q27 0 22 18t-26 13" fill="none" stroke="#f7f2e8" stroke-width="8"/><path d="M-33-60h66v47q0 13-13 13h-40q-13 0-13-13z" fill="#f7f2e8"/><path d="M-33-60h14V0h-1q-13 0-13-13z" fill="#000" opacity=".05"/></g>`}
 
@@ -79,7 +79,7 @@ ${tall?'':`<g transform="translate(${bx+222} ${top})"><ellipse cy="3" rx="46" ry
  <g class="lift"><path d="M-50 0l16-38h68l16 38z" fill="#1b2743"/><g transform="translate(0 -126)"><circle r="107" fill="#24314f"/><circle r="95" fill="#fdfbf5"/>${slots.map(slice).join('')}
   <path d="M0-94V-87M94 0H87M0 94V87M-94 0H-87" stroke="#24314f" stroke-width="4"/><g class="hand"><path d="M-4.500 12L-4-68H-10L0-86 10-68H4L4.500 12z" fill="#24314f"/></g><circle r="9" fill="#24314f"/></g></g>
  ${text(0,30,site.planner,'middle',tall)}<rect class="ring" x="-156" y="-250" width="312" height="${246+deskH}" rx="10"/></g></a>`;
- const lamp=svg.querySelector('.lamp'),flip=()=>{lampByHand=!svg.classList.contains('lit');light();};lamp.onclick=flip;lamp.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip();}};
+ const lamp=svg.querySelector('.lamp');if(lamp){const flip=()=>{lampByHand=!svg.classList.contains('lit');light();};lamp.onclick=flip;lamp.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip();}};}
  light();
 }
 document.body.append(svg);root.classList.add('drawn');draw();addEventListener('resize',draw);setInterval(light,20000);addEventListener('visibilitychange',()=>document.hidden||light());
