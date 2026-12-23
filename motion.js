@@ -22,6 +22,10 @@ const deskMotion = (() => {
   let acts = {};
   let clock = null;
 
+  // Leaving the window or coming back from another page should not leave a card "hovered".
+  addEventListener('blur', () => { over = null; });
+  addEventListener('pageshow', () => { over = null; });
+
   // 한 동작을 끝까지 재생한다. 이미 그 동작이 진행 중이면 그 Promise를 돌려준다.
   function play(name) {
     if (busy[name]) return busy[name];
@@ -160,19 +164,20 @@ const deskMotion = (() => {
       }
 
       if (!still && want !== 'hover') (async () => {
-        const quiet = () => myRun === run && !over && !document.hidden && !busy.orbital && !busy.review && !busy.planner;
-        await wait(1500);
+        const ready = async () => {
+          while (myRun === run && (document.hidden || busy.orbital || busy.review || busy.planner)) await wait(160);
+          return myRun === run && !document.hidden;
+        };
+        await wait(1100);
         while (myRun === run) {
-          if (quiet()) await play('orbital');
-          await wait(2500);
-          if (quiet()) {
-            await play('review');
-            await wait(620);
-            if (quiet()) await play('review');
-          }
-          await wait(2400);
-          if (quiet()) await play('planner');
-          await wait(4300);
+          if (await ready()) await play('review');
+          await wait(650);
+          if (await ready()) await play('review');
+          await wait(1700);
+          if (await ready()) await play('orbital');
+          await wait(2100);
+          if (await ready()) await play('planner');
+          await wait(3600);
         }
       })();
 
