@@ -1,86 +1,625 @@
-// 창가 책상 그림. 창밖 우주는 ORBITAL, 펼친 책은 북리뷰, 시계는 Life Planner로 이어진다.
-(()=>{
-const root=document.documentElement,main=document.getElementById('sites'),TAU=Math.PI*2;
-const site=Object.fromEntries([...main.children].map(a=>[a.id,{href:a.getAttribute('href'),name:a.querySelector('strong').textContent,say:a.querySelector('span').textContent}]));
-const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='desk';svg.setAttribute('role','group');svg.setAttribute('aria-label','웹사이트 세 곳');
+// 달빛이 드는 책상. 창밖의 로켓은 ORBITAL, 펼친 책은 북리뷰 에디터, 시계는 Life Planner로 이어진다.
+(() => {
+  'use strict';
 
-// 시각(시)에 따른 색. 사이 시각은 두 색을 섞는다.  [시, 하늘 위, 하늘 아래, 벽, 책상, 별]
-const KEYS=[[0,'#10163a','#33427c','#2b3848','#5f4133',1],[5,'#10163a','#33427c','#2b3848','#5f4133',1],[6.5,'#7f9ad0','#f3bfa2','#a9a7ad','#805640',.25],[8.5,'#6fb1de','#d3ebf2','#c9d6cf','#9a6642',0],[16.3,'#6fb1de','#d3ebf2','#c9d6cf','#9a6642',0],[18.3,'#62559b','#f4a878','#cfae9c','#8d5b40',.25],[20,'#141b45','#3d4c8a','#2f3d4d','#64443a',1],[24,'#10163a','#33427c','#2b3848','#5f4133',1]];
-const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('');};
-// 배경(들)과 명암비가 충분한 글자색. 해 뜰 때와 질 때처럼 어중간한 밝기에서는 검정이나 흰색을 쓴다
-const lum=c=>rgb(c).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0),ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
-const ink=(back,dark)=>{const worst=c=>Math.min(...back.map(b=>ratio(b,c)));return worst(dark)>=4.6?dark:worst('#000000')>=worst('#ffffff')?'#000000':'#ffffff';};
-const fixed=new URLSearchParams(location.search).get('h');
-const hour=()=>{if(fixed!==null&&!isNaN(fixed))return ((+fixed%24)+24)%24;const d=new Date();return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;};
-let lampByHand=null;
-function light(){
- const h=hour(),i=Math.max(0,KEYS.findIndex((k,n)=>n&&h<=k[0])-1),a=KEYS[i],b=KEYS[i+1],t=(h-a[0])/(b[0]-a[0]),c=n=>mix(a[n],b[n],t),wall=c(3),sky=c(1),set=(k,v)=>root.style.setProperty(k,v);
- set('--sky1',sky);set('--sky2',c(2));set('--wall',wall);set('--desk',c(4));set('--star',a[5]+(b[5]-a[5])*t);set('--ink',ink([wall],'#1c2825'));set('--sky-ink',ink([sky],'#0b2338'));
- document.querySelector('meta[name=theme-color]').content=wall;
- const on=lampByHand??(h>=17.3||h<6.8);svg.classList.toggle('lit',on);svg.querySelector('.lamp')?.setAttribute('aria-pressed',on);
- deskMotion.hour(h);
-}
+  const root = document.documentElement;
+  const main = document.getElementById('sites');
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const f = v => v.toFixed(2);
+  const site = Object.fromEntries([...main.children].map(a => [a.id, {
+    href: a.getAttribute('href'),
+    name: a.querySelector('strong').textContent.trim()
+  }]));
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const at=(r,h)=>{const a=h/24*TAU-TAU/4;return `${(Math.cos(a)*r).toFixed(1)} ${(Math.sin(a)*r).toFixed(1)}`;};
-const slots=[[0,7,'#5b6ea8'],[7,9,'#f0b653'],[9,12,'#3f73c9'],[12,13,'#f0b653'],[13,17,'#86ade6'],[17,19,'#e2705f'],[19,22,'#9a82c9'],[22,24,'#7fb8a0']];
-const slice=([a,b,c])=>`<path class="slot" fill="${c}" d="M${at(83,a+.07)}A83 83 0 ${b-a>12?1:0} 1 ${at(83,b-.07)}L${at(41,b-.14)}A41 41 0 ${b-a>12?1:0} 0 ${at(41,a+.14)}Z"/>`;
-const saturnRing=up=>`<path d="M-96 0A96 17 0 0 ${up?1:0} 96 0" fill="none" stroke="#fbe6bf" stroke-width="7" stroke-linecap="round" transform="rotate(-16)"/>`;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.id = 'desk';
+  svg.setAttribute('role', 'group');
+  svg.setAttribute('aria-label', '프로젝트: ORBITAL, 락락 북리뷰 에디터, Life Planner');
 
-function draw(){
- const vw=innerWidth,vh=innerHeight,asp=vw/vh,tall=asp<.86;
- const W=tall?Math.max(720,1180*asp):Math.max(1330,860*asp),H=W/asp,k=vw/W; // k: 그림 1칸이 화면에서 몇 px인지
- const say=Math.max(tall?25:17,13.5/k),name=Math.max(tall?33:25,17/k),line=say*1.42,cx=W/2;
- const text=(x,y,s,anchor,split)=>{const L=split?s.say.split('|').map(v=>v.trim()):[s.say.replace('|','')];return `<text class="name" x="${x}" y="${y+name*.8}" font-size="${name}" text-anchor="${anchor}">${esc(s.name)}</text>`+L.map((l,i)=>`<text class="say" x="${x}" y="${y+name*.95+line*(i+.95)}" font-size="${say}" text-anchor="${anchor}">${esc(l)}</text>`).join('');};
- const deskH=26+name+line*(tall?2:1)+Math.max(tall?70:34,18/k),top=H-deskH;
- const ww=tall?Math.min(W-130,640):Math.max(Math.min(W*.5,860),2*(60+say*11.8)),wy=Math.max(tall?120:62,72/k),wh=tall?top-wy-330:top-wy-150,wx=cx-ww/2;
- const bx=tall?cx-ww*.27:cx-390,px=tall?cx+ww*.31:cx+Math.max(405,ww*.5+20),lx=bx-205;
- const hw=ww/2,bar=30+name+line*2+32,stars=[[.09,.44],[.17,.68],[.29,.5],[.38,.12],[.45,.34],[.56,.1],[.63,.6],[.7,.13],[.88,.56],[.94,.12],[.8,.78],[.34,.82]].filter(([x,y])=>y*wh>bar||x*ww>50+say*15).map(([x,y],i)=>`<circle cx="${x*ww}" cy="${y*wh}" r="${[2.6,1.7,2][i%3]}"/>`).join('');
- const rx=ww*(tall?.36:.4),ry=tall?bar+(wh-bar)*.52:Math.max(wh*.56,26+name+line*2+96),sx=ww*.75,sy=tall?bar+(wh-bar)*.3:wh*.36;
- const curtain=(x,dir)=>`<g transform="translate(${x} ${wy-34}) scale(${dir} 1)"><path d="M0 0H74C80 ${wh*.4} 66 ${wh*.7} 56 ${wh+58}H4C-4 ${wh*.6} 2 ${wh*.3} 0 0z" fill="#f6efe2"/><path d="M22 4C24 ${wh*.4} 20 ${wh*.7} 17 ${wh+56}M46 4C50 ${wh*.4} 42 ${wh*.7} 36 ${wh+56}" fill="none" stroke="#000" stroke-opacity=".07" stroke-width="7"/></g>`;
- svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
- svg.innerHTML=`<defs>
-<linearGradient id="sky" x2="0" y2="1"><stop offset="${tall?.3:.2}" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
-<clipPath id="pane"><rect width="${ww}" height="${wh}" rx="3"/></clipPath>
-<radialGradient id="halo"><stop stop-color="#ffdf9a" stop-opacity=".5"/><stop offset="1" stop-color="#ffdf9a" stop-opacity="0"/></radialGradient>
-<linearGradient id="beam" x2="0" y2="1"><stop stop-color="#ffe9b5" stop-opacity=".62"/><stop offset="1" stop-color="#ffe9b5" stop-opacity=".1"/></linearGradient></defs>
-<rect width="${W}" height="${H}" style="fill:var(--wall)"/>
+  // [시, 하늘 위, 하늘 아래, 벽 위, 벽 아래, 책상 위, 책상 아래, 별]
+  const KEYS = [
+    [0, '#080e26', '#1a2b56', '#27363e', '#17232c', '#6b4c39', '#463126', 1],
+    [5, '#080e26', '#1a2b56', '#27363e', '#17232c', '#6b4c39', '#463126', 1],
+    [6.5, '#626e9e', '#e3aa8b', '#9c9794', '#777a80', '#7d5740', '#583c30', .35],
+    [8.5, '#78a4c1', '#d7e2d8', '#c0cfc3', '#9bb3a7', '#987050', '#704e37', 0],
+    [16, '#79a1bd', '#dce3d4', '#bdcdc0', '#99b1a5', '#98714f', '#705038', 0],
+    [18.2, '#6b598c', '#f0a174', '#c4a596', '#a18c90', '#8d6044', '#634530', .25],
+    [20, '#131a3f', '#3d4b81', '#33434c', '#22323b', '#6d4c38', '#493327', 1],
+    [24, '#080e26', '#1a2b56', '#27363e', '#17232c', '#6b4c39', '#463126', 1]
+  ];
 
-<a class="sky" data-site="orbital" href="${site.orbital.href}"><g transform="translate(${wx} ${wy})">
- <rect x="-17" y="-17" width="${ww+34}" height="${wh+34}" rx="5" fill="#fbf7ee"/>
- <g clip-path="url(#pane)"><rect width="${ww}" height="${wh}" fill="url(#sky)"/><g fill="#fff" style="opacity:var(--star)">${stars}</g>
-  <g transform="translate(${sx} ${sy})"><g class="planet">${saturnRing(true)}<circle r="55" fill="#f0a35c"/><path d="M-52-18a55 55 0 0 1 86-25q-47 4-86 25z" fill="#f8c585"/>${saturnRing(false)}</g></g>
-  <g class="lift"><g class="float"><path class="trail" fill="#fff" opacity=".7"/>
-   <g class="rocket"><g class="thrust"><path class="flame" d="M-9 28h18l-9 29z" fill="#ffd45e"/></g><path d="M15-2l20 34-22-6zM-15-2l-20 34 22-6z" fill="#d9552b"/><path d="M0-64C23-38 22 2 13 28h-26C-22 2-23-38 0-64z" fill="#fffaf0"/><path d="M0-64c9 10 14 19 17 30h-34c3-11 8-20 17-30z" fill="#ec6a3c"/><circle cy="-10" r="9" fill="#1f8f86"/><circle cx="-2.5" cy="-12.500" r="3" fill="#a5e6dd"/></g></g></g>
-  ${text(tall?34:36,tall?30:26,site.orbital,'start',true)}</g>
- <path d="${tall?`M0 ${bar}H${ww}`:`M${hw} 0V${wh}`}" stroke="#fbf7ee" stroke-width="13"/>
- <rect class="ring" x="8" y="8" width="${ww-16}" height="${wh-16}" rx="4"/></g></a>
-<rect x="${wx-46}" y="${wy+wh+15}" width="${ww+92}" height="21" rx="4" fill="#fbf7ee"/><rect x="${wx-38}" y="${wy+wh+36}" width="${ww+76}" height="6" fill="#000" opacity=".09"/>
-${tall?'':`<g pointer-events="none"><rect x="${wx-96}" y="${wy-40}" width="${ww+192}" height="8" rx="4" fill="#6d4a35"/>${curtain(wx-82,1)+curtain(wx+ww+82,-1)}</g>`}
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const mix = (a, b, t) => {
+    const x = rgb(a), y = rgb(b);
+    return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  };
+  const luminance = c => rgb(c).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+    .reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+  const contrast = (a, b) => {
+    const x = luminance(a), y = luminance(b);
+    return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+  };
+  const ink = (backgrounds, candidate) => {
+    const worst = c => Math.min(...backgrounds.map(bg => contrast(bg, c)));
+    if (worst(candidate) >= 4.6) return candidate;
+    return worst('#000000') >= worst('#ffffff') ? '#000000' : '#ffffff';
+  };
 
-<rect y="${top}" width="${W}" height="${deskH+2}" style="fill:var(--desk)"/><rect y="${top}" width="${W}" height="13" fill="#fff" opacity=".15"/>
+  const fixed = new URLSearchParams(location.search).get('h');
+  const hour = () => {
+    if (fixed !== null && !Number.isNaN(+fixed)) return ((+fixed % 24) + 24) % 24;
+    const d = new Date();
+    return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  };
+  let lampByHand = null;
 
-<circle class="glow" cx="${lx+120}" cy="${top-170}" r="${tall?0:430}" fill="url(#halo)"/>
-<a data-site="review" href="${site.review.href}"><g transform="translate(${bx} ${top})"><rect x="-165" y="-215" width="330" height="${215+deskH}" fill="transparent"/><ellipse cy="4" rx="150" ry="8" opacity=".2"/>
- <g class="lift"><rect x="-132" y="-35" width="256" height="35" rx="4" fill="#2f6f9f"/><path d="M-104-35v35M92-35v35" stroke="#f3ead8" stroke-width="7"/><rect x="-114" y="-66" width="230" height="31" rx="4" fill="#e8b04a"/><path d="M-90-66v31" stroke="#a9472f" stroke-width="7"/>
-  <g transform="translate(0 -70)"><path d="M-134-12C-92-26-36-22 0-1 36-22 92-26 134-12v9C92-16 36-12 0 8-36-12-92-16-134-3z" fill="#9c3f58"/><g class="page-l"/><g class="page-r"/><path d="M0-127V-4" stroke="#d9c9b2" stroke-width="3"/><g class="turn"/></g></g>
- ${text(0,30,site.review,'middle',tall)}<rect class="ring" x="-172" y="-226" width="344" height="${222+deskH}" rx="10"/></g></a>
+  function light() {
+    const h = hour();
+    const i = Math.max(0, KEYS.findIndex((k, n) => n && h <= k[0]) - 1);
+    const a = KEYS[i], b = KEYS[i + 1];
+    const t = (h - a[0]) / (b[0] - a[0]);
+    const c = n => mix(a[n], b[n], t);
+    const sky1 = c(1), sky2 = c(2), wall1 = c(3), wall2 = c(4), desk1 = c(5), desk2 = c(6);
+    const set = (key, value) => root.style.setProperty(key, value);
 
-${tall?'':`<g transform="translate(${lx} ${top})">
- <g class="lamp" role="button" tabindex="0" aria-label="스탠드 켜고 끄기"><rect x="-60" y="-300" width="132" height="310" fill="transparent"/>
-  <ellipse cy="4" rx="66" ry="7" opacity=".18"/><path d="M-50 2q0-13 13-13h74q13 0 13 13z" fill="#24433c"/><path d="M0-10L-30-150 48-250" fill="none" stroke="#24433c" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-30" cy="-150" r="9" fill="#2f5d52"/>
-  <g transform="translate(48 -254) rotate(-34)"><path class="glow" d="M-44 46H44L118 292H-118z" fill="url(#beam)"/><circle cy="44" r="19" fill="#fbf2dc"/><circle class="glow" cy="44" r="19" fill="#ffe08a"/><path d="M-15-16q15-9 30 0L46 46H-46z" fill="#2f5d52"/><path d="M-15-16q15-9 30 0l5 10q-20-9-40 0z" fill="#24433c"/></g>
-  <rect class="ring" x="-66" y="-306" width="192" height="320" rx="10"/></g></g>`}
+    set('--sky1', sky1); set('--sky2', sky2);
+    set('--wall1', wall1); set('--wall2', wall2);
+    set('--desk1', desk1); set('--desk2', desk2);
+    set('--star', a[7] + (b[7] - a[7]) * t);
+    set('--ink', ink([wall1, wall2], '#15221d'));
+    set('--sky-ink', ink([mix(sky1, sky2, .3), mix(sky1, sky2, .65)], '#0c2234'));
+    set('--desk-ink', ink([desk1, desk2], '#fff9ee'));
+    set('--wall', wall1);
+    document.querySelector('meta[name=theme-color]').content = wall1;
 
-${tall?'':`<g transform="translate(${bx+222} ${top})"><ellipse cy="3" rx="46" ry="6" opacity=".18"/><g class="steam" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M-10-72q-10-14 0-26t0-24"/><path d="M12-72q-10-14 0-26t0-24"/></g><path d="M33-46q27 0 22 18t-26 13" fill="none" stroke="#f7f2e8" stroke-width="8"/><path d="M-33-60h66v47q0 13-13 13h-40q-13 0-13-13z" fill="#f7f2e8"/><path d="M-33-60h14V0h-1q-13 0-13-13z" fill="#000" opacity=".05"/></g>`}
+    const on = lampByHand ?? (h >= 17.3 || h < 6.8);
+    svg.classList.toggle('lit', on);
+    const lamp = svg.querySelector('.lamp');
+    if (lamp) lamp.setAttribute('aria-pressed', String(on));
+    deskMotion.hour(h);
+  }
 
-<a data-site="planner" href="${site.planner.href}"><g transform="translate(${px} ${top})"><rect x="-150" y="-240" width="300" height="${240+deskH}" fill="transparent"/><ellipse cy="4" rx="92" ry="8" opacity=".2"/>
- <g class="lift"><path d="M-50 0l16-38h68l16 38z" fill="#1b2743"/><g transform="translate(0 -126)"><circle r="107" fill="#24314f"/><circle r="95" fill="#fdfbf5"/>${slots.map(slice).join('')}
-  <path d="M0-94V-87M94 0H87M0 94V87M-94 0H-87" stroke="#24314f" stroke-width="4"/><g class="hand"><path d="M-4.500 12L-4-68H-10L0-86 10-68H4L4.500 12z" fill="#24314f"/></g><path class="sec" style="animation-delay:-${new Date().getSeconds()}s" d="M0 16V-79" stroke="#d9552b" stroke-width="2.500" stroke-linecap="round"/><circle r="9" fill="#24314f"/></g></g>
- ${text(0,30,site.planner,'middle',tall)}<rect class="ring" x="-156" y="-250" width="312" height="${246+deskH}" rx="10"/></g></a>`;
- const lamp=svg.querySelector('.lamp');if(lamp){const flip=()=>{lampByHand=!svg.classList.contains('lit');light();};lamp.onclick=flip;lamp.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip();}};}
- deskMotion.start(svg,{rx,ry,sx,sy,ww,wh,slots,room:tall?200:ry-(26+name+line*2)-96});
- light();
-}
-document.body.append(svg);root.classList.add('drawn');draw();addEventListener('resize',draw);setInterval(light,20000);addEventListener('visibilitychange',()=>document.hidden||light());
+  /* ── labels: only the project name, wrapped naturally on small screens ── */
+  function textWidth(text, size) {
+    let width = 0;
+    for (const ch of text) {
+      if (ch === ' ') width += size * .3;
+      else if (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af]/.test(ch)) width += size * .94;
+      else if (/[iljtfrI]/.test(ch)) width += size * .32;
+      else if (/[A-Z]/.test(ch)) width += size * .64;
+      else if (/[a-z]/.test(ch)) width += size * .53;
+      else width += size * .52;
+    }
+    return width;
+  }
+  function wrapLabel(text, maxWidth, size) {
+    const lines = [];
+    let line = '';
+    for (const word of text.split(/\s+/)) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && textWidth(next, size) > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else line = next;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+  /* ── book page illustrations ─────────────────────────────────────────── */
+  const LEFT = 'M0-4C-34-26-92-28-126-15V-138C-92-150-34-148 0-127Z';
+  const RIGHT = 'M0-4C34-26 92-28 126-15V-138C92-150 34-148 0-127Z';
+  const pageLine = (d, color = '#806d58', w = 4.6, opacity = 1) =>
+    `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" opacity="${opacity}"/>`;
+  const starShape = (x, y, r = 8.2) => {
+    const pts = Array.from({ length: 10 }, (_, i) => {
+      const rr = i % 2 ? r * .43 : r, a = i * Math.PI / 5;
+      return `${f(x + Math.sin(a) * rr)} ${f(y - Math.cos(a) * rr)}`;
+    }).join('L');
+    return `<path d="M${pts}Z" fill="#e3ad48"/>`;
+  };
+  const PAGES = [
+    [
+      pageLine('M-108-115Q-67-124-23-115', '#594a3d', 5.4) +
+      pageLine('M-108-94Q-65-101-29-94', '#c56348', 4.2, .85) +
+      pageLine('M-109-74Q-65-81-15-74', '#8d7b67', 3, .65) +
+      pageLine('M-109-56Q-61-63-21-56', '#8d7b67', 3, .65) +
+      pageLine('M-109-39Q-71-45-32-39', '#8d7b67', 3, .65) +
+      pageLine('M-109-22Q-75-27-45-22', '#8d7b67', 3, .65),
+      pageLine('M19-112Q57-121 103-113', '#594a3d', 5.2) +
+      pageLine('M20-91Q64-100 102-92', '#d49f3e', 6.5, .92) +
+      pageLine('M21-70Q57-78 91-71', '#8d7b67', 3, .65) +
+      pageLine('M22-53Q54-59 83-53', '#8d7b67', 3, .65) +
+      pageLine('M22-36Q44-40 65-36', '#8d7b67', 3, .65) +
+      starShape(93, -40, 8.5)
+    ],
+    [
+      `<g transform="translate(-105 -129) rotate(-3)"><rect width="76" height="50" rx="3" fill="#a7cbd4"/><circle cx="57" cy="16" r="7" fill="#f3cb66"/><path d="M0 42Q19 20 38 37T76 32V50H0Z" fill="#4c8c7b"/><path d="M0 45Q26 31 48 43T76 42V50H0Z" fill="#397365"/></g>` +
+      pageLine('M-108-63Q-65-70-19-63', '#8d7b67', 3, .65) +
+      pageLine('M-108-46Q-69-53-29-46', '#8d7b67', 3, .65) +
+      pageLine('M-108-29Q-77-34-47-29', '#8d7b67', 3, .65),
+      [0, 1, 2, 3, 4].map(i => starShape(21 + i * 17, -111 - [0, 3, 5, 6, 6][i], 6.6)).join('') +
+      pageLine('M20-80Q57-88 93-80', '#c56348', 4.2, .86) +
+      pageLine('M21-61Q61-69 101-61', '#8d7b67', 3, .65) +
+      pageLine('M22-43Q58-50 90-43', '#8d7b67', 3, .65) +
+      pageLine('M22-25Q47-30 70-25', '#8d7b67', 3, .65)
+    ],
+    [
+      pageLine('M-108-116Q-67-124-23-116', '#594a3d', 5.2) +
+      pageLine('M-108-95Q-61-102-19-95', '#d6a13d', 6.2, .9) +
+      pageLine('M-109-73Q-67-80-21-73', '#8d7b67', 3, .65) +
+      pageLine('M-109-55Q-63-62-25-55', '#8d7b67', 3, .65) +
+      pageLine('M-109-37Q-75-43-43-37', '#8d7b67', 3, .65) +
+      pageLine('M-109-20Q-81-25-58-20', '#8d7b67', 3, .65),
+      pageLine('M20-112Q56-120 98-112', '#594a3d', 5.2) +
+      pageLine('M21-90Q58-98 94-90', '#8d7b67', 3, .65) +
+      `<g transform="translate(24 -70) rotate(2)"><path d="M0 0H76V42H0Z" fill="#e5b251"/><path d="M0 42Q18 19 38 36T76 28V42Z" fill="#b64f39"/><circle cx="57" cy="13" r="7" fill="#fff1cd"/><path d="M13 13C3 8 5 1 10 2C12 2 13 4 13 6C13 4 14 2 16 2C21 1 23 8 13 13Z" fill="#4f3b33"/></g>`
+    ]
+  ];
+  const leaf = (side, i) => `<path d="${side ? RIGHT : LEFT}" fill="url(#${side ? 'pageRight' : 'pageLeft'})"/>` +
+    PAGES[i % 3][side];
+
+  function book(svg) {
+    const L = svg.querySelector('.page-l');
+    const R = svg.querySelector('.page-r');
+    const turn = svg.querySelector('.turn');
+    let spread = 0;
+    L.innerHTML = leaf(0, spread);
+    R.innerHTML = leaf(1, spread);
+    turn.innerHTML = '';
+    return () => {
+      const next = (spread + 1) % 3;
+      R.innerHTML = leaf(1, next);
+      turn.innerHTML = [leaf(1, spread), leaf(0, next)].map((x, i) =>
+        `<g>${x}<path class="shade" d="${i ? LEFT : RIGHT}"/></g>`).join('');
+      const [front, back] = turn.children;
+      return [1.42, s => {
+        const u = clamp(s / 1.42, 0, 1);
+        const eased = u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2;
+        const angle = eased * Math.PI;
+        const cos = Math.cos(angle), lift = Math.sin(angle) * .32;
+        front.setAttribute('transform', `matrix(${f(Math.max(cos, .01))} ${f(-lift)} 0 1 0 0)`);
+        back.setAttribute('transform', `matrix(${f(Math.max(-cos, .01))} ${f(lift)} 0 1 0 0)`);
+        front.setAttribute('visibility', cos >= 0 ? 'visible' : 'hidden');
+        back.setAttribute('visibility', cos < 0 ? 'visible' : 'hidden');
+        for (const shade of turn.querySelectorAll('.shade')) shade.setAttribute('opacity', f(Math.sin(angle) * .17));
+        if (u >= 1) {
+          spread = next;
+          L.innerHTML = leaf(0, next);
+          turn.innerHTML = '';
+        }
+      }];
+    };
+  }
+
+  /* ── clock dials ─────────────────────────────────────────────────────── */
+  const SLOTS = [
+    [0, 3, '#1e2b56'], [3, 6, '#7886b9'], [6, 9, '#e2ae55'], [9, 12, '#de8166'],
+    [12, 15, '#74b6a9'], [15, 18, '#b6cb76'], [18, 21, '#ae6658'], [21, 24, '#655293']
+  ];
+  const polar = (r, deg) => {
+    const a = (deg - 90) * Math.PI / 180;
+    return `${f(r * Math.cos(a))} ${f(r * Math.sin(a))}`;
+  };
+  function donut(rIn, rOut, a0, a1, fill, cls = 'slot') {
+    const start = a0 / 24 * 360 + 1.1, end = a1 / 24 * 360 - 1.1;
+    return `<path class="${cls}" fill="${fill}" d="M${polar(rOut, start)} A ${rOut} ${rOut} 0 0 1 ${polar(rOut, end)} ` +
+      `L${polar(rIn, end)} A ${rIn} ${rIn} 0 0 0 ${polar(rIn, start)}Z"/>`;
+  }
+  const slotMarkup = SLOTS.map(s => donut(59, 93, s[0], s[1], s[2])).join('');
+  const tickMarkup = Array.from({ length: 24 }, (_, i) => {
+    const major = i % 6 === 0;
+    return `<line x1="${f((major ? 96.3 : 98.3) * Math.cos((i * 15 - 90) * Math.PI / 180))}" ` +
+      `y1="${f((major ? 96.3 : 98.3) * Math.sin((i * 15 - 90) * Math.PI / 180))}" ` +
+      `x2="${f((major ? 103 : 101.6) * Math.cos((i * 15 - 90) * Math.PI / 180))}" ` +
+      `y2="${f((major ? 103 : 101.6) * Math.sin((i * 15 - 90) * Math.PI / 180))}"/>`;
+  }).join('');
+  function clock(svg) {
+    const hand = svg.querySelector('.hand');
+    const sliceEls = [...svg.querySelectorAll('.slot')];
+    let base = 0, spin = 0;
+    const point = () => {
+      const a = (base + spin) % 360;
+      const h = a / 15;
+      hand.setAttribute('transform', `rotate(${f(a)})`);
+      sliceEls.forEach((el, i) => el.classList.toggle('on', h >= SLOTS[i][0] && h < SLOTS[i][1]));
+    };
+    return {
+      setHour(h) { base = h / 24 * 360; point(); },
+      play() {
+        return [4.8, s => {
+          const u = clamp(s / 4.8, 0, 1);
+          spin = s >= 4.8 ? 0 : 360 * (u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2);
+          point();
+        }];
+      }
+    };
+  }
+
+  /* ── the drawing itself ──────────────────────────────────────────────── */
+  function draw() {
+    const vw = innerWidth, vh = innerHeight;
+    const asp = vw / vh;
+    const tall = asp < .86;
+    const W = tall ? Math.max(720, 1180 * asp) : Math.max(1330, 860 * asp);
+    const H = W / asp;
+    const k = vw / W;
+    const cx = W / 2;
+
+    const titlePx = tall ? clamp(vw * .068, 22, 34) : clamp(vw * .026, 28, 38);
+    const nameSize = titlePx / k;
+    const lineHeight = nameSize * 1.14;
+    const maxLabelWidth = (tall ? vw * .44 : Math.min(vw * .31, 440)) / k;
+    const linesById = Object.fromEntries(Object.entries(site).map(([id, s]) => [id, wrapLabel(s.name, maxLabelWidth, nameSize)]));
+    const maxLines = Math.max(...Object.values(linesById).map(lines => lines.length));
+    const labelPadTop = (tall ? 19 : 18) / k;
+    const labelPadBottom = (tall ? 22 : 20) / k;
+    const deskH = Math.ceil(labelPadTop + maxLines * lineHeight + labelPadBottom);
+    const top = H - deskH;
+
+    const headerH = document.querySelector('header').getBoundingClientRect().height || 64;
+    const wy = Math.max(tall ? 108 : 54, (headerH + 16) / k);
+    const ww = tall ? Math.min(W - 96, 610) : Math.min(W * .56, 900);
+    const wx = cx - ww / 2;
+    const wh = Math.max(tall ? 460 : 280, top - wy - (tall ? 170 : 96));
+    const frame = 12 / k;
+    const frameRadius = 5 / k;
+    const bar = tall ? nameSize * 1.25 + 32 / k : 0;
+    const artTop = tall ? bar : 0;
+    const artHeight = wh - artTop;
+
+    const pr = tall ? 60 : 66;
+    const sx = ww * (tall ? .73 : .74);
+    const sy = artTop + artHeight * (tall ? .34 : .33);
+    const rx = ww * (tall ? .41 : .4);
+    const ry = artTop + artHeight * (tall ? .58 : .6);
+
+    const bx = tall ? wx + ww * .27 : wx + ww * .115;
+    const px = tall ? wx + ww * .81 : wx + ww * .94;
+    const lx = bx - 216;
+    const clockScale = tall ? 1.13 : 1;
+    const bookScale = tall ? 1.08 : 1;
+    const seconds = (new Date().getSeconds() + new Date().getMilliseconds() / 1000).toFixed(2);
+
+    const nameInSkyY = tall ? bar * .5 + nameSize * .33 : 34 / k + nameSize;
+    const nameInSkyX = tall ? 24 / k : 38 / k;
+
+    // A small, repeatable star field. It is redrawn with the layout.
+    let seed = 3327;
+    const rand = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
+    const stars = [];
+    for (let i = 0; i < 36; i++) {
+      let x = 26 + rand() * (ww - 52);
+      let y = artTop + 18 + rand() * Math.max(1, artHeight - 36);
+      if (!tall && x < 285 / k && y < 102 / k) continue;
+      if (Math.hypot(x - sx, y - sy) < pr * 1.9) continue;
+      stars.push(`<circle class="star" cx="${f(x)}" cy="${f(y)}" r="${f(.75 + rand() * 1.5)}" ` +
+        `style="--dur:${f(3.2 + rand() * 4.2)}s;--delay:-${f(rand() * 7)}s"/>`);
+    }
+    const extraStars = tall ? '' :
+      `<path class="sparkle" d="M${f(ww * .59)} ${f(artTop + artHeight * .12)}v13M${f(ww * .59 - 6.5)} ${f(artTop + artHeight * .12 + 6.5)}h13" ` +
+      `fill="none" stroke="#fff2d8" stroke-width="1.6" stroke-linecap="round"/>` +
+      `<path class="sparkle" d="M${f(ww * .91)} ${f(artTop + artHeight * .58)}v10M${f(ww * .91 - 5)} ${f(artTop + artHeight * .58 + 5)}h10" ` +
+      `fill="none" stroke="#fff2d8" stroke-width="1.4" stroke-linecap="round"/>`;
+
+    const ringBack = `<g transform="rotate(-18)"><ellipse rx="${f(pr * 1.82)}" ry="${f(pr * .42)}" fill="none" stroke="url(#ringGrad)" stroke-width="${f(pr * .085)}" opacity=".55"/><ellipse rx="${f(pr * 1.99)}" ry="${f(pr * .48)}" fill="none" stroke="#fff0d0" stroke-opacity=".2" stroke-width="1.2"/></g>`;
+    const ringFront = `<g transform="rotate(-18)"><path d="M${f(-pr * 1.82)} 0 A ${f(pr * 1.82)} ${f(pr * .42)} 0 0 0 ${f(pr * 1.82)} 0" fill="none" stroke="url(#ringGrad)" stroke-width="${f(pr * .095)}" stroke-linecap="round"/></g>`;
+
+    const planet = `<g transform="translate(${f(sx)} ${f(sy)})">
+      <circle r="${f(pr * 2.7)}" fill="url(#planetHalo)"/>
+      <g class="planet">
+        ${ringBack}
+        <circle r="${pr}" fill="url(#planetFill)"/>
+        <g clip-path="url(#planetClip)">
+          <ellipse cx="${f(pr * .08)}" cy="${f(-pr * .32)}" rx="${f(pr * 1.1)}" ry="${f(pr * .2)}" fill="#ffe1a2" opacity=".18" transform="rotate(-16)"/>
+          <ellipse cx="${f(-pr * .1)}" cy="${f(pr * .25)}" rx="${f(pr * 1.15)}" ry="${f(pr * .27)}" fill="#603259" opacity=".25" transform="rotate(-16)"/>
+          <ellipse cx="${f(-pr * .28)}" cy="${f(-pr * .37)}" rx="${f(pr * .48)}" ry="${f(pr * .2)}" fill="#fff8e8" opacity=".2" transform="rotate(-30 ${f(-pr * .28)} ${f(-pr * .37)})" filter="url(#softBlur)"/>
+          <circle r="${pr}" fill="url(#planetShade)"/>
+        </g>
+        ${ringFront}
+      </g>
+    </g>`;
+
+    const curtain = (x, flip) => `<g transform="translate(${x} ${wy - 28}) scale(${flip} 1)">` +
+      `<path d="M0 0H62C68 ${f(wh * .32)} 60 ${f(wh * .62)} 48 ${f(wh + 42)}H6C0 ${f(wh * .62)} 4 ${f(wh * .3)} 0 0Z" fill="url(#curtainGrad)"/>` +
+      `<path d="M17 4C22 ${f(wh * .32)} 18 ${f(wh * .62)} 15 ${f(wh + 38)}M39 3C44 ${f(wh * .32)} 39 ${f(wh * .62)} 33 ${f(wh + 40)}" fill="none" stroke="#6d5a48" stroke-opacity=".14" stroke-width="5"/>` +
+      `<path d="M10 2C13 ${f(wh * .32)} 10 ${f(wh * .6)} 7 ${f(wh + 34)}" fill="none" stroke="#fffaf0" stroke-opacity=".45" stroke-width="2"/></g>`;
+
+    let curtainMarkup = '';
+    if (!tall) {
+      curtainMarkup = `<g pointer-events="none">
+        <rect x="${f(wx - 98)}" y="${f(wy - 42)}" width="${f(ww + 196)}" height="${f(7 / k)}" rx="${f(3.5 / k)}" fill="url(#rodGrad)"/>
+        <circle cx="${f(wx - 98)}" cy="${f(wy - 38.5)}" r="${f(6 / k)}" fill="#8f6e4c"/>
+        <circle cx="${f(wx + ww + 98)}" cy="${f(wy - 38.5)}" r="${f(6 / k)}" fill="#8f6e4c"/>
+        ${curtain(wx - 70, 1)}${curtain(wx + ww + 70, -1)}
+      </g>`;
+    }
+
+    // wood grain is visible through the name strip, but stays quiet enough not to fight the type.
+    let grain = '';
+    for (let i = 0; i < 8; i++) {
+      const gy = top + 14 + rand() * Math.max(10, deskH - 28);
+      const gx = rand() * W * .45;
+      const len = W * (.2 + rand() * .35);
+      const bend = 5 + rand() * 8;
+      grain += `<path d="M${f(gx)} ${f(gy)} q ${f(len * .25)} ${f(-bend)} ${f(len * .5)} 0 t ${f(len * .5)} 0"/>`;
+    }
+
+    const labelY = labelPadTop + nameSize * .83;
+    const deskLabel = (id, x) => `<text class="name desk-name" x="${x}" y="${f(labelY)}" font-size="${f(nameSize)}" text-anchor="middle">` +
+      linesById[id].map((l, i) => `<tspan x="${x}" dy="${i ? f(lineHeight) : 0}">${esc(l)}</tspan>`).join('') + '</text>';
+    const labelHit = (id, x) => {
+      const lines = linesById[id];
+      const width = Math.max(...lines.map(line => textWidth(line, nameSize)));
+      const height = (lines.length - 1) * lineHeight + nameSize * 1.15;
+      return `<rect x="${f(x - width / 2 - 8)}" y="${f(labelY - nameSize * .95)}" width="${f(width + 16)}" height="${f(height)}" fill="transparent"/>`;
+    };
+
+    // clock and book get their own pieces; keeping the strings here makes the layers readable.
+    const openBook = `<g transform="scale(${bookScale})">
+      <ellipse class="object-shadow" cy="-62" rx="153" ry="13" filter="url(#softBlur)"/>
+      <g transform="translate(0 -70)">
+        <path d="M-134-12C-92-26-36-22 0-1 36-22 92-26 134-12v9C92-16 36-12 0 8-36-12-92-16-134-3z" fill="url(#bookCover)"/>
+        <path d="M-131-2C-90-13-38-10 0 10 38-10 90-13 131-2" fill="none" stroke="#7e2d24" stroke-opacity=".42" stroke-width="2.4"/>
+        <path d="${LEFT}" transform="translate(0 5)" fill="#c9b79b"/>
+        <path d="${RIGHT}" transform="translate(0 5)" fill="#d0bea2"/>
+        <path d="${LEFT}" fill="url(#pageLeft)"/>
+        <path d="${RIGHT}" fill="url(#pageRight)"/>
+        <path d="M0-127V-3" fill="none" stroke="#8e765b" stroke-opacity=".32" stroke-width="12" filter="url(#softBlur)"/>
+        <g class="page-l"></g>
+        <g class="page-r"></g>
+        <path d="M3-126C5-92 2-64 6-39L12-48L19-35C16-68 12-99 10-126Z" fill="#263c89"/>
+        <path d="M3-126C5-92 2-64 6-39" fill="none" stroke="#6c82db" stroke-opacity=".75" stroke-width="1.5"/>
+        <path d="M0-128V-3" fill="none" stroke="#fff9eb" stroke-opacity=".38" stroke-width="1.4"/>
+        <g class="turn"></g>
+      </g>
+    </g>`;
+
+    const clockArt = `<g transform="scale(${clockScale})">
+      <ellipse class="object-shadow" cy="-5" rx="100" ry="10" filter="url(#softBlur)"/>
+      <path d="M-54 0L-37-42Q-35-49-26-49H26Q35-49 37-42L54 0Z" fill="url(#clockBase)"/>
+      <path d="M-43-3H43" stroke="#c6a166" stroke-opacity=".5" stroke-width="1.4"/>
+      <g transform="translate(0 -126)">
+        <circle r="117" fill="#071327" opacity=".25" filter="url(#softBlur)"/>
+        <circle r="112" fill="url(#clockOuter)"/>
+        <circle r="111" fill="none" stroke="url(#clockRim)" stroke-width="2" opacity=".7"/>
+        <circle r="103" fill="url(#clockFace)"/>
+        <circle r="103" fill="none" stroke="#5d4b3d" stroke-opacity=".15" stroke-width="2"/>
+        ${slotMarkup}
+        <g fill="none" stroke="#273048" stroke-linecap="round" opacity=".68">${tickMarkup}</g>
+        <circle r="56" fill="url(#clockCenter)"/>
+        <circle r="56" fill="none" stroke="#f9f1e2" stroke-opacity=".2" stroke-width="1.2"/>
+        <path class="sec" style="animation-delay:-${seconds}s" d="M0 15V-80" fill="none" stroke="#da6b4c" stroke-width="1.7" stroke-linecap="round"/>
+        <g class="hand">
+          <path d="M-4.2 15L-4-59L-9-59L0-84L9-59L4-59L4.2 15Z" fill="#1c2a43"/>
+          <circle cy="-76" r="5.3" fill="#d7e77a" stroke="#1c2a43" stroke-width="2"/>
+        </g>
+        <circle r="16" fill="#1a2942"/>
+        <circle r="6.2" fill="#d7e77a"/>
+        <path d="M-80-44A91 91 0 0 1 -27-94" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+    </g>`;
+
+    const lampArt = `<g class="lamp" role="button" tabindex="0" aria-label="스탠드 켜고 끄기" aria-pressed="false" transform="translate(${f(lx)} ${top})">
+      <rect x="-66" y="-28" width="138" height="38" rx="16" fill="transparent"/>
+      <circle cx="41" cy="-244" r="74" fill="transparent"/>
+      <ellipse class="object-shadow" cy="4" rx="72" ry="7" filter="url(#softBlur)"/>
+      <path d="M-57 1Q-57-10-42-10H36Q53-10 56 1Z" fill="url(#lampGreen)"/>
+      <ellipse cy="-9.5" rx="28" ry="3.2" fill="#fff" opacity=".12"/>
+      <path d="M8-12L-17-130" fill="none" stroke="url(#brass)" stroke-width="7.5" stroke-linecap="round"/>
+      <path d="M-17-130L49-244" fill="none" stroke="url(#brass)" stroke-width="6.2" stroke-linecap="round"/>
+      <circle cx="8" cy="-12" r="8.2" fill="#b88d51"/>
+      <circle cx="-17" cy="-130" r="8.2" fill="#c49b5c" stroke="#7e5b34" stroke-width="1.8"/>
+      <g transform="translate(49 -244) rotate(-36)">
+        <path class="glow beam" d="M-54 46H54L180 378H-166Z" fill="url(#beam)" filter="url(#beamBlur)"/>
+        <circle class="glow" cy="46" r="58" fill="url(#lampHalo)"/>
+        <circle class="bulb-glow" cy="47" r="42" fill="#ffd88c"/>
+        <path d="M-38-10Q0-27 38-10L59 44H-59Z" fill="url(#shadeGreen)"/>
+        <path d="M-31-9Q0-22 31-9" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.6"/>
+        <ellipse cy="44" rx="59" ry="9" fill="#203a33"/>
+        <ellipse class="bulb" cy="44" rx="51" ry="6.5" fill="#f5e4b9"/>
+        <rect x="-4.5" y="-27" width="9" height="12" rx="3" fill="#c9a369"/>
+        <circle cy="-30" r="4.4" fill="#d8b77e"/>
+      </g>
+      <rect class="ring" x="-110" y="-322" width="270" height="330" rx="20"/>
+    </g>`;
+
+    const glassLine = `<path d="M${f(ww * .12)} 0H${f(ww * .19)}L${f(ww * .065)} ${wh}H0Z" fill="#fff" opacity=".045"/>` +
+      `<path d="M${f(ww * .24)} 0H${f(ww * .255)}L${f(ww * .13)} ${wh}H${f(ww * .115)}Z" fill="#fff" opacity=".035"/>`;
+
+    const latch = tall
+      ? `<g transform="translate(${f(ww / 2)} ${f(bar)})"><rect x="${f(-7 / k)}" y="${f(-21 / k)}" width="${f(14 / k)}" height="${f(42 / k)}" rx="${f(7 / k)}" fill="url(#latchGrad)"/><circle cy="${f(-8 / k)}" r="${f(3 / k)}" fill="#77644d"/><circle cy="${f(9 / k)}" r="${f(3 / k)}" fill="#77644d"/></g>`
+      : `<g transform="translate(${f(ww / 2)} ${f(wh * .53)})"><rect x="${f(-7 / k)}" y="${f(-24 / k)}" width="${f(14 / k)}" height="${f(48 / k)}" rx="${f(7 / k)}" fill="url(#latchGrad)"/><circle cy="${f(-9 / k)}" r="${f(3 / k)}" fill="#77644d"/><circle cy="${f(10 / k)}" r="${f(3 / k)}" fill="#77644d"/></g>`;
+
+    svg.setAttribute('viewBox', `0 0 ${f(W)} ${f(H)}`);
+    svg.innerHTML = `<defs>
+      <linearGradient id="sky" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
+      <linearGradient id="wallGrad" x2="0" y2="1"><stop offset="0" style="stop-color:var(--wall1)"/><stop offset="1" style="stop-color:var(--wall2)"/></linearGradient>
+      <radialGradient id="wallGlow" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".58" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="deskGrad" x2="0" y2="1"><stop offset="0" style="stop-color:var(--desk1)"/><stop offset="1" style="stop-color:var(--desk2)"/></linearGradient>
+      <linearGradient id="frameGrad" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".48" stop-color="#f3ecdd"/><stop offset="1" stop-color="#d9cebb"/></linearGradient>
+      <linearGradient id="sillGrad" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#d9cdb9"/></linearGradient>
+      <linearGradient id="curtainGrad" x1="0" x2="1"><stop offset="0" stop-color="#e6ddce"/><stop offset=".46" stop-color="#fbf5e9"/><stop offset="1" stop-color="#d7cdba"/></linearGradient>
+      <linearGradient id="rodGrad" x2="0" y2="1"><stop offset="0" stop-color="#9b7650"/><stop offset="1" stop-color="#5d432e"/></linearGradient>
+      <linearGradient id="latchGrad" x1="0" x2="1"><stop offset="0" stop-color="#d2b27c"/><stop offset=".5" stop-color="#f3dbae"/><stop offset="1" stop-color="#a78555"/></linearGradient>
+      <radialGradient id="planetFill" cx="32%" cy="25%" r="82%"><stop offset="0" stop-color="#ffe3a8"/><stop offset=".27" stop-color="#f5a25c"/><stop offset=".58" stop-color="#d96750"/><stop offset=".82" stop-color="#893b65"/><stop offset="1" stop-color="#302143"/></radialGradient>
+      <radialGradient id="planetShade" cx="72%" cy="76%" r="72%"><stop offset=".34" stop-color="#080b22" stop-opacity="0"/><stop offset="1" stop-color="#080b22" stop-opacity=".72"/></radialGradient>
+      <radialGradient id="planetHalo"><stop offset="0" stop-color="#ffc276" stop-opacity=".27"/><stop offset=".48" stop-color="#a983ff" stop-opacity=".1"/><stop offset="1" stop-color="#7589ff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="nebulaA"><stop offset="0" stop-color="#7a83ff" stop-opacity=".26"/><stop offset=".55" stop-color="#565aaf" stop-opacity=".08"/><stop offset="1" stop-color="#0c1230" stop-opacity="0"/></radialGradient>
+      <radialGradient id="nebulaB"><stop offset="0" stop-color="#e08d87" stop-opacity=".16"/><stop offset="1" stop-color="#8c599a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="ringGrad" x1="0" x2="1"><stop offset="0" stop-color="#ffe9c2" stop-opacity=".12"/><stop offset=".3" stop-color="#ffe8be"/><stop offset=".72" stop-color="#ffd298"/><stop offset="1" stop-color="#e7a26b" stop-opacity=".22"/></linearGradient>
+      <clipPath id="planetClip"><circle r="${pr}"/></clipPath>
+      <clipPath id="pane"><rect width="${f(ww)}" height="${f(wh)}"/></clipPath>
+      <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#bcd4ff" stop-opacity=".08"/><stop offset=".48" stop-color="#fff3d9" stop-opacity=".64"/><stop offset="1" stop-color="#fff8e7" stop-opacity=".26"/></linearGradient>
+      <linearGradient id="rocketHull" x1="0" x2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#f7ead6"/><stop offset="1" stop-color="#bdb8b0"/></linearGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#ffe8ad" stop-opacity=".36"/><stop offset=".55" stop-color="#ffe3a0" stop-opacity=".14"/><stop offset="1" stop-color="#ffe3a0" stop-opacity=".02"/></linearGradient>
+      <radialGradient id="lampHalo"><stop offset="0" stop-color="#ffe3a0" stop-opacity=".55"/><stop offset=".5" stop-color="#ffd98e" stop-opacity=".18"/><stop offset="1" stop-color="#ffd98e" stop-opacity="0"/></radialGradient>
+      <linearGradient id="lampGreen" x1="0" x2="1"><stop offset="0" stop-color="#31584c"/><stop offset=".48" stop-color="#23463d"/><stop offset="1" stop-color="#152e2b"/></linearGradient>
+      <linearGradient id="shadeGreen" x1="0" x2="1"><stop offset="0" stop-color="#365f52"/><stop offset=".45" stop-color="#2a4f44"/><stop offset="1" stop-color="#17332f"/></linearGradient>
+      <linearGradient id="brass" x1="0" x2="1"><stop offset="0" stop-color="#e0bc80"/><stop offset=".42" stop-color="#b58a51"/><stop offset="1" stop-color="#765532"/></linearGradient>
+      <linearGradient id="bookCover" x1="0" x2="1"><stop offset="0" stop-color="#b84a35"/><stop offset=".5" stop-color="#d05b40"/><stop offset="1" stop-color="#a63d30"/></linearGradient>
+      <linearGradient id="pageLeft" x1="0" x2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".68" stop-color="#f5ead8"/><stop offset="1" stop-color="#d5c2a5"/></linearGradient>
+      <linearGradient id="pageRight" x1="1" x2="0"><stop offset="0" stop-color="#fffaf0"/><stop offset=".7" stop-color="#f3e7d2"/><stop offset="1" stop-color="#d5c1a3"/></linearGradient>
+      <radialGradient id="clockOuter" cx="34%" cy="24%" r="85%"><stop offset="0" stop-color="#46627e"/><stop offset=".45" stop-color="#253750"/><stop offset="1" stop-color="#0e1c33"/></radialGradient>
+      <linearGradient id="clockRim" x1="0" x2="1"><stop offset="0" stop-color="#e0bd7b"/><stop offset=".45" stop-color="#b38a50"/><stop offset="1" stop-color="#765b36"/></linearGradient>
+      <radialGradient id="clockFace" cx="35%" cy="25%" r="90%"><stop offset="0" stop-color="#fffdf5"/><stop offset=".65" stop-color="#f6efe0"/><stop offset="1" stop-color="#d7cebd"/></radialGradient>
+      <radialGradient id="clockCenter" cx="34%" cy="26%" r="85%"><stop offset="0" stop-color="#2e405c"/><stop offset="1" stop-color="#131f35"/></radialGradient>
+      <linearGradient id="clockBase" x1="0" x2="1"><stop offset="0" stop-color="#31465f"/><stop offset=".45" stop-color="#1c2c44"/><stop offset="1" stop-color="#0c182b"/></linearGradient>
+      <radialGradient id="vignette" cx="50%" cy="46%" r="76%"><stop offset=".55" stop-color="#02060b" stop-opacity="0"/><stop offset="1" stop-color="#02060b" stop-opacity=".28"/></radialGradient>
+      <filter id="softBlur" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="5"/></filter>
+      <filter id="poolBlur" x="-40%" y="-300%" width="180%" height="700%"><feGaussianBlur stdDeviation="15"/></filter>
+      <filter id="beamBlur" x="-35%" y="-20%" width="170%" height="150%"><feGaussianBlur stdDeviation="11"/></filter>
+    </defs>
+
+    <rect width="${f(W)}" height="${f(H)}" fill="url(#wallGrad)"/>
+    <rect width="${f(W)}" height="${f(H)}" fill="url(#wallGlow)"/>
+    <rect width="${f(W)}" height="${f(H)}" fill="url(#vignette)"/>
+
+    <a class="sky" data-site="orbital" href="${site.orbital.href}" aria-label="${esc(site.orbital.name)}">
+      <g transform="translate(${f(wx)} ${f(wy)})">
+        <rect x="${f(-frame + 5)}" y="${f(-frame + 9)}" width="${f(ww + frame * 2)}" height="${f(wh + frame * 2)}" rx="${f(frameRadius + 3)}" fill="#081019" opacity=".25" filter="url(#softBlur)"/>
+        <rect x="${f(-frame)}" y="${f(-frame)}" width="${f(ww + frame * 2)}" height="${f(wh + frame * 2)}" rx="${f(frameRadius)}" fill="url(#frameGrad)"/>
+        <rect x="${f(-frame)}" y="${f(-frame)}" width="${f(ww + frame * 2)}" height="${f(wh + frame * 2)}" rx="${f(frameRadius)}" fill="none" stroke="#fffaf0" stroke-opacity=".32" stroke-width="1.2"/>
+        <g clip-path="url(#pane)">
+          <rect width="${f(ww)}" height="${f(wh)}" fill="url(#sky)"/>
+          <g class="nebula"><circle cx="${f(ww * .26)}" cy="${f(artTop + artHeight * .36)}" r="${f(ww * .42)}" fill="url(#nebulaA)"/><circle cx="${f(ww * .8)}" cy="${f(artTop + artHeight * .72)}" r="${f(ww * .27)}" fill="url(#nebulaB)"/></g>
+          <g class="stars" fill="#fff6e6" style="opacity:var(--star)">${stars.join('')}${extraStars}</g>
+          ${planet}
+          <g class="lift">
+            <path class="trail" fill="url(#trailGrad)" opacity=".7"/>
+            <g class="rocket">
+              <g class="thrust"><path class="flame-outer" d="M-9 28Q-11 46-5 55Q0 64 0 69Q3 54 8 43L9 28Z" fill="#ff9f4c" opacity=".86"/><path class="flame" d="M-5 28Q-4 43 0 52Q4 41 5 28Z" fill="#fff2ad"/></g>
+              <path d="M-15-2L-33 32Q-17 26-11 16Z" fill="#a83c2c"/>
+              <path d="M15-2L33 32Q17 26 11 16Z" fill="#d05a33"/>
+              <path d="M0-69C23-46 24-3 14 27Q7 34 0 33Q-7 34-14 27C-24-3-23-46 0-69Z" fill="url(#rocketHull)"/>
+              <path d="M0-69C13-53 18-31 14 26Q8 32 0 32Z" fill="#8a8c8c" opacity=".2"/>
+              <path d="M0-69C9-58 14-46 17-33Q0-41-17-33C-14-46-9-58 0-69Z" fill="#df5b3a"/>
+              <path d="M-16 22Q0 15 16 22L12 33Q0 38-12 33Z" fill="#1e3b51"/>
+              <circle cy="-11" r="10.2" fill="#162d45" stroke="#d3e4d8" stroke-width="2.4"/>
+              <circle cx="-2.5" cy="-13" r="3" fill="#bdebe3" opacity=".86"/>
+              <path d="M-10-30Q0-36 10-30" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+            </g>
+          </g>
+          ${glassLine}
+          ${tall ? `<rect width="${f(ww)}" height="${f(bar)}" fill="#071122" opacity=".06"/><rect y="${f(bar - frame * .52)}" width="${f(ww)}" height="${f(frame * 1.04)}" fill="url(#frameGrad)"/><rect y="${f(bar - frame * .52 + 2)}" width="${f(ww)}" height="${f(2)}" fill="#fffaf0" opacity=".35"/>` : ''}
+          ${!tall ? `<rect x="${f(ww / 2 - frame * .5)}" y="0" width="${f(frame)}" height="${f(wh)}" fill="url(#frameGrad)"/><rect x="${f(ww / 2 - frame * .5 - 4)}" y="0" width="${f(4)}" height="${f(wh)}" fill="#061124" opacity=".11"/>` : ''}
+        </g>
+        ${latch}
+        <rect x="${f(-frame - 16 / k)}" y="${f(wh + frame - 3 / k)}" width="${f(ww + frame * 2 + 32 / k)}" height="${f(11 / k)}" rx="${f(4 / k)}" fill="url(#sillGrad)"/>
+        <rect x="${f(-frame - 16 / k)}" y="${f(wh + frame + 8 / k)}" width="${f(ww + frame * 2 + 32 / k)}" height="${f(3 / k)}" rx="${f(1.5 / k)}" fill="#061019" opacity=".22"/>
+        <text class="name sky-name" x="${f(nameInSkyX)}" y="${f(nameInSkyY)}" font-size="${f(nameSize)}">${esc(site.orbital.name)}</text>
+        <rect class="ring" x="${f(-frame - 5)}" y="${f(-frame - 5)}" width="${f(ww + frame * 2 + 10)}" height="${f(wh + frame * 2 + 10)}" rx="${f(frameRadius + 4)}"/>
+      </g>
+    </a>
+
+    ${curtainMarkup}
+    ${!tall ? `<g class="sky-ring" transform="translate(${f(wx)} ${f(wy)})" pointer-events="none"><rect class="ring" x="${f(-frame - 5)}" y="${f(-frame - 5)}" width="${f(ww + frame * 2 + 10)}" height="${f(wh + frame * 2 + 10)}" rx="${f(frameRadius + 4)}"/></g>` : ''}
+
+    <rect y="${f(top)}" width="${f(W)}" height="${f(deskH + 2)}" fill="url(#deskGrad)"/>
+    <rect y="${f(top)}" width="${f(W)}" height="${f(3)}" fill="#fff" opacity=".2"/>
+    <rect y="${f(top + 3)}" width="${f(W)}" height="${f(1.4)}" fill="#160b07" opacity=".22"/>
+    <g fill="none" stroke="#211009" stroke-opacity=".16" stroke-width="1.1" stroke-linecap="round">${grain}</g>
+    <rect y="${f(top + deskH - 20 / k)}" width="${f(W)}" height="${f(20 / k)}" fill="#0e0705" opacity=".08"/>
+
+    <ellipse class="glow" cx="${f(lx + 126)}" cy="${f(top + 9)}" rx="${f(250)}" ry="18" fill="#ffdc98" opacity=".18" filter="url(#poolBlur)"/>
+    <circle class="glow" cx="${f(lx + 120)}" cy="${f(top - 245)}" r="${f(tall ? 0 : 360)}" fill="url(#lampHalo)"/>
+
+    <a class="desk-book" data-site="review" href="${site.review.href}" aria-label="${esc(site.review.name)}">
+      <g transform="translate(${f(bx)} ${f(top)})">
+        <rect x="-150" y="-232" width="300" height="234" rx="20" fill="transparent"/>
+        ${labelHit('review', 0)}
+        <g class="lift">
+          <ellipse class="object-shadow" cy="1" rx="148" ry="8" filter="url(#softBlur)"/>
+          <g transform="translate(0 -31)">
+            <rect x="-134" y="-36" width="268" height="36" rx="4.5" fill="url(#stackBlue)"/>
+            <path d="M-134-7H134" stroke="#e4b765" stroke-width="5"/>
+            <path d="M-108-34V-2M92-34V-2" stroke="#f2ebdb" stroke-width="5.5" opacity=".9"/>
+            <rect x="-108" y="-64" width="216" height="29" rx="4" fill="url(#stackGold)"/>
+            <path d="M-88-63V-36" stroke="#a64933" stroke-width="5.5"/>
+            <path d="M-104-60H104" stroke="#fff4d4" stroke-opacity=".48" stroke-width="2"/>
+          </g>
+          ${openBook}
+        </g>
+        ${deskLabel('review', 0)}
+        <rect class="ring" x="-175" y="-252" width="350" height="${f(252 + deskH - 4)}" rx="19"/>
+      </g>
+    </a>
+
+    <a class="desk-planner" data-site="planner" href="${site.planner.href}" aria-label="${esc(site.planner.name)}">
+      <g transform="translate(${f(px)} ${f(top)})">
+        <circle cy="${f(-126 * clockScale)}" r="${f(118 * clockScale)}" fill="transparent"/>
+        <rect x="${f(-58 * clockScale)}" y="${f(-64 * clockScale)}" width="${f(116 * clockScale)}" height="${f(68 * clockScale)}" rx="12" fill="transparent"/>
+        ${labelHit('planner', 0)}
+        <g class="lift">${clockArt}</g>
+        ${deskLabel('planner', 0)}
+        <rect class="ring" x="-170" y="-300" width="340" height="${f(300 + deskH - 4)}" rx="19"/>
+      </g>
+    </a>
+
+    ${!tall ? `<g pointer-events="none" transform="translate(${f(bx + 228)} ${f(top)})">
+      <ellipse class="object-shadow" cy="2" rx="48" ry="6" filter="url(#softBlur)"/>
+      <g class="steam" fill="none" stroke="#fffaf0" stroke-width="4.5" stroke-linecap="round">
+        <path d="M-11-72Q-21-86-11-98T-11-121"/>
+        <path d="M11-72Q1-86 11-98T11-121"/>
+        <path d="M0-72Q-9-83 0-94T0-112" opacity=".55"/>
+      </g>
+      <path d="M34-46Q62-46 57-28T31-15" fill="none" stroke="#f5efe3" stroke-width="8"/>
+      <path d="M-33-60H33V-13Q33 0 20 0H-20Q-33 0-33-13Z" fill="url(#mugGrad)"/>
+      <path d="M-33-60H-19V0H-20Q-33 0-33-13Z" fill="#000" opacity=".07"/>
+      <ellipse cy="-60" rx="33" ry="7" fill="#fffdf5"/>
+      <ellipse cy="-60" rx="27" ry="4.6" fill="#5a3829"/>
+    </g>` : ''}
+
+    ${!tall ? lampArt : ''}
+
+    <rect class="vignette" width="${f(W)}" height="${f(H)}" fill="url(#vignette)" pointer-events="none"/>
+  `;
+
+    // Gradients that depend on the stack/mug colours stay local so the markup stays easy to scan.
+    const extraDefs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    extraDefs.innerHTML = `<linearGradient id="stackBlue" x1="0" x2="1"><stop offset="0" stop-color="#315e7a"/><stop offset="1" stop-color="#1c4059"/></linearGradient>
+      <linearGradient id="stackGold" x1="0" x2="1"><stop offset="0" stop-color="#e8ba62"/><stop offset="1" stop-color="#c68d3c"/></linearGradient>
+      <linearGradient id="mugGrad" x1="0" x2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset=".58" stop-color="#f1ebdf"/><stop offset="1" stop-color="#cfc6b5"/></linearGradient>`;
+    svg.prepend(extraDefs);
+
+    // SVG innerHTML replaces children, so the controllers are re-bound after every draw.
+    const clockNode = clock(svg);
+    const playBook = book(svg);
+
+    const lamp = svg.querySelector('.lamp');
+    if (lamp) {
+      const flip = () => {
+        lampByHand = !svg.classList.contains('lit');
+        light();
+      };
+      lamp.onclick = flip;
+      lamp.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          flip();
+        }
+      };
+    }
+
+    deskMotion.start(svg, {
+      rx, ry, sx, sy, ww, wh,
+      shipScale: tall ? 1.28 : 1.06,
+      playBook,
+      clock: clockNode,
+      room: tall ? 200 : ry - (wy + nameSize * 2) - 96
+    });
+    light();
+  }
+
+  document.body.append(svg);
+  root.classList.add('drawn');
+  draw();
+
+  let resizeFrame = 0;
+  addEventListener('resize', () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(draw);
+  });
+  setInterval(light, 20000);
+  addEventListener('visibilitychange', () => { if (!document.hidden) light(); });
 })();

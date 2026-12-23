@@ -1,46 +1,226 @@
-@font-face{font-family:Desk;src:url(fonts/desk-regular.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Desk;src:url(fonts/desk-bold.woff2) format('woff2');font-weight:700;font-display:swap}
-:root{--wall:#c9d6cf;--ink:#1c2825;--sky1:#6fb1de;--sky2:#d3ebf2;--sky-ink:#0b2338;--desk:#9a6642;--star:0;--serif:Desk,'Noto Serif KR',Batang,serif}
+@font-face{
+  font-family:Hahmlet;
+  src:url(fonts/hahmlet.woff2) format('woff2');
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap
+}
+
+:root{
+  --wall:#c0cfc3;
+  --ink:#15221d;
+  --sky1:#78a4c1;
+  --sky2:#d7e2d8;
+  --sky-ink:#0c2234;
+  --wall1:#c0cfc3;
+  --wall2:#9bb3a7;
+  --desk1:#987050;
+  --desk2:#704e37;
+  --desk-ink:#fff9ee;
+  --star:0;
+  --serif:Hahmlet,"Noto Serif KR",Batang,serif;
+  --sans:"Segoe UI Variable","Avenir Next","Helvetica Neue",Arial,sans-serif;
+  --ease:cubic-bezier(.2,.78,.24,1);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E")
+}
+
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--wall);color:var(--ink);font:17px/1.6 var(--serif);word-break:keep-all}
-h1{margin:0;font:700 26px/1.3 var(--serif)}
+html,body{margin:0;width:100%;min-height:100%}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--wall1);
+  color:var(--ink);
+  font:16px/1.55 var(--serif);
+  word-break:keep-all;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility
+}
+h1{
+  margin:0;
+  font:700 clamp(25px,2.1vw,30px)/1.2 var(--serif);
+  letter-spacing:-.045em
+}
 a{color:inherit;text-underline-offset:5px}
-header{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:16px clamp(18px,2.6vw,40px)}
-header a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
-header a:hover{text-decoration:underline}
-:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:6px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:8px}
+::selection{background:#f2c15e;color:#171a14}
+
+header{
+  position:relative;
+  z-index:5;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  height:72px;
+  padding:0 clamp(16px,2.6vw,38px)
+}
+header > a:last-child{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  padding:0 2px;
+  color:inherit;
+  font:600 13px/1 var(--sans);
+  letter-spacing:.03em;
+  text-decoration:none;
+  border-bottom:1px solid transparent;
+  border-radius:3px;
+  transition:border-color .3s var(--ease),opacity .3s var(--ease)
+}
+header > a:last-child:hover{border-bottom-color:currentColor}
 
 /* 그림을 그리지 못하는 환경에서 보이는 목록 */
-main{display:grid;gap:26px;padding:20px clamp(18px,2.6vw,40px)}
-main a{display:block}
-main strong{display:block;font-size:30px}
+main{display:grid;max-width:920px;padding:12px clamp(18px,3vw,44px) 48px}
+main a{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  min-height:66px;
+  color:inherit;
+  text-decoration:none;
+  border-top:1px solid color-mix(in srgb,currentColor 25%,transparent)
+}
+main a:last-child{border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+main strong{font:700 clamp(23px,3vw,32px)/1.2 var(--serif);letter-spacing:-.045em}
+main a::after{content:"\2197";font:400 19px/1 var(--sans);opacity:.55;transition:transform .3s var(--ease),opacity .3s var(--ease)}
+main a:hover::after{transform:translate(2px,-2px);opacity:1}
 
-.drawn body{overflow:hidden}
+/* 그려진 책상 */
+.drawn body{overflow:hidden;background:var(--wall1)}
 .drawn header{position:fixed;inset:0 0 auto}
 .drawn main{display:none}
-#desk{position:fixed;inset:0;width:100%;height:100%;display:block}
-#desk a,#desk .lamp{cursor:pointer;outline:none}
-#desk .lift{transition:transform .35s cubic-bezier(.2,.8,.3,1);pointer-events:none}
+#desk{
+  position:fixed;
+  z-index:1;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  background:var(--wall1)
+}
+.drawn body::after{
+  content:"";
+  position:fixed;
+  z-index:3;
+  inset:0;
+  pointer-events:none;
+  background:var(--grain) center/160px 160px;
+  opacity:.055;
+  mix-blend-mode:soft-light
+}
+
+#desk a,#desk .lamp{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+#desk .lift{
+  pointer-events:none;
+  transition:transform .55s var(--ease);
+  will-change:transform
+}
 #desk a:hover .lift,#desk a:focus-visible .lift{transform:translateY(-9px)}
-#desk .name{font-weight:700;fill:#fff}
-#desk .say{fill:#fff;opacity:.94}
-#desk .sky text{fill:var(--sky-ink);opacity:1}
-#desk a:hover .name,#desk a:focus-visible .name{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
-#desk .ring{fill:none;stroke:#fff;stroke-width:4;opacity:0}
+
+#desk .name{
+  font-weight:700;
+  letter-spacing:-.045em
+}
+#desk .sky-name{fill:var(--sky-ink)}
+#desk .desk-name{fill:var(--desk-ink)}
+#desk a:hover .name,#desk a:focus-visible .name{
+  text-decoration:underline;
+  text-decoration-thickness:2px;
+  text-underline-offset:7px
+}
+
+#desk .ring{
+  fill:none;
+  stroke:#fffaf0;
+  stroke-width:5;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s ease;
+  filter:drop-shadow(0 0 1px #061019) drop-shadow(0 0 2px rgba(4,10,14,.8))
+}
 #desk a:focus-visible .ring,#desk .lamp:focus-visible .ring{opacity:1}
-#desk .glow{opacity:0;transition:opacity .5s;pointer-events:none}
-#desk .lit .glow,#desk.lit .glow{opacity:1}
-#desk .float{animation:float 9s ease-in-out infinite alternate}
-#desk .flame{transform-box:fill-box;transform-origin:50% 0;animation:flame .5s ease-in-out infinite alternate}
-#desk .slot{transition:transform .25s}
-#desk .slot.on{transform:scale(1.07)}
-#desk .sec{animation:sec 60s linear infinite}
-#desk .steam path{animation:steam 6s ease-in-out infinite;opacity:0}
-#desk .steam path+path{animation-delay:-3s}
-@keyframes flame{to{transform:scaleY(.8)}}
-@keyframes sec{to{transform:rotate(360deg)}}
-@keyframes float{to{transform:translate(9px,-11px)}}
-@keyframes steam{0%{opacity:0;transform:translateY(8px)}45%{opacity:.5}100%{opacity:0;transform:translateY(-14px)}}
+#desk .sky-ring{opacity:0;transition:opacity .2s ease;pointer-events:none}
+#desk .sky-ring .ring{opacity:1}
+#desk:has(.sky:focus-visible) .sky-ring{opacity:1}
+
+/* 빛과 어둠 */
+#desk .glow{opacity:0;transition:opacity .7s ease;pointer-events:none}
+#desk.lit .glow{opacity:1}
+#desk .bulb-glow{opacity:0;transition:opacity .7s ease;pointer-events:none}
+#desk.lit .bulb-glow{opacity:.32}
+#desk .lamp .bulb{transition:fill .6s ease}
+#desk.lit .lamp .bulb{fill:#fff1ba;filter:drop-shadow(0 0 7px rgba(255,214,126,.68))}
+
+/* 창밖 */
+#desk .nebula{opacity:calc(.16 + var(--star) * .72)}
+#desk .star{animation:twinkle var(--dur,5s) ease-in-out var(--delay,0s) infinite alternate}
+#desk .sparkle{animation:sparkle 5.7s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+#desk .sparkle:nth-of-type(2n){animation-delay:-2.6s}
+#desk .flame{
+  transform-box:fill-box;
+  transform-origin:50% 0;
+  animation:flame .46s ease-in-out infinite alternate
+}
+#desk .flame-outer{
+  transform-box:fill-box;
+  transform-origin:50% 0;
+  animation:flame .62s ease-in-out -.18s infinite alternate
+}
+#desk .trail{transition:opacity .4s ease}
+
+/* 책 */
+#desk .turn{pointer-events:none}
+#desk .shade{fill:#35180d}
+#desk .page-l,#desk .page-r,#desk .turn{will-change:transform}
+
+/* 시계 */
+#desk .slot{
+  opacity:.88;
+  transition:opacity .28s ease,filter .28s ease
+}
+#desk .slot.on{opacity:1;filter:brightness(1.08) saturate(1.06)}
+#desk .hand{transform-origin:0 0;will-change:transform}
+#desk .sec{animation:second 60s linear infinite;pointer-events:none}
+
+/* 증기 */
+#desk .steam path{
+  animation:steam 6.2s ease-in-out infinite;
+  opacity:0
+}
+#desk .steam path:nth-child(2){animation-delay:-2.1s}
+#desk .steam path:nth-child(3){animation-delay:-4.2s}
+
+@keyframes twinkle{
+  from{opacity:.28}
+  to{opacity:1}
+}
+@keyframes sparkle{
+  0%,100%{opacity:.25;transform:rotate(0deg) scale(.9)}
+  50%{opacity:.9;transform:rotate(18deg) scale(1.08)}
+}
+@keyframes flame{
+  from{transform:scaleY(.86) scaleX(1.04)}
+  to{transform:scaleY(1.18) scaleX(.9)}
+}
+@keyframes second{to{transform:rotate(360deg)}}
+@keyframes steam{
+  0%{opacity:0;transform:translateY(9px)}
+  38%{opacity:.36}
+  100%{opacity:0;transform:translateY(-15px)}
+}
+
+/* 움직임을 줄이는 기기: 상시 동작은 멈추고, 커서를 올릴 때만 반응한다. */
 .still #desk *{animation:none!important;transition:none!important}
 .still #desk .sec{display:none}
+
+@media (max-width:640px){
+  header{height:64px;padding:0 18px}
+  h1{font-size:26px}
+  header > a:last-child{font-size:12.5px}
+}
+@media (max-height:480px) and (orientation:landscape){
+  header{height:54px}
+  h1{font-size:23px}
+  header > a:last-child{font-size:12px}
+}
