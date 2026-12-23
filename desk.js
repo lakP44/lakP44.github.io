@@ -68,7 +68,6 @@
     set('--desk1', desk1); set('--desk2', desk2);
     set('--star', a[7] + (b[7] - a[7]) * t);
     set('--ink', ink([wall1, wall2], '#15221d'));
-    set('--sky-ink', ink([mix(sky1, sky2, .3), mix(sky1, sky2, .65)], '#0c2234'));
     set('--desk-ink', ink([desk1, desk2], '#fff9ee'));
     set('--wall', wall1);
     document.querySelector('meta[name=theme-color]').content = wall1;
@@ -105,6 +104,9 @@
     }
     if (line) lines.push(line);
     return lines;
+  }
+  function trackedWidth(text, size, tracking) {
+    return textWidth(text, size) + tracking * size * Math.max(0, [...text].length - 1);
   }
   /* ── book page illustrations ─────────────────────────────────────────── */
   const LEFT = 'M0-4C-34-26-92-28-126-15V-138C-92-150-34-148 0-127Z';
@@ -246,27 +248,54 @@
     const k = vw / W;
     const cx = W / 2;
 
-    const titlePx = tall ? clamp(vw * .068, 22, 34) : clamp(vw * .026, 28, 38);
+    const ww = tall ? Math.min(W - 96, 610) : Math.min(W * .56, 900);
+    const wx = cx - ww / 2;
+    const bx = tall ? wx + ww * .27 : wx + ww * .115;
+    const px = tall ? wx + ww * .81 : wx + ww * .94;
+    const lx = bx - 216;
+    const frame = 12 / k;
+    const frameRadius = 5 / k;
+    const clockScale = tall ? 1.13 : 1;
+    const bookScale = tall ? 1.08 : 1;
+
+    let titlePx;
+    if (tall) titlePx = clamp(vw * .064, 22, 30);
+    else if (vh < 480) titlePx = clamp(Math.min(vw * .024, vh * .055), 20, 24);
+    else titlePx = clamp(vw * .029, 24, 34);
     const nameSize = titlePx / k;
-    const lineHeight = nameSize * 1.14;
-    const maxLabelWidth = (tall ? vw * .44 : Math.min(vw * .31, 440)) / k;
-    const linesById = Object.fromEntries(Object.entries(site).map(([id, s]) => [id, wrapLabel(s.name, maxLabelWidth, nameSize)]));
-    const maxLines = Math.max(...Object.values(linesById).map(lines => lines.length));
-    const labelPadTop = (tall ? 19 : 18) / k;
-    const labelPadBottom = (tall ? 22 : 20) / k;
-    const deskH = Math.ceil(labelPadTop + maxLines * lineHeight + labelPadBottom);
+    const stacked = tall;
+    const labelPadTop = 16 / k;
+    const labelPadBottom = (stacked ? 21 : 26) / k;
+    const captionLeft = wx + 26 / k;
+    const linesById = {};
+
+    if (stacked) {
+      const maxWidth = W - captionLeft - 18 / k;
+      for (const id of ['orbital', 'review', 'planner']) {
+        linesById[id] = wrapLabel(site[id].name, maxWidth, nameSize);
+      }
+    } else {
+      const ids = ['review', 'orbital', 'planner'];
+      const centers = [bx, cx, px];
+      ids.forEach((id, i) => {
+        const left = i === 0 ? 14 / k : (centers[i - 1] + centers[i]) / 2;
+        const right = i === 2 ? W - 14 / k : (centers[i] + centers[i + 1]) / 2;
+        linesById[id] = wrapLabel(site[id].name, right - left - 18 / k, nameSize);
+      });
+    }
+
+    const lineHeight = nameSize * (stacked ? 1.5 : 1.14);
+    const rowCount = stacked
+      ? ['orbital', 'review', 'planner'].reduce((n, id) => n + linesById[id].length, 0)
+      : Math.max(...Object.values(linesById).map(lines => lines.length));
+    const deskH = Math.ceil(labelPadTop + rowCount * lineHeight + labelPadBottom);
     const top = H - deskH;
 
     const headerH = document.querySelector('header').getBoundingClientRect().height || 64;
     const wy = Math.max(tall ? 108 : 54, (headerH + 16) / k);
-    const ww = tall ? Math.min(W - 96, 610) : Math.min(W * .56, 900);
-    const wx = cx - ww / 2;
-    const wh = Math.max(tall ? 460 : 280, top - wy - (tall ? 170 : 96));
-    const frame = 12 / k;
-    const frameRadius = 5 / k;
-    const bar = tall ? nameSize * 1.25 + 32 / k : 0;
-    const artTop = tall ? bar : 0;
-    const artHeight = wh - artTop;
+    const wh = Math.max(tall ? 430 : 280, top - wy - (tall ? 165 : 94));
+    const artTop = 0;
+    const artHeight = wh;
 
     const pr = tall ? 60 : 66;
     const sx = ww * (tall ? .73 : .74);
@@ -274,15 +303,7 @@
     const rx = ww * (tall ? .41 : .4);
     const ry = artTop + artHeight * (tall ? .58 : .6);
 
-    const bx = tall ? wx + ww * .27 : wx + ww * .115;
-    const px = tall ? wx + ww * .81 : wx + ww * .94;
-    const lx = bx - 216;
-    const clockScale = tall ? 1.13 : 1;
-    const bookScale = tall ? 1.08 : 1;
     const seconds = (new Date().getSeconds() + new Date().getMilliseconds() / 1000).toFixed(2);
-
-    const nameInSkyY = tall ? bar * .5 + nameSize * .33 : 34 / k + nameSize;
-    const nameInSkyX = tall ? 24 / k : 38 / k;
 
     // A small, repeatable star field. It is redrawn with the layout.
     let seed = 3327;
@@ -291,7 +312,6 @@
     for (let i = 0; i < 36; i++) {
       let x = 26 + rand() * (ww - 52);
       let y = artTop + 18 + rand() * Math.max(1, artHeight - 36);
-      if (!tall && x < 285 / k && y < 102 / k) continue;
       if (Math.hypot(x - sx, y - sy) < pr * 1.9) continue;
       stars.push(`<circle class="star" cx="${f(x)}" cy="${f(y)}" r="${f(.75 + rand() * 1.5)}" ` +
         `style="--dur:${f(3.2 + rand() * 4.2)}s;--delay:-${f(rand() * 7)}s"/>`);
@@ -345,14 +365,39 @@
       grain += `<path d="M${f(gx)} ${f(gy)} q ${f(len * .25)} ${f(-bend)} ${f(len * .5)} 0 t ${f(len * .5)} 0"/>`;
     }
 
-    const labelY = labelPadTop + nameSize * .83;
-    const deskLabel = (id, x) => `<text class="name desk-name" x="${x}" y="${f(labelY)}" font-size="${f(nameSize)}" text-anchor="middle">` +
-      linesById[id].map((l, i) => `<tspan x="${x}" dy="${i ? f(lineHeight) : 0}">${esc(l)}</tspan>`).join('') + '</text>';
-    const labelHit = (id, x) => {
-      const lines = linesById[id];
-      const width = Math.max(...lines.map(line => textWidth(line, nameSize)));
-      const height = (lines.length - 1) * lineHeight + nameSize * 1.15;
-      return `<rect x="${f(x - width / 2 - 8)}" y="${f(labelY - nameSize * .95)}" width="${f(width + 16)}" height="${f(height)}" fill="transparent"/>`;
+    const captionTracking = { orbital: .045, review: -.028, planner: -.02 };
+    const captionLayout = {};
+    if (stacked) {
+      let row = 0;
+      for (const id of ['orbital', 'review', 'planner']) {
+        captionLayout[id] = {
+          x: captionLeft,
+          ys: linesById[id].map((_, i) => labelPadTop + (row + i) * lineHeight + nameSize * .93),
+          anchor: 'start'
+        };
+        row += linesById[id].length;
+      }
+    } else {
+      const xs = { review: bx, orbital: cx, planner: px };
+      for (const id of ['orbital', 'review', 'planner']) {
+        captionLayout[id] = {
+          x: xs[id],
+          ys: linesById[id].map((_, i) => labelPadTop + i * lineHeight + nameSize * .93),
+          anchor: 'middle'
+        };
+      }
+    }
+    const caption = (id, x) => {
+      const layout = captionLayout[id];
+      return `<text class="name ${id === 'orbital' ? 'sky-name' : 'desk-name'}" x="${f(x)}" y="${f(layout.ys[0])}" font-size="${f(nameSize)}" text-anchor="${layout.anchor}">` +
+        linesById[id].map((line, i) => `<tspan x="${f(x)}" dy="${i ? f(lineHeight) : 0}">${esc(line)}</tspan>`).join('') + '</text>';
+    };
+    const captionHit = (id, x) => {
+      const layout = captionLayout[id];
+      const width = Math.max(...linesById[id].map(line => trackedWidth(line, nameSize, captionTracking[id])));
+      const height = (linesById[id].length - 1) * lineHeight + nameSize * 1.2;
+      const left = layout.anchor === 'middle' ? x - width / 2 : x;
+      return `<rect x="${f(left - 6 / k)}" y="${f(layout.ys[0] - nameSize * .93)}" width="${f(width + 12 / k)}" height="${f(height)}" fill="transparent"/>`;
     };
 
     // clock and book get their own pieces; keeping the strings here makes the layers readable.
@@ -427,9 +472,7 @@
     const glassLine = `<path d="M${f(ww * .12)} 0H${f(ww * .19)}L${f(ww * .065)} ${wh}H0Z" fill="#fff" opacity=".045"/>` +
       `<path d="M${f(ww * .24)} 0H${f(ww * .255)}L${f(ww * .13)} ${wh}H${f(ww * .115)}Z" fill="#fff" opacity=".035"/>`;
 
-    const latch = tall
-      ? `<g transform="translate(${f(ww / 2)} ${f(bar)})"><rect x="${f(-7 / k)}" y="${f(-21 / k)}" width="${f(14 / k)}" height="${f(42 / k)}" rx="${f(7 / k)}" fill="url(#latchGrad)"/><circle cy="${f(-8 / k)}" r="${f(3 / k)}" fill="#77644d"/><circle cy="${f(9 / k)}" r="${f(3 / k)}" fill="#77644d"/></g>`
-      : `<g transform="translate(${f(ww / 2)} ${f(wh * .53)})"><rect x="${f(-7 / k)}" y="${f(-24 / k)}" width="${f(14 / k)}" height="${f(48 / k)}" rx="${f(7 / k)}" fill="url(#latchGrad)"/><circle cy="${f(-9 / k)}" r="${f(3 / k)}" fill="#77644d"/><circle cy="${f(10 / k)}" r="${f(3 / k)}" fill="#77644d"/></g>`;
+    const latch = `<g transform="translate(${f(ww / 2)} ${f(wh * .53)})"><rect x="${f(-7 / k)}" y="${f(-24 / k)}" width="${f(14 / k)}" height="${f(48 / k)}" rx="${f(7 / k)}" fill="url(#latchGrad)"/><circle cy="${f(-9 / k)}" r="${f(3 / k)}" fill="#77644d"/><circle cy="${f(10 / k)}" r="${f(3 / k)}" fill="#77644d"/></g>`;
 
     svg.setAttribute('viewBox', `0 0 ${f(W)} ${f(H)}`);
     svg.innerHTML = `<defs>
@@ -475,6 +518,12 @@
     <rect width="${f(W)}" height="${f(H)}" fill="url(#wallGlow)"/>
     <rect width="${f(W)}" height="${f(H)}" fill="url(#vignette)"/>
 
+    <rect y="${f(top)}" width="${f(W)}" height="${f(deskH + 2)}" fill="url(#deskGrad)"/>
+    <rect y="${f(top)}" width="${f(W)}" height="${f(3)}" fill="#fff" opacity=".2"/>
+    <rect y="${f(top + 3)}" width="${f(W)}" height="${f(1.4)}" fill="#160b07" opacity=".22"/>
+    <g fill="none" stroke="#211009" stroke-opacity=".16" stroke-width="1.1" stroke-linecap="round">${grain}</g>
+    <rect y="${f(top + deskH - 20 / k)}" width="${f(W)}" height="${f(20 / k)}" fill="#0e0705" opacity=".08"/>
+
     <a class="sky" data-site="orbital" href="${site.orbital.href}" aria-label="${esc(site.orbital.name)}">
       <g transform="translate(${f(wx)} ${f(wy)})">
         <rect x="${f(-frame + 5)}" y="${f(-frame + 9)}" width="${f(ww + frame * 2)}" height="${f(wh + frame * 2)}" rx="${f(frameRadius + 3)}" fill="#081019" opacity=".25" filter="url(#softBlur)"/>
@@ -501,25 +550,22 @@
             </g>
           </g>
           ${glassLine}
-          ${tall ? `<rect width="${f(ww)}" height="${f(bar)}" fill="#071122" opacity=".06"/><rect y="${f(bar - frame * .52)}" width="${f(ww)}" height="${f(frame * 1.04)}" fill="url(#frameGrad)"/><rect y="${f(bar - frame * .52 + 2)}" width="${f(ww)}" height="${f(2)}" fill="#fffaf0" opacity=".35"/>` : ''}
-          ${!tall ? `<rect x="${f(ww / 2 - frame * .5)}" y="0" width="${f(frame)}" height="${f(wh)}" fill="url(#frameGrad)"/><rect x="${f(ww / 2 - frame * .5 - 4)}" y="0" width="${f(4)}" height="${f(wh)}" fill="#061124" opacity=".11"/>` : ''}
+          <rect x="${f(ww / 2 - frame * .5)}" y="0" width="${f(frame)}" height="${f(wh)}" fill="url(#frameGrad)"/>
+          <rect x="${f(ww / 2 - frame * .5 - 4)}" y="0" width="${f(4)}" height="${f(wh)}" fill="#061124" opacity=".11"/>
         </g>
         ${latch}
         <rect x="${f(-frame - 16 / k)}" y="${f(wh + frame - 3 / k)}" width="${f(ww + frame * 2 + 32 / k)}" height="${f(11 / k)}" rx="${f(4 / k)}" fill="url(#sillGrad)"/>
         <rect x="${f(-frame - 16 / k)}" y="${f(wh + frame + 8 / k)}" width="${f(ww + frame * 2 + 32 / k)}" height="${f(3 / k)}" rx="${f(1.5 / k)}" fill="#061019" opacity=".22"/>
-        <text class="name sky-name" x="${f(nameInSkyX)}" y="${f(nameInSkyY)}" font-size="${f(nameSize)}">${esc(site.orbital.name)}</text>
         <rect class="ring" x="${f(-frame - 5)}" y="${f(-frame - 5)}" width="${f(ww + frame * 2 + 10)}" height="${f(wh + frame * 2 + 10)}" rx="${f(frameRadius + 4)}"/>
+      </g>
+      <g transform="translate(0 ${f(top)})">
+        ${captionHit('orbital', captionLayout.orbital.x)}
+        ${caption('orbital', captionLayout.orbital.x)}
       </g>
     </a>
 
     ${curtainMarkup}
     ${!tall ? `<g class="sky-ring" transform="translate(${f(wx)} ${f(wy)})" pointer-events="none"><rect class="ring" x="${f(-frame - 5)}" y="${f(-frame - 5)}" width="${f(ww + frame * 2 + 10)}" height="${f(wh + frame * 2 + 10)}" rx="${f(frameRadius + 4)}"/></g>` : ''}
-
-    <rect y="${f(top)}" width="${f(W)}" height="${f(deskH + 2)}" fill="url(#deskGrad)"/>
-    <rect y="${f(top)}" width="${f(W)}" height="${f(3)}" fill="#fff" opacity=".2"/>
-    <rect y="${f(top + 3)}" width="${f(W)}" height="${f(1.4)}" fill="#160b07" opacity=".22"/>
-    <g fill="none" stroke="#211009" stroke-opacity=".16" stroke-width="1.1" stroke-linecap="round">${grain}</g>
-    <rect y="${f(top + deskH - 20 / k)}" width="${f(W)}" height="${f(20 / k)}" fill="#0e0705" opacity=".08"/>
 
     <ellipse class="glow" cx="${f(lx + 126)}" cy="${f(top + 9)}" rx="${f(250)}" ry="18" fill="#ffdc98" opacity=".18" filter="url(#poolBlur)"/>
     <circle class="glow" cx="${f(lx + 120)}" cy="${f(top - 245)}" r="${f(tall ? 0 : 360)}" fill="url(#lampHalo)"/>
@@ -527,7 +573,7 @@
     <a class="desk-book" data-site="review" href="${site.review.href}" aria-label="${esc(site.review.name)}">
       <g transform="translate(${f(bx)} ${f(top)})">
         <rect x="-150" y="-232" width="300" height="234" rx="20" fill="transparent"/>
-        ${labelHit('review', 0)}
+        ${captionHit('review', captionLayout.review.x - bx)}
         <g class="lift">
           <ellipse class="object-shadow" cy="1" rx="148" ry="8" filter="url(#softBlur)"/>
           <g transform="translate(0 -31)">
@@ -540,7 +586,7 @@
           </g>
           ${openBook}
         </g>
-        ${deskLabel('review', 0)}
+        ${caption('review', captionLayout.review.x - bx)}
         <rect class="ring" x="-175" y="-252" width="350" height="${f(252 + deskH - 4)}" rx="19"/>
       </g>
     </a>
@@ -549,9 +595,9 @@
       <g transform="translate(${f(px)} ${f(top)})">
         <circle cy="${f(-126 * clockScale)}" r="${f(118 * clockScale)}" fill="transparent"/>
         <rect x="${f(-58 * clockScale)}" y="${f(-64 * clockScale)}" width="${f(116 * clockScale)}" height="${f(68 * clockScale)}" rx="12" fill="transparent"/>
-        ${labelHit('planner', 0)}
+        ${captionHit('planner', captionLayout.planner.x - px)}
         <g class="lift">${clockArt}</g>
-        ${deskLabel('planner', 0)}
+        ${caption('planner', captionLayout.planner.x - px)}
         <rect class="ring" x="-170" y="-300" width="340" height="${f(300 + deskH - 4)}" rx="19"/>
       </g>
     </a>

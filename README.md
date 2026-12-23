@@ -8,9 +8,9 @@ https://lakp44.github.io/
 
 - `index.html`: 프로젝트 이름과 주소. 여기만 고치면 그림 속 글자에도 반영됩니다.
 - `desk.js`: 창가 책상 장면(창문·커튼·행성·로켓·책·시계·스탠드·머그)과 시간대별 색, 반응형 배치
-- `motion.js`: 로켓 발사, 책장 넘기기, 시계 한 바퀴. 하나씩 차례로 움직이고, 커서를 올리거나 키보드로 포커스하면 그 물건이 한 번 반응합니다.
+- `motion.js`: 책장 넘기기, 로켓 발사, 시계 한 바퀴. 하나씩 차례로 움직이고, 커서를 올리거나 키보드로 포커스하면 그 물건이 한 번 반응합니다.
 - `style.css`: 글꼴, 장면의 재질·빛·그림자, 움직임, 그림을 그리지 못할 때의 목록 모양
-- `fonts/`: 화면에 쓰는 글자만 담은 Hahmlet 글꼴. 문구를 바꾸면 `python make-fonts.py <Hahmlet[wght].ttf 경로>`로 다시 만듭니다(fonttools, brotli 필요).
+- `fonts/`: 화면에 쓰는 글자만 담은 Hahmlet·Manrope 글꼴. 문구를 바꾸면 `python make-fonts.py <Hahmlet[wght].ttf 경로> <Manrope[wght].ttf 경로>`로 다시 만듭니다(fonttools, brotli 필요).
 - `images/share.jpg`: 링크를 공유할 때 보이는 미리보기 그림
 
 주소 뒤에 `?h=21`처럼 시각을 붙이면 그 시각의 화면을, `?move=hover`를 붙이면 커서를 올릴 때만 움직이는 화면을 미리 볼 수 있습니다.
