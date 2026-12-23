@@ -223,6 +223,7 @@ body::after{
   left:50%;
   bottom:clamp(12px,2vh,22px);
   transform:translateX(-50%);
+  width:max-content;
   max-width:calc(100% - 24px);
   pointer-events:none
 }
@@ -727,6 +728,7 @@ body::after{
   .nav-link{height:30px;padding:0 7px;font-size:10.5px}
   .dock-inner{border-radius:18px;padding:6px}
   .dock-item{height:32px;padding:0 11px;font-size:12px}
+  .dock-sep{display:none}
 }
 @media (max-height:520px) and (orientation:landscape){
   .site-header{height:52px}
