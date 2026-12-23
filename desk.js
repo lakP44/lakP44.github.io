@@ -10,6 +10,10 @@
   const mainEl = document.getElementById('sites');
   const filtersEl = document.getElementById('worksFilters');
   const worksCountEl = document.getElementById('worksCount');
+  const searchInputEl = document.getElementById('worksSearch');
+  const searchClearEl = document.getElementById('worksSearchClear');
+  const worksEmptyEl = document.getElementById('worksEmpty');
+  const worksResetEl = document.getElementById('worksReset');
   const timeToggleBtn = document.getElementById('timeToggle');
   const timeLabelEl = document.getElementById('timeLabel');
   const lampToggleBtn = document.getElementById('lampToggle');
@@ -76,16 +80,35 @@
   let shelfPage = 0;
   let lastPageSize = 6;
 
-  /* ── 하단 Selected Works 카테고리 필터 ─────────────────────────────── */
+  /* ── 하단 Selected Works 실시간 검색 + 카테고리 필터 ────────────────── */
   function initWorksArchive() {
-    if (worksCountEl) worksCountEl.textContent = `${String(siteList.length).padStart(2, '0')} WORKS`;
-    if (!filtersEl) return;
     const categories = [...new Set(siteList.map(item => item.category).filter(Boolean))];
-    if (categories.length < 2) return;
-
-    const allCats = ['All', ...categories];
+    const allCats = categories.length >= 2 ? ['All', ...categories] : [];
     let activeCat = 'All';
+    let query = '';
+
+    const applyFilter = () => {
+      const q = query.trim().toLowerCase();
+      let visible = 0;
+      for (const item of siteList) {
+        const catOk = activeCat === 'All' || item.category === activeCat;
+        const hay = `${item.name} ${item.category} ${item.desc} ${item.id}`.toLowerCase();
+        const qOk = !q || hay.includes(q);
+        const show = catOk && qOk;
+        item.el.hidden = !show;
+        if (show) visible++;
+      }
+      if (worksCountEl) {
+        worksCountEl.textContent = visible === siteList.length
+          ? `${String(siteList.length).padStart(2, '0')} WORKS`
+          : `${visible} / ${siteList.length}`;
+      }
+      if (worksEmptyEl) worksEmptyEl.hidden = visible > 0;
+      if (searchClearEl) searchClearEl.hidden = !query;
+    };
+
     const renderFilters = () => {
+      if (!filtersEl || !allCats.length) return;
       filtersEl.innerHTML = '';
       for (const cat of allCats) {
         const btn = document.createElement('button');
@@ -96,15 +119,58 @@
         btn.textContent = cat;
         btn.addEventListener('click', () => {
           activeCat = cat;
-          for (const item of siteList) {
-            item.el.hidden = activeCat !== 'All' && item.category !== activeCat;
-          }
+          applyFilter();
           renderFilters();
         });
         filtersEl.append(btn);
       }
     };
+
+    if (searchInputEl) {
+      searchInputEl.addEventListener('input', () => {
+        query = searchInputEl.value;
+        applyFilter();
+      });
+      searchInputEl.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && query) {
+          query = '';
+          searchInputEl.value = '';
+          applyFilter();
+        }
+      });
+      addEventListener('keydown', e => {
+        if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        searchInputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        searchInputEl.focus();
+      });
+    }
+
+    if (searchClearEl) {
+      searchClearEl.addEventListener('click', () => {
+        query = '';
+        if (searchInputEl) {
+          searchInputEl.value = '';
+          searchInputEl.focus();
+        }
+        applyFilter();
+      });
+    }
+
+    if (worksResetEl) {
+      worksResetEl.addEventListener('click', () => {
+        activeCat = 'All';
+        query = '';
+        if (searchInputEl) searchInputEl.value = '';
+        applyFilter();
+        renderFilters();
+      });
+    }
+
     renderFilters();
+    applyFilter();
   }
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

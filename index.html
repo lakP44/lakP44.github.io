@@ -18,10 +18,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f2858'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='3.4' fill='none' stroke='%23fbe6bf' stroke-width='2' transform='rotate(-16 16 16)'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='%23f0a35c'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/hahmlet.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/diphylleia-brand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/paperlogy-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Diphylleia&family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -67,11 +67,18 @@
 -->
 <main class="works-section" id="works">
   <div class="works-wrap">
-    <div class="works-head">
-      <div class="works-head-copy">
-        <p class="works-eyebrow">Selected Works <span class="works-count" id="worksCount"></span></p>
-        <h2 class="works-title">읽고, 계획하고, 탐험하기 위한<br>작고 단단한 디지털 도구들.</h2>
-        <p class="works-lead">책상 위 오브젝트와 창밖 풍경을 눌러 각 프로젝트로 바로 이동하거나, 아래 아카이브에서 전체 작업을 살펴볼 수 있습니다.</p>
+    <div class="works-toolbar">
+      <div class="works-bar-top">
+        <h2 class="works-eyebrow">Selected Works <span class="works-count" id="worksCount"></span></h2>
+        <div class="works-search-wrap">
+          <svg class="search-icon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="9" r="5.5"/>
+            <path d="M13.5 13.5 17 17"/>
+          </svg>
+          <input type="search" id="worksSearch" class="works-search" placeholder="프로젝트 검색..." autocomplete="off" spellcheck="false" aria-label="프로젝트 검색">
+          <button type="button" id="worksSearchClear" class="search-clear" aria-label="검색어 지우기" hidden>×</button>
+          <kbd class="search-kbd" aria-hidden="true">/</kbd>
+        </div>
       </div>
       <div class="works-filters" id="worksFilters" role="tablist" aria-label="프로젝트 카테고리 필터"></div>
     </div>
@@ -112,6 +119,10 @@
         <span class="work-desc">책 페이지 촬영과 오프라인 한국어 OCR로 인용구와 감상을 남기는 안드로이드 카메라 앱.</span>
         <span class="work-cta">Download APK <span aria-hidden="true">↗</span></span>
       </a>
+    </div>
+    <div class="works-empty" id="worksEmpty" hidden>
+      <p>검색 조건에 맞는 프로젝트가 없습니다.</p>
+      <button type="button" class="filter-pill" id="worksReset">전체 보기</button>
     </div>
   </div>
 </main>
