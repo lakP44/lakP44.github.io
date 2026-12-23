@@ -95,17 +95,16 @@ main a::after{content:"\2197";font:400 19px/1 var(--sans);opacity:.55;transition
 main a:hover::after{transform:translate(2px,-2px);opacity:1}
 
 /* 그려진 책상 */
-.drawn body{overflow-x:hidden;background:var(--wall1)}
-.drawn header{position:absolute;inset:0 0 auto}
+.drawn body{overflow:hidden;background:var(--wall1)}
+.drawn header{position:fixed;inset:0 0 auto}
 .drawn main{display:none}
 #desk{
-  position:absolute;
+  position:fixed;
   z-index:1;
-  top:0;
-  left:0;
+  inset:0;
   display:block;
   width:100%;
-  height:auto;
+  height:100%;
   background:var(--wall1)
 }
 .drawn body::after{
@@ -131,19 +130,17 @@ main a:hover::after{transform:translate(2px,-2px);opacity:1}
   font-weight:700
 }
 #desk .sky-name{fill:var(--sky-ink)}
-#desk .sky-name{
+#desk .desk-name{fill:var(--desk-ink)}
+#desk .sky-name,#desk .desk-planner .desk-name{
   font-family:var(--sans);
   font-weight:700;
-  letter-spacing:.045em
+  letter-spacing:-.02em
 }
-#desk .shelf-name{fill:#fff7e8;font-weight:600}
-#desk .shelf-name--serif{
+#desk .sky-name{letter-spacing:.045em}
+#desk .desk-book .desk-name{
   font-family:var(--serif);
+  font-weight:600;
   letter-spacing:-.028em
-}
-#desk .shelf-name--sans{
-  font-family:var(--sans);
-  letter-spacing:-.018em
 }
 #desk a:hover .name,#desk a:focus-visible .name{
   text-decoration:underline;
@@ -151,6 +148,12 @@ main a:hover::after{transform:translate(2px,-2px);opacity:1}
   text-underline-offset:6px
 }
 
+#desk .phone-handle{
+  font-family:var(--sans);
+  font-weight:700;
+  letter-spacing:-.015em;
+  fill:#fffaf3
+}
 #desk .instagram-phone .phone-halo{
   opacity:0;
   pointer-events:none;
