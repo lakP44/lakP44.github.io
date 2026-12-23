@@ -60,38 +60,45 @@
   </div>
 </section>
 
-<!-- 이름과 주소는 여기만 고치면 책상 그림과 작품 목록에 함께 반영된다. -->
+<!--
+  프로젝트 추가 방법: 아래 #sites 안에 <a> 한 줄만 추가하면
+  책장 일러스트(빈 소품 칸 자동 대체 → 초과 시 책장 페이지 자동 생성), 하단 도크, 작품 목록에 모두 반영됩니다.
+  지원 오브젝트(data-object): book | clock | phone | laptop | folio | camera | vinyl | globe
+-->
 <main class="works-section" id="works">
   <div class="works-wrap">
     <div class="works-head">
-      <p class="works-eyebrow">Selected Works</p>
-      <h2 class="works-title">읽고, 계획하고, 탐험하기 위한<br>작고 단단한 디지털 도구들.</h2>
-      <p class="works-lead">책상 위 오브젝트와 창밖 풍경을 눌러 각 프로젝트로 바로 이동하거나, 아래 목록에서 작업을 살펴볼 수 있습니다.</p>
+      <div class="works-head-copy">
+        <p class="works-eyebrow">Selected Works <span class="works-count" id="worksCount"></span></p>
+        <h2 class="works-title">읽고, 계획하고, 탐험하기 위한<br>작고 단단한 디지털 도구들.</h2>
+        <p class="works-lead">책상 위 오브젝트와 창밖 풍경을 눌러 각 프로젝트로 바로 이동하거나, 아래 아카이브에서 전체 작업을 살펴볼 수 있습니다.</p>
+      </div>
+      <div class="works-filters" id="worksFilters" role="tablist" aria-label="프로젝트 카테고리 필터"></div>
     </div>
 
     <div class="works-grid" id="sites">
-      <a id="orbital" class="work-card" href="/orbital_english/" data-num="01" data-category="Interactive Learning" data-desc="우주 궤도를 탐험하듯 문장과 어휘를 익히는 인터랙티브 영어 학습 웹.">
+      <a id="orbital" class="work-card" href="/orbital_english/" data-slot="window" data-category="Interactive Learning" data-desc="우주 궤도를 탐험하듯 문장과 어휘를 익히는 인터랙티브 영어 학습 웹.">
         <span class="work-num">01</span>
         <span class="work-meta">Interactive Learning</span>
         <strong class="work-name">ORBITAL</strong>
         <span class="work-desc">우주 궤도를 탐험하듯 문장과 어휘를 익히는 인터랙티브 영어 학습 웹.</span>
         <span class="work-cta">Open Project <span aria-hidden="true">↗</span></span>
       </a>
-      <a id="review" class="work-card" href="/rakrak-book-review-editor/" data-num="02" data-category="Editorial Tool" data-desc="책을 읽고 남긴 문장과 감상을 정갈한 카드·노트로 엮는 북리뷰 에디터.">
+      <a id="review" class="work-card" href="/rakrak-book-review-editor/" data-object="book" data-category="Editorial Tool" data-desc="책을 읽고 남긴 문장과 감상을 정갈한 카드·노트로 엮는 북리뷰 에디터.">
         <span class="work-num">02</span>
         <span class="work-meta">Editorial Tool</span>
         <strong class="work-name">락락 북리뷰 에디터</strong>
         <span class="work-desc">책을 읽고 남긴 문장과 감상을 정갈한 카드·노트로 엮는 북리뷰 에디터.</span>
         <span class="work-cta">Open Project <span aria-hidden="true">↗</span></span>
       </a>
-      <a id="planner" class="work-card" href="/life_planner_releases/" data-num="03" data-category="Productivity" data-desc="하루 24시간을 원형 시계처럼 한눈에 설계하고 기록하는 라이프 플래너.">
+      <a id="planner" class="work-card" href="/life_planner_releases/" data-object="clock" data-category="Productivity" data-desc="하루 24시간을 원형 시계처럼 한눈에 설계하고 기록하는 라이프 플래너.">
         <span class="work-num">03</span>
         <span class="work-meta">Productivity</span>
         <strong class="work-name">Life Planner</strong>
         <span class="work-desc">하루 24시간을 원형 시계처럼 한눈에 설계하고 기록하는 라이프 플래너.</span>
         <span class="work-cta">Open Project <span aria-hidden="true">↗</span></span>
       </a>
-      <a id="instagram" class="work-card" href="https://www.instagram.com/parallax.note/" target="_blank" rel="noopener noreferrer" aria-label="북스타그램 @parallax.note (새 창)" data-num="04" data-category="Bookstagram" data-desc="읽은 책의 시선과 밑줄을 사진과 짧은 기록으로 아카이브하는 북스타그램.">
+      <a id="instagram" class="work-card" href="https://www.instagram.com/parallax.note/" target="_blank" rel="noopener noreferrer" aria-label="북스타그램 @parallax.note (새 창)" data-object="phone" data-category="Bookstagram" data-desc="읽은 책의 시선과 밑줄을 사진과 짧은 기록으로 아카이브하는 북스타그램.">
         <span class="work-num">04</span>
         <span class="work-meta">Bookstagram</span>
         <strong class="work-name">@parallax.note</strong>

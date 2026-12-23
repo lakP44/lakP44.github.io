@@ -1,5 +1,5 @@
 // 달빛이 드는 디자이너의 작업실.
-// 창밖의 로켓은 ORBITAL, 책장 위 오브젝트는 락락 북리뷰 에디터 · Life Planner · @parallax.note로 이어진다.
+// index.html의 #sites만 수정하면 창문·책장(자동 배치 및 페이지 전환)·도크·아카이브가 모두 자동으로 구성된다.
 (() => {
   'use strict';
 
@@ -8,6 +8,8 @@
   const mountEl = document.getElementById('studioMount');
   const dockEl = document.getElementById('dockList');
   const mainEl = document.getElementById('sites');
+  const filtersEl = document.getElementById('worksFilters');
+  const worksCountEl = document.getElementById('worksCount');
   const timeToggleBtn = document.getElementById('timeToggle');
   const timeLabelEl = document.getElementById('timeLabel');
   const lampToggleBtn = document.getElementById('lampToggle');
@@ -15,20 +17,95 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const f = v => Number(v).toFixed(2);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const hasHangul = s => /[\uac00-\ud7af]/.test(s);
 
-  // index.html의 #sites를 단일 소스로 사용한다.
-  const siteOrder = [...mainEl.children].map(a => a.id);
-  const site = Object.fromEntries([...mainEl.children].map(a => [a.id, {
-    id: a.id,
-    href: a.getAttribute('href'),
-    target: a.getAttribute('target') || '',
-    rel: a.getAttribute('rel') || '',
-    ariaLabel: a.getAttribute('aria-label') || a.querySelector('strong').textContent.trim(),
-    name: a.querySelector('strong').textContent.trim(),
-    num: a.dataset.num || '',
-    category: a.dataset.category || '',
-    desc: a.dataset.desc || ''
-  }]));
+  /* ── index.html의 #sites를 단일 소스로 파싱 & 최소 마크업 자동 보강 ─── */
+  const DEFAULT_OBJECTS = ['folio', 'laptop', 'camera', 'vinyl', 'globe'];
+  const siteList = [...mainEl.querySelectorAll(':scope > a')].map((a, idx) => {
+    const id = a.id || `work-${idx + 1}`;
+    a.id = id;
+    const nameEl = a.querySelector('strong');
+    const name = (nameEl ? nameEl.textContent : a.textContent).trim();
+    const num = a.dataset.num || String(idx + 1).padStart(2, '0');
+    const category = a.dataset.category || 'Project';
+    const desc = a.dataset.desc || '';
+    const slot = a.dataset.slot || '';
+    const objectType = a.dataset.object || (slot === 'window' ? 'window' : DEFAULT_OBJECTS[idx % DEFAULT_OBJECTS.length]);
+    const accent = a.dataset.accent || '';
+    const isExternal = a.getAttribute('target') === '_blank';
+
+    // 한 줄짜리 <a>만 추가해도 포트폴리오 카드 마크업 자동 완성
+    a.classList.add('work-card');
+    a.dataset.category = category;
+    if (!a.querySelector('.work-name')) {
+      a.innerHTML = `
+        <span class="work-num">${esc(num)}</span>
+        <span class="work-meta">${esc(category)}</span>
+        <strong class="work-name">${esc(name)}</strong>
+        ${desc ? `<span class="work-desc">${esc(desc)}</span>` : '<span class="work-desc"></span>'}
+        <span class="work-cta">${isExternal ? 'Visit Site' : 'Open Project'} <span aria-hidden="true">↗</span></span>`;
+    } else {
+      const numNode = a.querySelector('.work-num');
+      if (numNode) numNode.textContent = num;
+    }
+    if (!hasHangul(name)) {
+      const wn = a.querySelector('.work-name');
+      if (wn) wn.style.fontFamily = 'var(--sans)';
+    }
+
+    return {
+      el: a,
+      id,
+      href: a.getAttribute('href') || '#',
+      target: a.getAttribute('target') || '',
+      rel: a.getAttribute('rel') || '',
+      ariaLabel: a.getAttribute('aria-label') || name,
+      name,
+      num,
+      category,
+      desc,
+      slot,
+      objectType,
+      accent
+    };
+  });
+
+  const windowItem = siteList.find(item => item.slot === 'window') || siteList[0];
+  const shelfItems = siteList.filter(item => item !== windowItem);
+
+  let shelfPage = 0;
+  let lastPageSize = 6;
+
+  /* ── 하단 Selected Works 카테고리 필터 ─────────────────────────────── */
+  function initWorksArchive() {
+    if (worksCountEl) worksCountEl.textContent = `${String(siteList.length).padStart(2, '0')} WORKS`;
+    if (!filtersEl) return;
+    const categories = [...new Set(siteList.map(item => item.category).filter(Boolean))];
+    if (categories.length < 2) return;
+
+    const allCats = ['All', ...categories];
+    let activeCat = 'All';
+    const renderFilters = () => {
+      filtersEl.innerHTML = '';
+      for (const cat of allCats) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'filter-pill';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', String(cat === activeCat));
+        btn.textContent = cat;
+        btn.addEventListener('click', () => {
+          activeCat = cat;
+          for (const item of siteList) {
+            item.el.hidden = activeCat !== 'All' && item.category !== activeCat;
+          }
+          renderFilters();
+        });
+        filtersEl.append(btn);
+      }
+    };
+    renderFilters();
+  }
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.id = 'desk';
@@ -73,8 +150,14 @@
     return worst('#111c18') >= worst('#f5efe3') ? '#111c18' : '#f5efe3';
   };
 
-  const urlHourParam = new URLSearchParams(location.search).get('h');
+  const urlParams = new URLSearchParams(location.search);
+  const urlHourParam = urlParams.get('h');
   const hasUrlHour = urlHourParam !== null && !Number.isNaN(+urlHourParam);
+  const urlPageParam = urlParams.get('page');
+  if (urlPageParam !== null && !Number.isNaN(+urlPageParam)) {
+    shelfPage = Math.max(0, Math.floor(+urlPageParam) - 1);
+  }
+
   let timeModeIndex = 0;
   let lampByHand = null;
 
@@ -149,32 +232,31 @@
   if (timeToggleBtn) {
     timeToggleBtn.addEventListener('click', () => {
       timeModeIndex = (timeModeIndex + 1) % TIME_MODES.length;
-      // 시간대를 바꾸면 해당 시간대의 자연스러운 조명 기본값으로 전환
       lampByHand = null;
       light();
     });
   }
 
-  /* ── 하단 프로젝트 도크 생성 및 양방향 하이라이트 ────────────────────── */
+  /* ── 하단 프로젝트 도크 + 자동 페이지 전환 컨트롤 ───────────────────── */
   const dockLinks = new Map();
-  function buildDock() {
+  function renderDock(visibleItems, pageIndex, totalPages) {
     if (!dockEl) return;
     dockEl.innerHTML = '';
     dockLinks.clear();
-    for (const id of siteOrder) {
-      const s = site[id];
+
+    for (const s of visibleItems) {
       const a = document.createElement('a');
       a.className = 'dock-item';
       a.href = s.href;
-      a.dataset.site = id;
+      a.dataset.site = s.id;
       if (s.target) a.target = s.target;
       if (s.rel) a.rel = s.rel;
       a.setAttribute('aria-label', s.ariaLabel);
       a.innerHTML = `<span class="dock-num">${esc(s.num)}</span><span>${esc(s.name)}</span><span class="dock-arrow" aria-hidden="true">↗</span>`;
 
       const activate = () => {
-        setActiveSite(id);
-        deskMotion.play(id);
+        setActiveSite(s.id);
+        deskMotion.play(s.id);
       };
       const deactivate = () => setActiveSite(null);
       a.addEventListener('pointerenter', activate);
@@ -182,7 +264,48 @@
       a.addEventListener('focus', activate);
       a.addEventListener('blur', deactivate);
       dockEl.append(a);
-      dockLinks.set(id, a);
+      dockLinks.set(s.id, a);
+    }
+
+    if (totalPages > 1) {
+      const sep = document.createElement('span');
+      sep.className = 'dock-sep';
+      sep.setAttribute('aria-hidden', 'true');
+      dockEl.append(sep);
+
+      const pager = document.createElement('div');
+      pager.className = 'dock-pager';
+      pager.setAttribute('role', 'group');
+      pager.setAttribute('aria-label', '책장 페이지 전환');
+
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'dock-pager-btn';
+      prevBtn.setAttribute('aria-label', '이전 책장');
+      prevBtn.title = '이전 책장';
+      prevBtn.textContent = '‹';
+      prevBtn.addEventListener('click', () => {
+        shelfPage = (pageIndex - 1 + totalPages) % totalPages;
+        draw();
+      });
+
+      const label = document.createElement('span');
+      label.className = 'dock-pager-label';
+      label.textContent = `${String(pageIndex + 1).padStart(2, '0')} / ${String(totalPages).padStart(2, '0')}`;
+
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'dock-pager-btn';
+      nextBtn.setAttribute('aria-label', '다음 책장');
+      nextBtn.title = '다음 책장';
+      nextBtn.textContent = '›';
+      nextBtn.addEventListener('click', () => {
+        shelfPage = (pageIndex + 1) % totalPages;
+        draw();
+      });
+
+      pager.append(prevBtn, label, nextBtn);
+      dockEl.append(pager);
     }
   }
 
@@ -328,13 +451,10 @@
   }
 
   /* ── 건축적 책장 프레임 & 칸(Bay) 렌더링 ────────────────────────────── */
-  // 모든 오브젝트는 bay의 내부 영역(x, y, w, h) 안에만 배치되며,
-  // 선반 판(plank)은 각 칸 아래쪽에만 그려져 오브젝트를 절대 가로지르지 않는다.
   function renderCabinet(cabinet) {
     const { x, y, w, h, frame, bays, cols, dividerW } = cabinet;
     const innerX = x + frame, innerY = y + frame, innerW = w - frame * 2, innerH = h - frame * 2;
 
-    // 각 칸 내부의 깊이감 있는 그림자 + 선반 앞면 판
     let baysBg = '';
     for (const bay of bays) {
       baysBg += `
@@ -348,7 +468,6 @@
         <rect x="${f(bay.x)}" y="${f(bay.plankY + bay.plankH - 1.5)}" width="${f(bay.w)}" height="1.5" fill="#120906" opacity=".35"/>`;
     }
 
-    // 2열 책장(모바일)일 때 중앙 수직 기둥
     let dividers = '';
     if (cols > 1 && dividerW) {
       const colW = (innerW - dividerW * (cols - 1)) / cols;
@@ -370,21 +489,18 @@
     </g>`;
   }
 
-  // 오브젝트가 절대 칸 밖으로 나가지 않도록 안전 스케일 계산
   function fitInBay(bay, objW, objH, padXRatio = .09, padTopRatio = .12) {
     const padX = Math.max(10, bay.w * padXRatio);
     const padTop = Math.max(13, bay.h * padTopRatio);
     return Math.max(.12, Math.min((bay.w - padX * 2) / objW, (bay.h - padTop) / objH));
   }
 
-  /* ── 큐레이션된 스튜디오 장식 소품 (비어 보이지 않고 디자이너 작업실다운 분위기) ── */
+  /* ── 큐레이션 장식 소품 (비어 있는 칸에만 자동 배치) ──────────────────── */
   function decorMonographs(bay) {
-    // 가로 240 × 세로 112 기준, 원점 (0, 0) = 선반 바닥 중앙
     const s = fitInBay(bay, 240, 114, .08, .18);
     return `<g clip-path="url(#clip-${bay.id})" pointer-events="none">
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <ellipse cy="-1" rx="106" ry="5" fill="#070403" opacity=".32" filter="url(#softBlur)"/>
-        <!-- 세로 아트북 묶음 -->
         <rect x="-102" y="-102" width="22" height="102" rx="2.5" fill="#3a4c56"/>
         <rect x="-102" y="-86" width="22" height="5" fill="#d9b474" opacity=".85"/>
         <rect x="-78" y="-90" width="18" height="90" rx="2.2" fill="#c7b89e"/>
@@ -392,12 +508,10 @@
         <rect x="-58" y="-108" width="24" height="108" rx="2.5" fill="#9c4f3d"/>
         <rect x="-58" y="-92" width="24" height="4" fill="#f3dfc1" opacity=".6"/>
         <rect x="-32" y="-84" width="17" height="84" rx="2" fill="#4f6b5f"/>
-        <!-- 살짝 기댄 모노그래프 -->
         <g transform="translate(-4 0) rotate(-13)">
           <rect x="-10" y="-92" width="20" height="92" rx="2.2" fill="#dfd5c3"/>
           <rect x="-10" y="-76" width="20" height="6" fill="#2d3c47" opacity=".78"/>
         </g>
-        <!-- 황동 북엔드 & 오브제 -->
         <path d="M20 0V-48Q20-52 24-52H28V-4H44V0Z" fill="url(#brass)"/>
         <rect x="46" y="-22" width="58" height="22" rx="3" fill="#2e3b48"/>
         <rect x="52" y="-36" width="46" height="14" rx="2.5" fill="#d8cbb5"/>
@@ -408,17 +522,14 @@
   }
 
   function decorCeramicPlant(bay) {
-    // 가로 230 × 세로 126 기준, 원점 (0, 0) = 선반 바닥 중앙
     const s = fitInBay(bay, 230, 128, .08, .14);
     return `<g clip-path="url(#clip-${bay.id})" pointer-events="none">
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <ellipse cy="-1" rx="98" ry="5" fill="#070403" opacity=".32" filter="url(#softBlur)"/>
-        <!-- 눕힌 스케치북 2권 -->
         <rect x="-98" y="-18" width="96" height="18" rx="3" fill="#dfd5c2"/>
         <rect x="-98" y="-14" width="96" height="3" fill="#b49d7e" opacity=".4"/>
         <rect x="-90" y="-33" width="80" height="15" rx="2.5" fill="#415b53"/>
         <rect x="-82" y="-28" width="32" height="4" rx="1" fill="#e9d29c" opacity=".65"/>
-        <!-- 미니멀 세라믹 화병 & 유칼립투스 -->
         <g transform="translate(46 0)">
           <path d="M-2 -64 C-8 -86 -20 -104 -30 -116" fill="none" stroke="#53725f" stroke-width="2.2" stroke-linecap="round"/>
           <path d="M2 -64 C10 -88 22 -106 30 -120" fill="none" stroke="#476654" stroke-width="2.2" stroke-linecap="round"/>
@@ -430,7 +541,6 @@
           <ellipse cx="12" cy="-86" rx="8.5" ry="5.2" transform="rotate(18 12 -86)" fill="#557562"/>
           <ellipse cx="28" cy="-116" rx="7.5" ry="4.8" transform="rotate(35 28 -116)" fill="#81a38c"/>
           <ellipse cx="5" cy="-109" rx="7" ry="4.5" transform="rotate(-8 5 -109)" fill="#73957f"/>
-          <!-- 세라믹 바디 -->
           <path d="M-22 0 C-30 -18 -27 -44 -14 -56 L-11 -68 H11 L14 -56 C27 -44 30 -18 22 0 Z" fill="url(#mugGrad)"/>
           <path d="M-11 -68 H11" stroke="#c8bcaa" stroke-width="2.2" stroke-linecap="round"/>
           <path d="M-22 -24 Q0 -18 22 -24" fill="none" stroke="#c9b498" stroke-opacity=".45" stroke-width="1.6"/>
@@ -440,19 +550,15 @@
   }
 
   function decorArchiveBox(bay) {
-    // 좌측 하단 칸: 디자이너 포트폴리오 아카이브 박스 & 스튜디오 오브제
     const s = fitInBay(bay, 236, 120, .08, .18);
     return `<g clip-path="url(#clip-${bay.id})" pointer-events="none">
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <ellipse cy="-1" rx="102" ry="5" fill="#070403" opacity=".32" filter="url(#softBlur)"/>
-        <!-- 린넨 포트폴리오 보관함 -->
         <rect x="-102" y="-56" width="124" height="56" rx="4" fill="#32404a"/>
         <rect x="-102" y="-56" width="124" height="12" rx="3" fill="#3d4e5a"/>
         <rect x="-56" y="-34" width="32" height="14" rx="2" fill="#e9dec9" opacity=".9"/>
         <rect x="-48" y="-28" width="16" height="2.2" rx="1" fill="#5e5245" opacity=".7"/>
-        <!-- 황동 라벨 링 -->
         <circle cx="-40" cy="-12" r="3.6" fill="none" stroke="#d9b474" stroke-width="1.6"/>
-        <!-- 오른쪽 도자기 아치 오브제 + 소책자 -->
         <rect x="34" y="-96" width="19" height="96" rx="2.2" fill="#a55742"/>
         <rect x="55" y="-82" width="17" height="82" rx="2" fill="#dfd5c2"/>
         <path d="M78 0 V-42 A14 14 0 0 1 106 -42 V0 H97 V-40 A5 5 0 0 0 87 -40 V0 Z" fill="#d9cbb5"/>
@@ -460,7 +566,19 @@
     </g>`;
   }
 
-  /* ── 인터랙티브 오브젝트 빌더 ───────────────────────────────────────── */
+  const BAY_DECOR = {
+    'left-0': decorMonographs,
+    'left-1': decorMonographs,
+    'left-2': decorArchiveBox,
+    'right-0': decorCeramicPlant,
+    'right-1': decorCeramicPlant,
+    'right-2': decorArchiveBox,
+    'grid-0-0': decorMonographs,
+    'grid-0-1': decorCeramicPlant,
+    'grid-1-0': decorArchiveBox
+  };
+
+  /* ── 8종 디자이너 오브젝트 프리셋 빌더 ──────────────────────────────── */
   function buildBookInBay(bay) {
     const s = fitInBay(bay, 286, 200, .105, .12);
     const openBook = `<ellipse class="object-shadow" cy="-60" rx="140" ry="11" filter="url(#softBlur)"/>
@@ -495,7 +613,7 @@
     </g>`;
   }
 
-  function buildClockInBay(bay, seconds) {
+  function buildClockInBay(bay, _item, ctx) {
     const s = fitInBay(bay, 234, 240, .09, .10);
     const clockFigure = `<ellipse class="object-shadow" cy="-3" rx="92" ry="8" filter="url(#softBlur)"/>
       <path d="M-50 0L-34-40Q-32-47-23-47H23Q32-47 34-40L50 0Z" fill="url(#clockBase)"/>
@@ -510,7 +628,7 @@
         <g fill="none" stroke="#273048" stroke-linecap="round" opacity=".68">${tickMarkup}</g>
         <circle r="53" fill="url(#clockCenter)"/>
         <circle r="53" fill="none" stroke="#f9f1e2" stroke-opacity=".22" stroke-width="1.2"/>
-        <path class="sec" style="animation-delay:-${seconds}s" d="M0 14V-76" fill="none" stroke="#da6b4c" stroke-width="1.7" stroke-linecap="round"/>
+        <path class="sec" style="animation-delay:-${ctx.seconds}s" d="M0 14V-76" fill="none" stroke="#da6b4c" stroke-width="1.7" stroke-linecap="round"/>
         <g class="hand">
           <path d="M-4 14L-3.8-56L-8.5-56L0-80L8.5-56L3.8-56L4 14Z" fill="#1c2a43"/>
           <circle cy="-72" r="5" fill="#d7e77a" stroke="#1c2a43" stroke-width="1.9"/>
@@ -527,15 +645,11 @@
   }
 
   function buildPhoneInBay(bay) {
-    // 가로로 억지 회전하지 않고, 황동·월넛 거치대 위에 반듯하게 세운 스마트폰 + 뒤쪽 폴라로이드 책 카드
-    // 바운딩 박스: width 186 (-93..93), height 204 (-204..0)
     const s = fitInBay(bay, 190, 206, .09, .10);
     return `<g clip-path="url(#clip-${bay.id})">
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <ellipse cy="-1" rx="74" ry="6.5" fill="#070403" opacity=".38" filter="url(#softBlur)"/>
         <ellipse class="phone-halo" cy="-106" rx="84" ry="96" fill="url(#phoneHalo)"/>
-
-        <!-- 뒤쪽 폴라로이드 북노트 카드 (살짝 기울인 에디토리얼 포인트) -->
         <g transform="translate(36 -24) rotate(9)">
           <rect x="-24" y="-110" width="66" height="84" rx="4" fill="#f5ede0"/>
           <rect x="-18" y="-104" width="54" height="54" rx="2" fill="#d88f6c"/>
@@ -544,42 +658,28 @@
           <rect x="-14" y="-40" width="32" height="3.2" rx="1.5" fill="#8b7a68" opacity=".6"/>
           <rect x="-14" y="-33" width="20" height="2.4" rx="1.2" fill="#8b7a68" opacity=".4"/>
         </g>
-
         <g class="lift">
-          <!-- 스마트폰 본체 (수직 정위치!) -->
           <g transform="translate(-8 -10)">
             <rect x="-48" y="-186" width="96" height="186" rx="16" fill="url(#phoneBody)"/>
             <rect x="-47" y="-185" width="94" height="184" rx="15.2" fill="none" stroke="#fff4e0" stroke-opacity=".22" stroke-width="1.2"/>
-
-            <!-- 스크린 클립 -->
             <rect x="-41" y="-179" width="82" height="172" rx="11" fill="url(#phoneScreen)"/>
             <rect x="-41" y="-179" width="82" height="172" rx="11" fill="url(#phoneScreenShade)"/>
-            <!-- 상단 다이나믹 아일랜드 -->
             <rect x="-14" y="-174" width="28" height="5.5" rx="2.75" fill="#0d111d"/>
-
-            <!-- 미니 북스타그램 피드 UI -->
             <circle cx="-26" cy="-157" r="6.5" fill="#fff3dc" fill-opacity=".92"/>
             <circle cx="-26" cy="-157" r="4.2" fill="#d86c57"/>
             <rect x="-16" y="-160.5" width="42" height="3.6" rx="1.8" fill="#fffaf0" opacity=".92"/>
             <rect x="-16" y="-154" width="26" height="2.6" rx="1.3" fill="#fffaf0" opacity=".55"/>
-
-            <!-- 2×2 북노트 썸네일 그리드 -->
             <rect x="-33" y="-143" width="31" height="31" rx="4.5" fill="#fff5e3" fill-opacity=".9"/>
             <rect x="-28" y="-137" width="21" height="14" rx="2" fill="#3b5e66"/>
             <rect x="-28" y="-120" width="14" height="2.5" rx="1" fill="#8c7a69"/>
-
             <rect x="2" y="-143" width="31" height="31" rx="4.5" fill="#fae2c3" fill-opacity=".92"/>
             <circle cx="17.5" cy="-127.5" r="8.5" fill="#cf674d"/>
             <ellipse cx="17.5" cy="-127.5" rx="13" ry="3.2" fill="none" stroke="#fff4dc" stroke-width="1.4" transform="rotate(-16 17.5 -127.5)"/>
-
             <rect x="-33" y="-108" width="31" height="31" rx="4.5" fill="#e6d7e8" fill-opacity=".9"/>
             <rect x="-26" y="-101" width="17" height="17" rx="2" fill="#5e4b82"/>
             <rect x="-22" y="-96" width="9" height="7" rx="1" fill="#f7c873"/>
-
             <rect x="2" y="-108" width="31" height="31" rx="4.5" fill="#d8e6de" fill-opacity=".92"/>
             <path d="M8 -85 L15 -97 L21 -89 L26 -94 L30 -85 Z" fill="#467363"/>
-
-            <!-- 하단 인스타 카메라 / 하트 바 -->
             <g transform="translate(-24 -64)">
               <g class="phone-heart">
                 <path d="M0 5 C-6 0.5 -8.5 -3.5 -5 -6 C-2.5 -7.8 0 -5.2 0 -3.5 C0 -5.2 2.5 -7.8 5 -6 C8.5 -3.5 6 0.5 0 5 Z" fill="#ffdfd4"/>
@@ -587,15 +687,11 @@
             </g>
             <rect x="-12" y="-66" width="44" height="3.2" rx="1.6" fill="#fffaf0" opacity=".68"/>
             <rect x="-12" y="-59" width="28" height="2.6" rx="1.3" fill="#fffaf0" opacity=".42"/>
-
-            <!-- 카메라 엠블럼 -->
             <g transform="translate(0 -34)" fill="none" stroke="#fffaf3" stroke-opacity=".82" stroke-width="2">
               <rect x="-10" y="-10" width="20" height="20" rx="5.5"/>
               <circle r="4.5"/>
               <circle cx="5" cy="-5.2" r="1.2" fill="#fffaf3" stroke="none"/>
             </g>
-
-            <!-- 유리 반사 시머 -->
             <g class="phone-sheen" opacity="0" transform="translate(-110 0)">
               <path d="M-24 -179 H-6 L-36 -7 H-54 Z" fill="#fff"/>
             </g>
@@ -603,22 +699,182 @@
             <path d="M-18-13H18" stroke="#fff" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round"/>
           </g>
         </g>
-
-        <!-- 황동·월넛 데스크톱 거치대 (선반 바닥 y=0에 밀착) -->
         <path d="M-46 0 L-38 -15 Q-36 -19 -30 -19 H14 Q20 -19 22 -15 L30 0 Z" fill="url(#brass)"/>
         <rect x="-40" y="-4" width="64" height="4" rx="2" fill="#5e4327" opacity=".45"/>
       </g>
     </g>`;
   }
 
-  // 모바일 4번째 칸에 들어가는 컴팩트 스탠드 + 머그
+  function buildLaptopInBay(bay, item) {
+    const accent = item.accent || '#73b3a8';
+    const s = fitInBay(bay, 256, 166, .09, .14);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="112" ry="6" fill="#070403" opacity=".38" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 스크린 덮개 -->
+          <rect x="-98" y="-152" width="196" height="132" rx="10" fill="url(#phoneBody)"/>
+          <rect x="-97" y="-151" width="194" height="130" rx="9.5" fill="none" stroke="#fff4df" stroke-opacity=".22" stroke-width="1.2"/>
+          <rect x="-89" y="-142" width="178" height="114" rx="5" fill="#131c29"/>
+          <!-- 미니 에디토리얼 UI/코드 캔버스 -->
+          <circle cx="-78" cy="-133" r="2.6" fill="#df7a63"/>
+          <circle cx="-69" cy="-133" r="2.6" fill="#e5ba62"/>
+          <circle cx="-60" cy="-133" r="2.6" fill="#6fb08f"/>
+          <rect x="-79" y="-122" width="54" height="82" rx="4" fill="#1c2a3a"/>
+          <rect x="-72" y="-113" width="34" height="5" rx="2" fill="${esc(accent)}"/>
+          <rect x="-72" y="-102" width="40" height="3.5" rx="1.5" fill="#dce6ec" opacity=".55"/>
+          <rect x="-72" y="-93" width="30" height="3.5" rx="1.5" fill="#dce6ec" opacity=".35"/>
+          <rect x="-72" y="-76" width="38" height="28" rx="3" fill="${esc(accent)}" opacity=".28"/>
+          <rect x="-17" y="-122" width="96" height="48" rx="4" fill="${esc(accent)}" opacity=".88"/>
+          <circle cx="54" cy="-103" r="11" fill="#fff5df" opacity=".88"/>
+          <path d="M-17 -82 Q12 -106 38 -88 T79 -94 V-74 H-17 Z" fill="#1b2d3e" opacity=".42"/>
+          <rect x="-17" y="-66" width="44" height="26" rx="4" fill="#233346"/>
+          <rect x="35" y="-66" width="44" height="26" rx="4" fill="#2c3e52"/>
+          <rect x="-89" y="-142" width="178" height="114" rx="5" fill="none" stroke="#fff" stroke-opacity=".08"/>
+          <!-- 알루미늄 베이스 -->
+          <path d="M-116 -14 H116 L122 -5 Q122 0 114 0 H-114 Q-122 0 -122 -5 Z" fill="url(#mugGrad)"/>
+          <rect x="-26" y="-14" width="52" height="4.5" rx="2" fill="#8b8274" opacity=".55"/>
+          <rect x="-114" y="-3" width="228" height="3" rx="1.5" fill="#5e5549" opacity=".35"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildFolioInBay(bay, item) {
+    const accent = item.accent || '#b95842';
+    const s = fitInBay(bay, 234, 188, .10, .12);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="96" ry="6" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 뒤쪽 스탠딩 하드커버 포트폴리오 -->
+          <g transform="translate(-14 0) rotate(-6)">
+            <rect x="-56" y="-176" width="118" height="170" rx="5" fill="#2c3d49"/>
+            <rect x="-56" y="-176" width="14" height="170" rx="3" fill="#202e38"/>
+            <rect x="-32" y="-154" width="76" height="44" rx="3" fill="${esc(accent)}" opacity=".9"/>
+            <rect x="-24" y="-96" width="54" height="4.5" rx="2" fill="#f3e8d2" opacity=".82"/>
+            <rect x="-24" y="-85" width="36" height="3.2" rx="1.5" fill="#f3e8d2" opacity=".48"/>
+          </g>
+          <!-- 앞쪽 린넨 디자인 모노그래프 -->
+          <g transform="translate(26 0) rotate(5)">
+            <rect x="-48" y="-146" width="102" height="142" rx="4.5" fill="#efe6d6"/>
+            <rect x="-48" y="-146" width="11" height="142" rx="2.5" fill="#d5c6ae"/>
+            <rect x="-28" y="-128" width="66" height="66" rx="3" fill="${esc(accent)}"/>
+            <circle cx="5" cy="-95" r="18" fill="#f8ecd4" opacity=".9"/>
+            <path d="M-22 -48 H32" stroke="#473c33" stroke-width="4" stroke-linecap="round"/>
+            <path d="M-22 -36 H14" stroke="#8b7a67" stroke-width="3" stroke-linecap="round"/>
+            <!-- 황동 클립 -->
+            <rect x="18" y="-154" width="14" height="22" rx="4" fill="url(#brass)"/>
+          </g>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildCameraInBay(bay, item) {
+    const accent = item.accent || '#d69952';
+    const s = fitInBay(bay, 232, 162, .10, .14);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="96" ry="6" fill="#070403" opacity=".38" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 상단 다이얼 & 셔터 -->
+          <rect x="-74" y="-144" width="28" height="14" rx="3" fill="url(#brass)"/>
+          <rect x="44" y="-146" width="20" height="16" rx="3" fill="#cfc6b7"/>
+          <circle cx="76" cy="-136" r="7" fill="${esc(accent)}"/>
+          <!-- 실버 탑 플레이트 -->
+          <rect x="-98" y="-132" width="196" height="36" rx="9" fill="url(#mugGrad)"/>
+          <rect x="-78" y="-122" width="32" height="16" rx="3.5" fill="#182330"/>
+          <rect x="-74" y="-119" width="12" height="10" rx="2" fill="#598399" opacity=".7"/>
+          <circle cx="62" cy="-114" r="5" fill="${esc(accent)}"/>
+          <!-- 매트 차콜 바디 -->
+          <rect x="-98" y="-102" width="196" height="102" rx="11" fill="url(#phoneBody)"/>
+          <rect x="-98" y="-102" width="196" height="2" fill="#fff4df" opacity=".2"/>
+          <!-- 광학 렌즈 -->
+          <circle cx="6" cy="-52" r="46" fill="#121822" stroke="url(#clockRim)" stroke-width="3.5"/>
+          <circle cx="6" cy="-52" r="36" fill="#1b2636" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+          <circle cx="6" cy="-52" r="24" fill="#0b121c"/>
+          <circle cx="6" cy="-52" r="15" fill="#234157" opacity=".82"/>
+          <circle cx="-2" cy="-60" r="5.5" fill="#b8e4f0" opacity=".72"/>
+          <circle cx="13" cy="-44" r="2.8" fill="#ffd9a0" opacity=".55"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildVinylInBay(bay, item) {
+    const accent = item.accent || '#cf6a52';
+    const s = fitInBay(bay, 246, 186, .09, .12);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="106" ry="6" fill="#070403" opacity=".38" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 오른쪽으로 살짝 나온 블랙 바이닐 -->
+          <g transform="translate(36 -86)">
+            <circle r="76" fill="#151920"/>
+            <circle r="68" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="1.5"/>
+            <circle r="54" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width="1.2"/>
+            <circle r="40" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width="1.2"/>
+            <circle r="24" fill="${esc(accent)}"/>
+            <circle r="5.5" fill="#151920"/>
+          </g>
+          <!-- 아트 앨범 재킷 -->
+          <rect x="-106" y="-172" width="166" height="172" rx="5" fill="#efe6d6"/>
+          <rect x="-106" y="-172" width="166" height="172" rx="5" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="1.2"/>
+          <rect x="-94" y="-160" width="142" height="106" rx="3" fill="#243446"/>
+          <circle cx="-23" cy="-107" r="34" fill="${esc(accent)}"/>
+          <path d="M-94 -74 Q-48 -108 -8 -84 T48 -96 V-54 H-94 Z" fill="#e6b768" opacity=".82"/>
+          <rect x="-94" y="-40" width="84" height="5" rx="2.5" fill="#3a322b" opacity=".8"/>
+          <rect x="-94" y="-28" width="52" height="3.5" rx="1.75" fill="#7c6e5f" opacity=".6"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildGlobeInBay(bay, item) {
+    const accent = item.accent || '#538679';
+    const s = fitInBay(bay, 206, 214, .10, .10);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="68" ry="6" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 황동 스탠드 -->
+          <path d="M-44 0 Q-42 -12 -24 -14 H24 Q42 -12 44 0 Z" fill="url(#brass)"/>
+          <rect x="-5" y="-44" width="10" height="32" rx="3" fill="url(#brass)"/>
+          <!-- 기울어진 자오선 링 & 지구본 -->
+          <g transform="translate(0 -116) rotate(-18)">
+            <path d="M0 -84 A84 84 0 0 1 0 84" fill="none" stroke="url(#brass)" stroke-width="6.5" stroke-linecap="round"/>
+            <circle r="72" fill="#20354a"/>
+            <path d="M-46 -28 Q-18 -46 8 -32 Q24 -16 4 6 Q-18 14 -34 2 Z" fill="${esc(accent)}" opacity=".92"/>
+            <path d="M18 -14 Q46 -22 58 6 Q48 34 22 26 Q10 12 18 -14 Z" fill="#d99f5b" opacity=".88"/>
+            <path d="M-38 22 Q-12 18 -4 44 Q-20 58 -42 42 Z" fill="${esc(accent)}" opacity=".82"/>
+            <ellipse rx="72" ry="22" fill="none" stroke="#fff3db" stroke-opacity=".16" stroke-width="1.4"/>
+            <ellipse rx="28" ry="72" fill="none" stroke="#fff3db" stroke-opacity=".14" stroke-width="1.4"/>
+            <circle cx="-24" cy="-26" r="24" fill="#fff8e8" opacity=".12" filter="url(#softBlur)"/>
+            <circle r="72" fill="url(#planetShade)" opacity=".55"/>
+          </g>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  const OBJECT_BUILDERS = {
+    book: buildBookInBay,
+    clock: buildClockInBay,
+    phone: buildPhoneInBay,
+    laptop: buildLaptopInBay,
+    folio: buildFolioInBay,
+    camera: buildCameraInBay,
+    vinyl: buildVinylInBay,
+    globe: buildGlobeInBay
+  };
+
   function buildCompactLampBay(bay) {
     const s = fitInBay(bay, 230, 210, .08, .10);
     return `<g clip-path="url(#clip-${bay.id})">
       <g class="lamp" role="button" tabindex="0" aria-label="스탠드 켜고 끄기" aria-pressed="false" transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <rect x="-112" y="-204" width="224" height="204" fill="transparent"/>
         <ellipse class="glow" cx="12" cy="-6" rx="92" ry="14" fill="#ffdc98" opacity=".24" filter="url(#poolBlur)"/>
-        <!-- 미니 머그 (우측) -->
         <g transform="translate(56 0)" pointer-events="none">
           <ellipse cy="-1" rx="34" ry="5" fill="#070403" opacity=".32" filter="url(#softBlur)"/>
           <g class="steam" fill="none" stroke="#fffaf0" stroke-width="3.6" stroke-linecap="round">
@@ -628,7 +884,6 @@
           <path d="M-24-48H24V-10Q24 0 14 0H-14Q-24 0-24-10Z" fill="url(#mugGrad)"/>
           <ellipse cy="-48" rx="24" ry="5.5" fill="#fffdf5"/><ellipse cy="-48" rx="19" ry="3.5" fill="#5a3829"/>
         </g>
-        <!-- 컴팩트 스탠드 (좌측) -->
         <g transform="translate(-32 0)">
           <ellipse cy="0" rx="52" ry="5.5" fill="#070403" opacity=".35" filter="url(#softBlur)"/>
           <path d="M-42 0Q-42-9-30-9H26Q40-9 42 0Z" fill="url(#lampGreen)"/>
@@ -650,8 +905,8 @@
   }
 
   /* ── 선반 앞면 갤러리 명판(Nameplate) ──────────────────────────────── */
-  function shelfPlate(bay, id, family) {
-    const s = site[id];
+  function shelfPlate(bay, item) {
+    const family = hasHangul(item.name) ? 'serif' : 'sans';
     const plateH = clamp(bay.plankH - 6, 18, 25);
     const plateY = bay.plankY + (bay.plankH - plateH) / 2;
     const plateW = Math.min(bay.w - 14, Math.max(118, bay.w * .78));
@@ -661,13 +916,12 @@
 
     return `<g class="shelf-plate" pointer-events="none">
       <rect class="plate-bg" x="${f(plateX)}" y="${f(plateY)}" width="${f(plateW)}" height="${f(plateH)}" rx="${f(plateH / 2)}" fill="#140c08" fill-opacity=".22" stroke="#f5deb3" stroke-opacity=".26" stroke-width="1"/>
-      <text class="name shelf-name shelf-name--${family}" data-label="${id}" data-maxw="${f(plateW - 18)}" data-maxh="${f(plateH - 4)}" x="${f(bay.cx)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="middle">${esc(s.name)}</text>
+      <text class="name shelf-name shelf-name--${family}" data-label="${esc(item.id)}" data-maxw="${f(plateW - 18)}" data-maxh="${f(plateH - 4)}" x="${f(bay.cx)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="middle">${esc(item.name)}</text>
     </g>`;
   }
 
   /* ── 메인 렌더링 ────────────────────────────────────────────────────── */
   function draw() {
-    // 스크롤바 너비를 제외한 실제 가용 폭을 사용해 1px의 어긋남도 방지
     const vw = document.documentElement.clientWidth || innerWidth;
     const vh = innerHeight;
     const aspect = vw / Math.max(1, vh);
@@ -690,17 +944,14 @@
     let curtainBand = 0;
 
     if (wide) {
-      // PC/데스크톱: 뷰포트 100% 안에 딱 맞게 들어가는 건축적 빌트인 서재
       sceneH = Math.max(vh, 580);
       const stageTop = headerH + clamp(sceneH * .02, 12, 22);
-      const dockReserve = 66; // 하단 플로팅 도크가 책상 앞판 하단에만 겹치도록 확보
       const designW = Math.min(vw, 1520);
       const sidePad = clamp(designW * .028, 22, 46);
       const stageLeft = (vw - designW) / 2 + sidePad;
       const stageRight = vw - stageLeft;
       const stageW = stageRight - stageLeft;
 
-      // 양옆 책장 폭 & 가운데 창문·책상 폭
       const shelfW = clamp(stageW * .235, 240, 340);
       const gap = clamp(stageW * .022, 18, 34);
       const leftX = stageLeft;
@@ -711,19 +962,18 @@
       centerW = centerR - centerL;
       centerMid = (centerL + centerR) / 2;
 
-      // 하단 빌트인 책상 (상판 22px + 서랍 앞판)
       deskH = clamp(sceneH * .145, 92, 132);
       deskPlaneH = clamp(deskH * .22, 18, 26);
       deskTop = sceneH - deskH;
       deskLeft = leftX - 6;
       deskRight = rightX + shelfW + 6;
 
-      // 양옆 3단 건축 책장: 바닥이 책상 상판(deskTop)에 딱 맞게 안착!
       const shelfTop = stageTop;
       const shelfH = deskTop - shelfTop + 4;
       const plankH = clamp(shelfH * .054, 26, 34);
       const innerH = shelfH - FRAME * 2;
-      const rowRatios = [0.27, 0.39, 0.34]; // 상단 데코 / 중단 메인 히어로 / 하단 워크스페이스
+      // 3단 비율: 상단에도 프로젝트가 들어올 수 있도록 균형 있게 배분
+      const rowRatios = shelfItems.length > 4 ? [0.32, 0.35, 0.33] : [0.27, 0.39, 0.34];
 
       const makeTower = (key, x) => {
         const innerX = x + FRAME;
@@ -754,24 +1004,18 @@
 
       cabinets = [makeTower('left', leftX), makeTower('right', rightX)];
 
-      // 가운데 창문: 헤더와 책상 사이 여유 공간 안에서 절대 충돌 없이 계산!
       curtainBand = clamp(centerW * .048, 22, 38);
-      const availWinH = deskTop - stageTop - 36; // 위아래 최소 18px 이상 확실히 확보
+      const availWinH = deskTop - stageTop - 36;
       const maxWinW = Math.max(240, centerW - curtainBand * 2 - 28);
       winOuterW = clamp(Math.min(maxWinW, availWinH * 1.12), 240, 560);
       winOuterH = clamp(Math.min(availWinH, winOuterW * .90), 210, 470);
-      // 창문은 책상보다 살짝 위쪽(약 42% 지점)에 균형 있게 배치
       winTop = stageTop + Math.max(12, (deskTop - stageTop - winOuterH) * .42);
       winOuterLeft = centerMid - winOuterW / 2;
       ww = winOuterW - FRAME * 2;
       wh = winOuterH - FRAME * 2;
       wx = winOuterLeft + FRAME;
       wy = winTop + FRAME;
-
-      // dockReserve는 시각적으로 desk 앞판 하단에 겹치므로 deskTop 위 오브젝트와 절대 간섭하지 않음
-      void dockReserve;
     } else {
-      // 모바일 · 태블릿: 상단 창문 + 하단 2×2 갤러리 쇼케이스 책장
       const sidePad = clamp(vw * .045, 14, 36);
       const contentW = Math.min(vw - sidePad * 2, 720);
       const stageTop = headerH + 12;
@@ -821,18 +1065,70 @@
       sceneH = Math.ceil(shelfTop + shelfH + 22);
     }
 
-    // 오브젝트가 들어갈 칸 매핑
-    const bayReview = wide ? baysById['left-1'] : baysById['grid-0-0'];
-    const bayPlanner = wide ? baysById['right-1'] : baysById['grid-0-1'];
-    const bayInstagram = wide ? baysById['right-2'] : baysById['grid-1-0'];
-    const bayCompactLamp = compact ? baysById['grid-1-1'] : null;
+    /* ── 자동 칸 배정 & 페이지 분할 ──────────────────────────────────── */
+    const bayOrder = wide
+      ? ['left-1', 'right-1', 'right-2', 'left-2', 'left-0', 'right-0']
+      : ['grid-0-0', 'grid-0-1', 'grid-1-0'];
+    const pageSize = bayOrder.length;
+    const totalPages = Math.max(1, Math.ceil(shelfItems.length / pageSize));
+    if (lastPageSize !== pageSize) {
+      shelfPage = Math.min(shelfPage, totalPages - 1);
+      lastPageSize = pageSize;
+    }
+    shelfPage = clamp(shelfPage, 0, totalPages - 1);
 
-    // 모든 칸의 엄격한 클립패스 (오브젝트/그림자/스포트라이트가 절대 칸을 벗어나지 못함)
+    const pageItems = shelfItems.slice(shelfPage * pageSize, (shelfPage + 1) * pageSize);
+    const assignedBayIds = new Set();
+    const motionIds = { window: windowItem ? windowItem.id : null, book: null, clock: null, phone: null };
+
+    const bayHit = bay => `<rect x="${f(bay.x)}" y="${f(bay.y)}" width="${f(bay.w)}" height="${f(bay.h + bay.plankH)}" rx="4" fill="transparent"/>`;
+    const baySpot = bay => `<g clip-path="url(#clip-${bay.id})" pointer-events="none">
+      <ellipse class="bay-spot" cx="${f(bay.cx)}" cy="${f(bay.y + bay.h * .36)}" rx="${f(bay.w * .54)}" ry="${f(bay.h * .52)}" fill="url(#shelfSpot)"/>
+    </g>`;
+    const bayRing = bay => `<rect class="ring" x="${f(bay.x + 2)}" y="${f(bay.y + 2)}" width="${f(bay.w - 4)}" height="${f(bay.h + bay.plankH - 4)}" rx="6"/>`;
+
+    let projectAnchorsMarkup = '';
+    pageItems.forEach((item, idx) => {
+      const bayId = bayOrder[idx];
+      const bay = baysById[bayId];
+      if (!bay) return;
+      assignedBayIds.add(bayId);
+
+      const type = OBJECT_BUILDERS[item.objectType] ? item.objectType : 'folio';
+      if (type === 'book' && !motionIds.book) motionIds.book = item.id;
+      if (type === 'clock' && !motionIds.clock) motionIds.clock = item.id;
+      if (type === 'phone' && !motionIds.phone) motionIds.phone = item.id;
+
+      const objSvg = OBJECT_BUILDERS[type](bay, item, { seconds });
+      const extraClass = type === 'phone' ? ' instagram-phone' : '';
+      const targetAttr = item.target ? ` target="${esc(item.target)}"` : '';
+      const relAttr = item.rel ? ` rel="${esc(item.rel)}"` : '';
+
+      projectAnchorsMarkup += `<a class="shelf-item${extraClass}" data-site="${esc(item.id)}" href="${esc(item.href)}"${targetAttr}${relAttr} aria-label="${esc(item.ariaLabel)}">
+        ${bayHit(bay)}${baySpot(bay)}${objSvg}${shelfPlate(bay, item)}${bayRing(bay)}
+      </a>`;
+    });
+
+    // 비어 있는 칸에는 자동으로 스튜디오 장식 소품 배치
+    let decorMarkup = '';
+    for (const bayId of bayOrder) {
+      if (assignedBayIds.has(bayId)) continue;
+      const bay = baysById[bayId];
+      const decorFn = BAY_DECOR[bayId];
+      if (bay && decorFn) decorMarkup += decorFn(bay);
+    }
+
+    const bayCompactLamp = compact ? baysById['grid-1-1'] : null;
+    const compactLampMarkup = bayCompactLamp
+      ? `${baySpot(bayCompactLamp)}${buildCompactLampBay(bayCompactLamp)}
+         <text x="${f(bayCompactLamp.cx)}" y="${f(bayCompactLamp.plankY + bayCompactLamp.plankH * .66)}" font-size="11" font-family="var(--sans)" font-weight="600" letter-spacing=".12em" fill="#f5deb3" opacity=".62" text-anchor="middle" pointer-events="none">STUDIO LAMP</text>`
+      : '';
+
     const clipDefs = Object.values(baysById).map(bay =>
       `<clipPath id="clip-${bay.id}"><rect x="${f(bay.x)}" y="${f(bay.y)}" width="${f(bay.w)}" height="${f(bay.h + 2)}"/></clipPath>`
     ).join('');
 
-    /* ── 창문 안 우주 (ORBITAL) ── */
+    /* ── 창문 안 우주 (windowItem) ── */
     const titlePx = wide ? clamp(ww * .068, 22, 32) : clamp(ww * .072, 20, 28);
     const pr = wide ? clamp(ww * .102, 34, 58) : clamp(ww * .108, 28, 48);
     const sx = ww * .75, sy = wh * .34;
@@ -840,9 +1136,11 @@
     const orbitalX = compact ? 18 : 24;
     const orbitalY = orbitalX + titlePx * .95;
 
+    const winTitle = windowItem ? windowItem.name : 'ORBITAL';
+    const winSub = windowItem ? `${windowItem.num} · ${windowItem.category.toUpperCase()}` : '01 · INTERACTIVE';
     const orbitalLabel = `
-      <text class="name sky-name" x="${f(orbitalX)}" y="${f(orbitalY)}" font-size="${f(titlePx)}" text-anchor="start">${esc(site.orbital.name)}</text>
-      <text class="sky-sub" x="${f(orbitalX + 1)}" y="${f(orbitalY + clamp(titlePx * .64, 15, 20))}" font-size="${f(clamp(titlePx * .35, 9, 11))}" text-anchor="start">01 · INTERACTIVE ENGLISH</text>`;
+      <text class="name sky-name" x="${f(orbitalX)}" y="${f(orbitalY)}" font-size="${f(titlePx)}" text-anchor="start">${esc(winTitle)}</text>
+      <text class="sky-sub" x="${f(orbitalX + 1)}" y="${f(orbitalY + clamp(titlePx * .64, 15, 20))}" font-size="${f(clamp(titlePx * .35, 9, 11))}" text-anchor="start">${esc(winSub)}</text>`;
 
     let seed = 3327;
     const rand = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
@@ -882,7 +1180,6 @@
       <circle cy="-8" r="2.5" fill="#77644d"/><circle cy="8.5" r="2.5" fill="#77644d"/>
     </g>`;
 
-    // 커튼: 창틀 아래 턱(sill) 높이에서 깔끔하게 끝나도록 제어해 책상 위로 절대 침범하지 않음!
     const curtainMarkup = wide ? (() => {
       const cw = curtainBand - 4;
       const cTop = winTop - 6;
@@ -903,13 +1200,9 @@
       </g>`;
     })() : '';
 
-    /* ── 책장 & 데코 소품 ── */
     const shelfMarkup = cabinets.map(renderCabinet).join('');
-    const decorMarkup = wide
-      ? decorMonographs(baysById['left-0']) + decorArchiveBox(baysById['left-2']) + decorCeramicPlant(baysById['right-0'])
-      : '';
 
-    /* ── 빌트인 책상 (입체 상판 + 서랍 + 우드 그레인) ── */
+    /* ── 빌트인 책상 ── */
     let deskMarkup = '';
     if (wide) {
       const dw = deskRight - deskLeft;
@@ -929,14 +1222,11 @@
       const drawerY = apronY + 10;
 
       deskMarkup = `<g class="built-in-desk" pointer-events="none">
-        <!-- 책상 상판 (입체감 있는 밝은 월넛 면) -->
         <rect x="${f(deskLeft)}" y="${f(deskTop)}" width="${f(dw)}" height="${f(deskPlaneH)}" rx="3" fill="url(#deskTopGrad)"/>
         <rect x="${f(deskLeft)}" y="${f(deskTop)}" width="${f(dw)}" height="2" fill="#fff4df" opacity=".24"/>
-        <!-- 책상 앞판 -->
         <rect x="${f(deskLeft)}" y="${f(apronY)}" width="${f(dw)}" height="${f(apronH)}" fill="url(#deskGrad)"/>
         <rect x="${f(deskLeft)}" y="${f(apronY)}" width="${f(dw)}" height="2.5" fill="#140905" opacity=".32"/>
         <g fill="none" stroke="#1e0f09" stroke-opacity=".14" stroke-width="1.1" stroke-linecap="round">${grain}</g>
-        <!-- 중앙 서랍 -->
         <g class="desk-drawer">
           <rect x="${f(drawerX)}" y="${f(drawerY)}" width="${f(drawerW)}" height="${f(drawerH)}" rx="5" fill="url(#drawerGrad)" stroke="#170d08" stroke-opacity=".34"/>
           <rect x="${f(drawerX + 2)}" y="${f(drawerY + 2)}" width="${f(drawerW - 4)}" height="${f(drawerH - 4)}" rx="3.5" fill="none" stroke="#fff3dd" stroke-opacity=".12"/>
@@ -945,7 +1235,7 @@
       </g>`;
     }
 
-    /* ── 책상 위 스탠드 & 머그 (PC: 창문·커튼과 겹치지 않는 좌우 코너에 정갈하게 배치) ── */
+    /* ── 책상 위 스탠드 & 머그 ── */
     let lampMarkup = '', mugMarkup = '', glowMarkup = '';
     if (wide) {
       const deskSurfaceY = deskTop + deskPlaneH * .62;
@@ -984,14 +1274,12 @@
       </g>`;
 
       mugMarkup = `<g pointer-events="none" transform="translate(${f(mugX)} ${f(deskSurfaceY)}) scale(${f(mugScale)})">
-        <!-- 황동 펜 트레이 & 만년필 -->
         <g transform="translate(-82 2)">
           <ellipse cy="2" rx="44" ry="4" fill="#070403" opacity=".25" filter="url(#softBlur)"/>
           <rect x="-42" y="-5" width="84" height="7" rx="3.5" fill="url(#brass)"/>
           <rect x="-32" y="-9.5" width="56" height="4.5" rx="2.2" fill="#1d2c3a"/>
           <path d="M24 -9.5 L34 -7.25 L24 -5 Z" fill="#e2c082"/>
         </g>
-        <!-- 세라믹 머그 -->
         <ellipse class="object-shadow" cy="2" rx="42" ry="5.5" filter="url(#softBlur)"/>
         <g class="steam" fill="none" stroke="#fffaf0" stroke-width="4" stroke-linecap="round">
           <path d="M-10-66Q-19-79-10-90T-10-112"/><path d="M10-66Q1-79 10-90T10-112"/><path d="M0-66Q-8-77 0-87T0-104" opacity=".55"/>
@@ -1003,31 +1291,7 @@
       </g>`;
     }
 
-    /* ── 인터랙티브 칸 앵커 조립 ── */
-    const bayHit = bay => `<rect x="${f(bay.x)}" y="${f(bay.y)}" width="${f(bay.w)}" height="${f(bay.h + bay.plankH)}" rx="4" fill="transparent"/>`;
-    const baySpot = bay => `<g clip-path="url(#clip-${bay.id})" pointer-events="none">
-      <ellipse class="bay-spot" cx="${f(bay.cx)}" cy="${f(bay.y + bay.h * .36)}" rx="${f(bay.w * .54)}" ry="${f(bay.h * .52)}" fill="url(#shelfSpot)"/>
-    </g>`;
-    const bayRing = bay => `<rect class="ring" x="${f(bay.x + 2)}" y="${f(bay.y + 2)}" width="${f(bay.w - 4)}" height="${f(bay.h + bay.plankH - 4)}" rx="6"/>`;
-
-    const bookAnchor = `<a class="desk-book" data-site="review" href="${esc(site.review.href)}" aria-label="${esc(site.review.ariaLabel)}">
-      ${bayHit(bayReview)}${baySpot(bayReview)}${buildBookInBay(bayReview)}${shelfPlate(bayReview, 'review', 'serif')}${bayRing(bayReview)}
-    </a>`;
-
-    const plannerAnchor = `<a class="desk-planner" data-site="planner" href="${esc(site.planner.href)}" aria-label="${esc(site.planner.ariaLabel)}">
-      ${bayHit(bayPlanner)}${baySpot(bayPlanner)}${buildClockInBay(bayPlanner, seconds)}${shelfPlate(bayPlanner, 'planner', 'sans')}${bayRing(bayPlanner)}
-    </a>`;
-
-    const phoneAnchor = `<a class="instagram-phone" data-site="instagram" href="${esc(site.instagram.href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(site.instagram.ariaLabel)}">
-      ${bayHit(bayInstagram)}${baySpot(bayInstagram)}${buildPhoneInBay(bayInstagram)}${shelfPlate(bayInstagram, 'instagram', 'sans')}${bayRing(bayInstagram)}
-    </a>`;
-
-    const compactLampMarkup = bayCompactLamp
-      ? `${baySpot(bayCompactLamp)}${buildCompactLampBay(bayCompactLamp)}
-         <text x="${f(bayCompactLamp.cx)}" y="${f(bayCompactLamp.plankY + bayCompactLamp.plankH * .66)}" font-size="11" font-family="var(--sans)" font-weight="600" letter-spacing=".12em" fill="#f5deb3" opacity=".62" text-anchor="middle" pointer-events="none">STUDIO LAMP</text>`
-      : '';
-
-    /* ── 최종 SVG 마크업 조합 ── */
+    /* ── 최종 SVG 조립 ── */
     svg.setAttribute('viewBox', `0 0 ${f(vw)} ${f(sceneH)}`);
     svg.style.height = `${sceneH}px`;
     svg.innerHTML = `<defs>
@@ -1083,17 +1347,14 @@
       <filter id="beamBlur" x="-35%" y="-20%" width="170%" height="150%"><feGaussianBlur stdDeviation="11"/></filter>
     </defs>
 
-    <!-- 건축 벽면 -->
     <rect width="${f(vw)}" height="${f(sceneH)}" fill="url(#wallGrad)"/>
     <rect width="${f(vw)}" height="${f(sceneH)}" fill="url(#wallGlow)"/>
 
-    <!-- 책장 & 책상 -->
     ${shelfMarkup}
     ${decorMarkup}
     ${deskMarkup}
 
-    <!-- 창문 (ORBITAL) -->
-    <a class="sky" data-site="orbital" href="${esc(site.orbital.href)}" aria-label="${esc(site.orbital.ariaLabel)}">
+    <a class="sky" data-site="${esc(windowItem ? windowItem.id : 'orbital')}" href="${esc(windowItem ? windowItem.href : '#')}" aria-label="${esc(windowItem ? windowItem.ariaLabel : 'ORBITAL')}">
       <g transform="translate(${f(wx)} ${f(wy)})">
         <rect x="${f(-FRAME + 5)}" y="${f(-FRAME + 9)}" width="${f(ww + FRAME * 2)}" height="${f(wh + FRAME * 2)}" rx="${FRAME + 2}" fill="#070e16" opacity=".24" filter="url(#softBlur)"/>
         <rect x="${-FRAME}" y="${-FRAME}" width="${f(ww + FRAME * 2)}" height="${f(wh + FRAME * 2)}" rx="5" fill="url(#frameGrad)"/>
@@ -1139,15 +1400,13 @@
     ${curtainMarkup}
     ${wide ? `<g class="sky-ring" transform="translate(${f(wx)} ${f(wy)})" pointer-events="none"><rect class="ring" x="${-FRAME - 4}" y="${-FRAME - 4}" width="${f(ww + FRAME * 2 + 8)}" height="${f(wh + FRAME * 2 + 8)}" rx="7"/></g>` : ''}
     ${glowMarkup}
-    ${bookAnchor}
-    ${plannerAnchor}
-    ${phoneAnchor}
+    ${projectAnchorsMarkup}
     ${compactLampMarkup}
     ${mugMarkup}
     ${lampMarkup}
     <rect width="${f(vw)}" height="${f(sceneH)}" fill="url(#vignette)" pointer-events="none"/>`;
 
-    // 실제 폰트로 측정해 명판 안에 깔끔하게 수납
+    // 실제 글꼴 폭/높이 측정 후 명판 안에 맞춤
     for (const label of svg.querySelectorAll('.shelf-name')) {
       const maxW = parseFloat(label.dataset.maxw || '120');
       const maxH = parseFloat(label.dataset.maxh || '20');
@@ -1157,7 +1416,10 @@
       if (scale < 1) label.setAttribute('font-size', f(fs * scale));
     }
 
-    // SVG 앵커 ↔ 하단 도크 양방향 하이라이트 연결
+    // 현재 페이지 기준 하단 도크 및 페이지네이션 렌더링
+    const dockItems = windowItem ? [windowItem, ...pageItems] : pageItems;
+    renderDock(dockItems, shelfPage, totalPages);
+
     for (const a of svg.querySelectorAll('a[data-site]')) {
       const id = a.dataset.site;
       a.addEventListener('pointerenter', () => setActiveSite(id));
@@ -1166,8 +1428,8 @@
       a.addEventListener('blur', () => setActiveSite(null));
     }
 
-    const clockNode = clock(svg);
-    const playBook = book(svg);
+    const clockNode = motionIds.clock ? clock(svg) : null;
+    const playBook = motionIds.book ? book(svg) : null;
     const lamp = svg.querySelector('.lamp');
     if (lamp) {
       lamp.onclick = toggleLamp;
@@ -1184,6 +1446,7 @@
       rx, ry, sx, sy, ww, wh, shipScale,
       playBook,
       clock: clockNode,
+      ids: motionIds,
       room: 110,
       initialHour: currentHour()
     });
@@ -1192,7 +1455,7 @@
 
   mountEl.append(svg);
   root.classList.add('drawn');
-  buildDock();
+  initWorksArchive();
   draw();
   requestAnimationFrame(() => root.classList.add('ready'));
 

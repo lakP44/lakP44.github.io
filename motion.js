@@ -1,6 +1,5 @@
-// 책상 위의 네 가지 움직임.
-// 로켓은 창밖 행성으로 날아가고, 책은 한 장씩 넘어가고, 24시간 시계는 하루를 한 바퀴 돌고, 스마트폰 화면은 은은히 빛난다.
-// 가만히 두면 하나씩 차례로 움직입니다. 오브젝트나 하단 도크에 올리거나 포커스하면 그 물건이 한 번 반응합니다.
+// 책상 위의 움직임 엔진.
+// 로켓(창문), 책(book), 24시간 시계(clock), 스마트폰(phone) 프리셋이 현재 화면에 있을 때 자동으로 연결된다.
 // ?move=hover → 마우스를 올릴 때만 / ?move=auto → 기기 설정과 무관하게 자동으로.
 const deskMotion = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -47,7 +46,7 @@ const deskMotion = (() => {
   }
 
   /* ── rocket: a slow crouch, a fast arc, a small flash at the planet ── */
-  function setRocket(svg, g) {
+  function setRocket(svg, g, siteId) {
     const ship = svg.querySelector('.rocket');
     const thrust = svg.querySelector('.thrust');
     const smoke = svg.querySelector('.trail');
@@ -107,7 +106,7 @@ const deskMotion = (() => {
     };
     rest();
 
-    acts.orbital = () => [6.4, s => {
+    acts[siteId] = () => [6.4, s => {
       if (s < .62) {
         const u = s / .62;
         put(1, 10 * Math.sin(u * Math.PI / 2), Math.sin(s * 76) * 1.3 * u, 1 + u * .8);
@@ -132,11 +131,13 @@ const deskMotion = (() => {
   }
 
   /* ── phone: subtle glass sweep + warm heart pulse ── */
-  function setPhone(svg) {
-    const sheen = svg.querySelector('.phone-sheen');
-    const heart = svg.querySelector('.phone-heart');
+  function setPhone(svg, siteId) {
+    const scope = svg.querySelector(`a[data-site="${CSS.escape(siteId)}"]`);
+    if (!scope) return;
+    const sheen = scope.querySelector('.phone-sheen');
+    const heart = scope.querySelector('.phone-heart');
     if (!sheen && !heart) return;
-    acts.instagram = () => [1.35, s => {
+    acts[siteId] = () => [1.35, s => {
       const u = clamp(s / 1.35, 0, 1);
       if (sheen) {
         const x = -110 + ease(u) * 230;
@@ -166,15 +167,17 @@ const deskMotion = (() => {
     start(svg, g) {
       const myRun = ++run;
       const still = calm.matches && want !== 'auto';
+      const ids = g.ids || {};
       over = null;
       busy = {};
       acts = {};
       document.documentElement.classList.toggle('still', still);
-      clock = g.clock;
-      setRocket(svg, g);
-      setPhone(svg);
-      if (g.playBook) acts.review = g.playBook;
-      if (g.clock) acts.planner = g.clock.play;
+      clock = g.clock || null;
+
+      if (ids.window) setRocket(svg, g, ids.window);
+      if (ids.book && g.playBook) acts[ids.book] = g.playBook;
+      if (ids.clock && g.clock) acts[ids.clock] = g.clock.play;
+      if (ids.phone) setPhone(svg, ids.phone);
       if (clock) clock.setHour(g.initialHour ?? clockHour());
 
       for (const a of svg.querySelectorAll('a[data-site]')) {
@@ -193,23 +196,24 @@ const deskMotion = (() => {
         a.addEventListener('blur', leave);
       }
 
-      if (!still && want !== 'hover') (async () => {
+      const sequence = [ids.book, ids.window, ids.clock, ids.phone].filter(id => id && acts[id]);
+      if (!still && want !== 'hover' && sequence.length) (async () => {
         const ready = async () => {
-          while (myRun === run && (document.hidden || busy.orbital || busy.review || busy.planner || busy.instagram)) await wait(160);
+          while (myRun === run && (document.hidden || Object.keys(busy).length > 0)) await wait(160);
           return myRun === run && !document.hidden;
         };
         await wait(1200);
         while (myRun === run) {
-          if (await ready()) await play('review');
-          await wait(700);
-          if (await ready()) await play('review');
+          for (const name of sequence) {
+            if (myRun !== run) break;
+            if (await ready()) await play(name);
+            if (name === ids.book) {
+              await wait(650);
+              if (await ready()) await play(name);
+            }
+            await wait(1850);
+          }
           await wait(1800);
-          if (await ready()) await play('orbital');
-          await wait(2000);
-          if (await ready()) await play('planner');
-          await wait(1900);
-          if (await ready()) await play('instagram');
-          await wait(3400);
         }
       })();
     }
