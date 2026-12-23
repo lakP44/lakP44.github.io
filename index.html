@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>lakP44</title>
+<title>lakP44 — Interactive Studio &amp; Works</title>
 <meta name="description" content="lakP44의 프로젝트와 북스타그램: ORBITAL, 락락 북리뷰 에디터, Life Planner, @parallax.note">
-<meta name="theme-color" content="#c0cfc3">
+<meta name="theme-color" content="#1f2c33">
 <meta property="og:type" content="website">
 <meta property="og:title" content="lakP44">
 <meta property="og:description" content="ORBITAL · 락락 북리뷰 에디터 · Life Planner · @parallax.note">
@@ -18,21 +18,101 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f2858'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='3.4' fill='none' stroke='%23fbe6bf' stroke-width='2' transform='rotate(-16 16 16)'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='%23f0a35c'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/hahmlet.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>lakP44</h1>
-  <a href="https://github.com/lakP44" target="_blank" rel="noopener noreferrer" aria-label="lakP44의 GitHub 프로필 (새 창)">GitHub</a>
+<header class="site-header">
+  <a class="brand" href="#top" aria-label="lakP44 홈">
+    <svg class="brand-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="currentColor" fill-opacity=".12"/>
+      <ellipse cx="16" cy="16" rx="12.5" ry="3.2" fill="none" stroke="currentColor" stroke-opacity=".75" stroke-width="1.6" transform="rotate(-18 16 16)"/>
+      <circle cx="16" cy="16" r="6.2" fill="#e89a56"/>
+    </svg>
+    <span class="brand-name">lakP44</span>
+    <span class="brand-role">Interactive Studio</span>
+  </a>
+
+  <nav class="header-controls" aria-label="스튜디오 제어 및 링크">
+    <button type="button" class="ctrl-pill" id="timeToggle" aria-label="시간대 분위기 전환" title="시간대 분위기 전환">
+      <span class="ctrl-dot" aria-hidden="true"></span>
+      <span class="ctrl-text" id="timeLabel">LIVE</span>
+    </button>
+    <button type="button" class="ctrl-pill ctrl-lamp" id="lampToggle" aria-label="스탠드 조명 켜고 끄기" aria-pressed="false" title="스탠드 조명">
+      <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 3v1.5M4.5 6.5l1 1M15.5 6.5l-1 1M6.5 11.5a3.5 3.5 0 1 1 7 0c0 1.4-.9 2.2-1.3 3H7.8c-.4-.8-1.3-1.6-1.3-3Z"/>
+        <path d="M8.2 17h3.6"/>
+      </svg>
+      <span class="ctrl-text">Lamp</span>
+    </button>
+    <a class="nav-link nav-works" href="#works">Works</a>
+    <a class="nav-link nav-ext" href="https://github.com/lakP44" target="_blank" rel="noopener noreferrer" aria-label="lakP44의 GitHub 프로필 (새 창)">GitHub<span aria-hidden="true">↗</span></a>
+  </nav>
 </header>
 
-<!-- 이름과 주소는 여기만 고치면 책상 그림에도 반영된다. -->
-<main id="sites">
-  <a id="orbital" href="/orbital_english/"><strong>ORBITAL</strong></a>
-  <a id="review" href="/rakrak-book-review-editor/"><strong>락락 북리뷰 에디터</strong></a>
-  <a id="planner" href="/life_planner_releases/"><strong>Life Planner</strong></a>
-  <a id="instagram" href="https://www.instagram.com/parallax.note/" target="_blank" rel="noopener noreferrer" aria-label="북스타그램 @parallax.note (새 창)"><strong>@parallax.note</strong></a>
+<section class="studio-stage" id="top" aria-label="인터랙티브 작업실">
+  <div id="studioMount" class="studio-mount"></div>
+
+  <div class="studio-dock" id="studioDock" aria-label="프로젝트 빠른 탐색">
+    <div class="dock-inner" id="dockList"></div>
+  </div>
+</section>
+
+<!-- 이름과 주소는 여기만 고치면 책상 그림과 작품 목록에 함께 반영된다. -->
+<main class="works-section" id="works">
+  <div class="works-wrap">
+    <div class="works-head">
+      <p class="works-eyebrow">Selected Works</p>
+      <h2 class="works-title">읽고, 계획하고, 탐험하기 위한<br>작고 단단한 디지털 도구들.</h2>
+      <p class="works-lead">책상 위 오브젝트와 창밖 풍경을 눌러 각 프로젝트로 바로 이동하거나, 아래 목록에서 작업을 살펴볼 수 있습니다.</p>
+    </div>
+
+    <div class="works-grid" id="sites">
+      <a id="orbital" class="work-card" href="/orbital_english/" data-num="01" data-category="Interactive Learning" data-desc="우주 궤도를 탐험하듯 문장과 어휘를 익히는 인터랙티브 영어 학습 웹.">
+        <span class="work-num">01</span>
+        <span class="work-meta">Interactive Learning</span>
+        <strong class="work-name">ORBITAL</strong>
+        <span class="work-desc">우주 궤도를 탐험하듯 문장과 어휘를 익히는 인터랙티브 영어 학습 웹.</span>
+        <span class="work-cta">Open Project <span aria-hidden="true">↗</span></span>
+      </a>
+      <a id="review" class="work-card" href="/rakrak-book-review-editor/" data-num="02" data-category="Editorial Tool" data-desc="책을 읽고 남긴 문장과 감상을 정갈한 카드·노트로 엮는 북리뷰 에디터.">
+        <span class="work-num">02</span>
+        <span class="work-meta">Editorial Tool</span>
+        <strong class="work-name">락락 북리뷰 에디터</strong>
+        <span class="work-desc">책을 읽고 남긴 문장과 감상을 정갈한 카드·노트로 엮는 북리뷰 에디터.</span>
+        <span class="work-cta">Open Project <span aria-hidden="true">↗</span></span>
+      </a>
+      <a id="planner" class="work-card" href="/life_planner_releases/" data-num="03" data-category="Productivity" data-desc="하루 24시간을 원형 시계처럼 한눈에 설계하고 기록하는 라이프 플래너.">
+        <span class="work-num">03</span>
+        <span class="work-meta">Productivity</span>
+        <strong class="work-name">Life Planner</strong>
+        <span class="work-desc">하루 24시간을 원형 시계처럼 한눈에 설계하고 기록하는 라이프 플래너.</span>
+        <span class="work-cta">Open Project <span aria-hidden="true">↗</span></span>
+      </a>
+      <a id="instagram" class="work-card" href="https://www.instagram.com/parallax.note/" target="_blank" rel="noopener noreferrer" aria-label="북스타그램 @parallax.note (새 창)" data-num="04" data-category="Bookstagram" data-desc="읽은 책의 시선과 밑줄을 사진과 짧은 기록으로 아카이브하는 북스타그램.">
+        <span class="work-num">04</span>
+        <span class="work-meta">Bookstagram</span>
+        <strong class="work-name">@parallax.note</strong>
+        <span class="work-desc">읽은 책의 시선과 밑줄을 사진과 짧은 기록으로 아카이브하는 북스타그램.</span>
+        <span class="work-cta">Visit Instagram <span aria-hidden="true">↗</span></span>
+      </a>
+    </div>
+  </div>
 </main>
+
+<footer class="site-footer">
+  <div class="footer-wrap">
+    <p class="footer-copy"><strong>lakP44</strong> · Time-reactive studio crafted with SVG &amp; Vanilla JS</p>
+    <div class="footer-links">
+      <a href="#top">Back to Studio ↑</a>
+      <a href="https://github.com/lakP44" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a href="https://www.instagram.com/parallax.note/" target="_blank" rel="noopener noreferrer">@parallax.note ↗</a>
+    </div>
+  </div>
+</footer>
+
 <script src="motion.js"></script>
 <script src="desk.js"></script>
 </body>

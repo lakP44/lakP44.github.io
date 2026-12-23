@@ -1,6 +1,6 @@
-// 책상 위의 세 가지 움직임.
-// 로켓은 창밖 행성으로 날아가고, 책은 한 장씩 넘어가고, 24시간 시계는 하루를 한 바퀴 돈다.
-// 가만히 두면 하나씩 차례로 움직입니다. 카드에 올리거나 포커스하면 그 물건이 한 번 반응합니다.
+// 책상 위의 네 가지 움직임.
+// 로켓은 창밖 행성으로 날아가고, 책은 한 장씩 넘어가고, 24시간 시계는 하루를 한 바퀴 돌고, 스마트폰 화면은 은은히 빛난다.
+// 가만히 두면 하나씩 차례로 움직입니다. 오브젝트나 하단 도크에 올리거나 포커스하면 그 물건이 한 번 반응합니다.
 // ?move=hover → 마우스를 올릴 때만 / ?move=auto → 기기 설정과 무관하게 자동으로.
 const deskMotion = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -11,7 +11,6 @@ const deskMotion = (() => {
 
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const ease = t => t * t * (3 - 2 * t);
-  const soft = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
   const out = t => 1 - (1 - t) ** 3;
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const f = v => v.toFixed(2);
@@ -22,12 +21,11 @@ const deskMotion = (() => {
   let acts = {};
   let clock = null;
 
-  // Leaving the window or coming back from another page should not leave a card "hovered".
   addEventListener('blur', () => { over = null; });
   addEventListener('pageshow', () => { over = null; });
 
-  // 한 동작을 끝까지 재생한다. 이미 그 동작이 진행 중이면 그 Promise를 돌려준다.
   function play(name) {
+    if (!acts[name]) return Promise.resolve();
     if (busy[name]) return busy[name];
     const myRun = run;
     const [seconds, frame] = acts[name]();
@@ -54,14 +52,16 @@ const deskMotion = (() => {
     const thrust = svg.querySelector('.thrust');
     const smoke = svg.querySelector('.trail');
     const planet = svg.querySelector('.planet');
-    const angle = 42 * Math.PI / 180;
+    if (!ship || !thrust || !smoke || !planet) return;
+
+    const angle = 40 * Math.PI / 180;
     const dx = Math.sin(angle), dy = -Math.cos(angle);
     const low = (g.wh - g.ry) * .55;
     const far = Math.hypot(g.sx - g.rx, g.sy - g.ry);
     const room = clamp(g.room / 110);
     const shipScale = g.shipScale || 1;
     const c0 = [g.rx - dx * low, g.ry - dy * low];
-    const from = [c0[0] - g.ww * .03, g.wh + 80];
+    const from = [c0[0] - g.ww * .03, g.wh + 72];
     const c1 = [g.rx + dx * far * (.12 + .24 * room), g.ry + dy * far * (.12 + .24 * room)];
     const c2 = [g.sx - far * .42, g.sy + far * (.16 - .26 * room)];
 
@@ -93,7 +93,7 @@ const deskMotion = (() => {
       for (let i = 0; i <= n; i++) {
         const t = t0 + (t1 - t0) * i / n;
         const [x, y] = where(t), a = heading(t);
-        const w = 5.4 * size(t) * (t0 > 0 ? Math.min(1, i / n * 3) : 1);
+        const w = 5.2 * size(t) * (t0 > 0 ? Math.min(1, i / n * 3) : 1);
         const nx = Math.cos(a) * w, ny = Math.sin(a) * w;
         L.push(f(x - nx) + ' ' + f(y - ny));
         R.unshift(f(x + nx) + ' ' + f(y + ny));
@@ -131,9 +131,36 @@ const deskMotion = (() => {
     }];
   }
 
+  /* ── phone: subtle glass sweep + warm heart pulse ── */
+  function setPhone(svg) {
+    const sheen = svg.querySelector('.phone-sheen');
+    const heart = svg.querySelector('.phone-heart');
+    if (!sheen && !heart) return;
+    acts.instagram = () => [1.35, s => {
+      const u = clamp(s / 1.35, 0, 1);
+      if (sheen) {
+        const x = -110 + ease(u) * 230;
+        sheen.setAttribute('transform', `translate(${f(x)} 0)`);
+        sheen.setAttribute('opacity', f(Math.sin(u * Math.PI) * .28));
+      }
+      if (heart) {
+        const pulse = 1 + .26 * Math.sin(clamp((u - .18) / .52, 0, 1) * Math.PI);
+        heart.setAttribute('transform', `scale(${f(pulse)})`);
+      }
+      if (u >= 1) {
+        if (sheen) { sheen.setAttribute('transform', 'translate(-110 0)'); sheen.setAttribute('opacity', '0'); }
+        if (heart) heart.setAttribute('transform', 'scale(1)');
+      }
+    }];
+  }
+
   return {
     hour(h) {
       if (clock) clock.setHour(h);
+    },
+
+    play(name) {
+      return play(name);
     },
 
     start(svg, g) {
@@ -141,12 +168,14 @@ const deskMotion = (() => {
       const still = calm.matches && want !== 'auto';
       over = null;
       busy = {};
+      acts = {};
       document.documentElement.classList.toggle('still', still);
       clock = g.clock;
       setRocket(svg, g);
-      acts.review = g.playBook;
-      acts.planner = g.clock.play;
-      clock.setHour(clockHour());
+      setPhone(svg);
+      if (g.playBook) acts.review = g.playBook;
+      if (g.clock) acts.planner = g.clock.play;
+      if (clock) clock.setHour(g.initialHour ?? clockHour());
 
       for (const a of svg.querySelectorAll('a[data-site]')) {
         const name = a.dataset.site;
@@ -166,22 +195,23 @@ const deskMotion = (() => {
 
       if (!still && want !== 'hover') (async () => {
         const ready = async () => {
-          while (myRun === run && (document.hidden || busy.orbital || busy.review || busy.planner)) await wait(160);
+          while (myRun === run && (document.hidden || busy.orbital || busy.review || busy.planner || busy.instagram)) await wait(160);
           return myRun === run && !document.hidden;
         };
-        await wait(1100);
+        await wait(1200);
         while (myRun === run) {
           if (await ready()) await play('review');
-          await wait(650);
+          await wait(700);
           if (await ready()) await play('review');
-          await wait(1700);
+          await wait(1800);
           if (await ready()) await play('orbital');
-          await wait(2100);
+          await wait(2000);
           if (await ready()) await play('planner');
-          await wait(3600);
+          await wait(1900);
+          if (await ready()) await play('instagram');
+          await wait(3400);
         }
       })();
-
     }
   };
 
