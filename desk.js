@@ -109,32 +109,15 @@
   function trackedWidth(text, size, tracking) {
     return textWidth(text, size) + tracking * size * Math.max(0, [...text].length - 1);
   }
-  function fitShelfLabel(text, maxWidth, size, tracking = -.02) {
-    const widthOf = (value, fs) => textWidth(value, fs) + tracking * fs * Math.max(0, [...value].length - 1);
-    let lines = [text], fs = size;
-    const full = widthOf(text, size);
-    if (full > maxWidth) {
-      const shrunk = size * maxWidth / full;
-      if (shrunk >= Math.max(12, size * .78)) {
-        fs = Math.floor(shrunk * 10) / 10;
-      } else {
-        const dotted = text.match(/^([^\s]+?)(\.[^\s]+)$/);
-        lines = dotted ? [dotted[1], dotted[2]] : wrapLabel(text, maxWidth, size);
-        const widest = Math.max(...lines.map(line => widthOf(line, size)));
-        if (widest > maxWidth) fs = Math.max(10, Math.floor(size * maxWidth / widest * 10) / 10);
-      }
-    }
-    return { lines, fs, lineH: fs * 1.16 };
-  }
-  function shelfBackground({ x, y, w, h, rows, cellW, cellH }) {
+  function shelfBackground({ x, y, w, h, rows, cellW, cellH, plank }) {
     const inset = 11;
     const innerX = x + inset, innerY = y + inset, innerW = w - inset * 2, innerH = h - inset * 2;
     let planks = '';
     for (let r = 0; r < rows; r++) {
-      const py = innerY + (r + 1) * cellH - 5;
-      planks += `<rect x="${f(innerX)}" y="${f(py)}" width="${f(innerW)}" height="5" fill="url(#shelfPlank)"/>` +
-        `<rect x="${f(innerX)}" y="${f(py)}" width="${f(innerW)}" height="1" fill="#fff" opacity=".16"/>` +
-        `<rect x="${f(innerX)}" y="${f(py + 5)}" width="${f(innerW)}" height="3" fill="#120a07" opacity=".32"/>`;
+      const py = innerY + (r + 1) * cellH - plank;
+      planks += `<rect x="${f(innerX)}" y="${f(py)}" width="${f(innerW)}" height="${f(plank)}" fill="url(#shelfLip)"/>` +
+        `<rect x="${f(innerX)}" y="${f(py)}" width="${f(innerW)}" height="1.6" fill="#fff" opacity=".23"/>` +
+        `<rect x="${f(innerX)}" y="${f(py + plank)}" width="${f(innerW)}" height="3" fill="#120a07" opacity=".32"/>`;
     }
     return `<g class="shelf" pointer-events="none">
       <rect x="${f(x + 5)}" y="${f(y + 7)}" width="${f(w)}" height="${f(h)}" rx="12" fill="#070d0b" opacity=".28" filter="url(#softBlur)"/>
@@ -284,7 +267,7 @@
     const wide = vw >= 1000 && aspect >= 1.2;
     const compact = !wide;
     const headerH = document.querySelector('header').getBoundingClientRect().height || (wide ? 72 : 64);
-    const FRAME = 11, PLANK = 5;
+    const FRAME = 11;
     const titlePx = wide ? clamp(vw * .0236, 26, 34) : clamp(vw * .062, 20, 30);
     const sidePad = wide ? clamp(vw * .02, 18, 34) : clamp(vw * .035, 12, 40);
     const contentW = vw - sidePad * 2;
@@ -295,7 +278,7 @@
     const itemSpecs = {
       review: { w: 2, h: 2, family: 'serif', tracking: -.026 },
       planner: { w: 2, h: 2, family: 'sans', tracking: -.018 },
-      instagram: { w: 1, h: 2, family: 'sans', tracking: -.015 }
+      instagram: { w: 1, h: 1, family: 'sans', tracking: -.015 }
     };
 
     let cellW, cellH, shelfW, shelfH, shelfTop, visibleRows, sceneH;
@@ -343,7 +326,7 @@
       wy = winTop + FRAME;
       placements = {
         review: { shelf: 'left', col: 0, row: 3 },
-        instagram: { shelf: 'left', col: 2, row: 3 },
+        instagram: { shelf: 'left', col: 2, row: 4 },
         planner: { shelf: 'right', col: 1, row: 3 }
       };
       sceneH = vh;
@@ -374,6 +357,8 @@
       shelfByKey = { single: shelves[0] };
       sceneH = Math.max(vh, Math.ceil(shelfTop + shelfH + 24));
     }
+    // 선반 앞면에 이름표를 얹을 수 있는 두께. 오브젝트는 이 판 위에 바로 선다.
+    const PLANK = clamp(cellH * .36, 23, 28);
 
     // 각 오브젝트의 칸, 이름표, 그림이 놓일 높이
     const slots = {};
@@ -384,15 +369,11 @@
       const w = spec.w * cellW, h = spec.h * cellH;
       const bottom = y + h - PLANK;
       const labelBase = compact ? clamp(cellH * .25, 13, 18) : clamp(cellH * .24, 14, 18);
-      const label = fitShelfLabel(site[id].name, w - 16, labelBase, spec.tracking);
-      const lineH = label.fs * 1.16;
-      const lastBaseline = bottom - 7;
-      const firstBaseline = lastBaseline - (label.lines.length - 1) * lineH;
-      const labelTop = firstBaseline - label.fs * .92;
+      const baseline = bottom + PLANK * .78;
       slots[id] = {
-        x, y, w, h, bottom, cx: x + w / 2, objBase: labelTop - 6,
+        x, y, w, h, bottom, cx: x + w / 2, objBase: bottom,
         family: spec.family,
-        label: { ...label, lineH, firstBaseline, lastBaseline, labelTop }
+        label: { fs: Math.round(labelBase * 10) / 10, baseline }
       };
     }
 
@@ -456,7 +437,7 @@
     })() : '';
 
     /* ── shelf backs ── */
-    const shelfMarkup = shelves.map(shelf => shelfBackground({ ...shelf, cellW, cellH })).join('');
+    const shelfMarkup = shelves.map(shelf => shelfBackground({ ...shelf, cellW, cellH, plank: PLANK })).join('');
 
     /* ── central desk (wide) ── */
     let deskMarkup = '';
@@ -539,7 +520,6 @@
 
     /* ── phone ── */
     const phoneFigure = `<ellipse class="phone-halo" cy="-104" rx="70" ry="120" fill="url(#phoneHalo)"/>
-      <ellipse cy="3" rx="42" ry="5" fill="#080403" opacity=".32" filter="url(#softBlur)"/>
       <g class="lift">
         <rect x="-50" y="-205" width="100" height="205" rx="18" fill="url(#phoneBody)"/>
         <rect x="-49" y="-204" width="98" height="203" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.2"/>
@@ -552,19 +532,14 @@
         <path d="M-43-115L-18-198H-4L-43-71Z" fill="#fff" opacity=".07"/>
         <path d="M-30-15H30" stroke="#fff" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/>
       </g>`;
-    // 살짝 기울인 휴대폰의 회전된 경계까지 칸 안에 들어오도록 계산한다.
-    const phoneTilt = 4 * Math.PI / 180;
-    const phoneBoxW = 100 * Math.cos(phoneTilt) + 205 * Math.sin(phoneTilt);
-    const phoneBoxH = 205 * Math.cos(phoneTilt) + 100 * Math.sin(phoneTilt);
-    const ps = Math.min((slots.instagram.w - 6) / phoneBoxW, (slots.instagram.objBase - slots.instagram.y - 4) / phoneBoxH);
-    const phoneBase = slots.instagram.objBase - 2 - 50 * Math.sin(phoneTilt) * ps;
-    const phoneMarkup = `<g transform="translate(${f(slots.instagram.cx)} ${f(phoneBase)}) rotate(-4) scale(${f(ps)})">${phoneFigure}</g>`;
+    // 한 칸짜리 자리이므로 휴대폰을 선반 위에 가로로 눕힌다. (205×100)
+    const ps = Math.min((slots.instagram.w - 8) / 205, (slots.instagram.objBase - slots.instagram.y - 4) / 100);
+    const phoneMarkup = `<g transform="translate(${f(slots.instagram.cx - 102.5 * ps)} ${f(slots.instagram.objBase - .5 - 50 * ps)}) rotate(90) scale(${f(ps)})">${phoneFigure}</g>`;
 
     /* ── labels & anchors ── */
     const shelfLabel = (id) => {
       const s = slots[id], l = s.label;
-      return `<text class="name shelf-name shelf-name--${s.family}" x="${f(s.cx)}" y="${f(l.firstBaseline)}" font-size="${f(l.fs)}" text-anchor="middle">` +
-        l.lines.map((line, i) => `<tspan x="${f(s.cx)}" dy="${i ? f(l.lineH) : 0}">${esc(line)}</tspan>`).join('') + '</text>';
+      return `<text class="name shelf-name shelf-name--${s.family}" data-label="${id}" x="${f(s.cx)}" y="${f(l.baseline)}" font-size="${f(l.fs)}" text-anchor="middle">${esc(site[id].name)}</text>`;
     };
     const slotHit = s => `<rect x="${f(s.x)}" y="${f(s.y)}" width="${f(s.w)}" height="${f(s.h)}" rx="10" fill="transparent"/>`;
     const slotRing = s => `<rect class="ring" x="${f(s.x + 4)}" y="${f(s.y + 4)}" width="${f(s.w - 8)}" height="${f(s.h - 8)}" rx="11"/>`;
@@ -639,7 +614,7 @@
       <linearGradient id="latchGrad" x1="0" x2="1"><stop offset="0" stop-color="#d2b27c"/><stop offset=".5" stop-color="#f3dbae"/><stop offset="1" stop-color="#a78555"/></linearGradient>
       <linearGradient id="shelfFrame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b6749"/><stop offset=".5" stop-color="#694a35"/><stop offset="1" stop-color="#4c3426"/></linearGradient>
       <linearGradient id="shelfBack" x2="0" y2="1"><stop offset="0" stop-color="#33261f"/><stop offset="1" stop-color="#433027"/></linearGradient>
-      <linearGradient id="shelfPlank" x2="0" y2="1"><stop offset="0" stop-color="#b58c65"/><stop offset=".5" stop-color="#805d43"/><stop offset="1" stop-color="#4c3426"/></linearGradient>
+      <linearGradient id="shelfLip" x2="0" y2="1"><stop offset="0" stop-color="#6f533d"/><stop offset=".45" stop-color="#614735"/><stop offset="1" stop-color="#3a281e"/></linearGradient>
       <radialGradient id="shelfSpot"><stop offset="0" stop-color="#ffe6ad" stop-opacity=".16"/><stop offset=".6" stop-color="#c79464" stop-opacity=".06"/><stop offset="1" stop-color="#8b5b3b" stop-opacity="0"/></radialGradient>
       <radialGradient id="planetFill" cx="32%" cy="25%" r="82%"><stop offset="0" stop-color="#ffe3a8"/><stop offset=".27" stop-color="#f5a25c"/><stop offset=".58" stop-color="#d96750"/><stop offset=".82" stop-color="#893b65"/><stop offset="1" stop-color="#302143"/></radialGradient>
       <radialGradient id="planetShade" cx="72%" cy="76%" r="72%"><stop offset=".34" stop-color="#080b22" stop-opacity="0"/><stop offset="1" stop-color="#080b22" stop-opacity=".72"/></radialGradient>
@@ -733,6 +708,16 @@
       <radialGradient id="phoneHalo"><stop offset="0" stop-color="#f57578" stop-opacity=".34"/><stop offset=".55" stop-color="#b455c8" stop-opacity=".12"/><stop offset="1" stop-color="#755adf" stop-opacity="0"/></radialGradient>`;
     svg.prepend(extraDefs);
 
+    // 실제 글꼴로 그린 글자 폭·높이를 재어 선반 앞면 안에 꼭 맞춘다.
+    for (const label of svg.querySelectorAll('.shelf-name')) {
+      const slot = slots[label.dataset.label];
+      if (!slot) continue;
+      const fs = parseFloat(label.getAttribute('font-size'));
+      const box = label.getBBox();
+      const scale = Math.min(1, (slot.w - 12) / Math.max(1, box.width), (PLANK - 1) / Math.max(1, box.height));
+      if (scale < 1) label.setAttribute('font-size', f(fs * scale));
+    }
+
     const clockNode = clock(svg);
     const playBook = book(svg);
     const lamp = svg.querySelector('.lamp');
@@ -765,6 +750,10 @@
     cancelAnimationFrame(resizeFrame);
     resizeFrame = requestAnimationFrame(draw);
   });
+  if (document.fonts) {
+    document.fonts.addEventListener('loadingdone', () => requestAnimationFrame(draw));
+    document.fonts.ready.then(() => requestAnimationFrame(draw));
+  }
   setInterval(light, 20000);
   addEventListener('visibilitychange', () => { if (!document.hidden) light(); });
 })();
