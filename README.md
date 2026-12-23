@@ -1,6 +1,6 @@
 # lakp44.github.io
 
-직접 만든 웹사이트와 기록을 전시하는 인터랙티브 작업실 포트폴리오입니다. 가운데 창문은 ORBITAL, 책장 위 오브젝트는 락락 북리뷰 에디터 · Life Planner · 북스타그램 [@parallax.note](https://www.instagram.com/parallax.note/)로 이어집니다. 하늘과 방의 빛·시곗바늘은 접속한 시각을 따르며, 상단 버튼이나 스탠드를 눌러 시간대 분위기와 조명을 직접 전환할 수 있습니다.
+직접 만든 웹사이트와 기록을 전시하는 인터랙티브 작업실 포트폴리오입니다. 가운데 창문은 ORBITAL, 책장 위 오브젝트는 북리뷰 에디터 · Life Planner · 북스타그램 [@parallax.note](https://www.instagram.com/parallax.note/)로 이어집니다. 하늘과 방의 빛·시곗바늘은 접속한 시각을 따르며, 상단 버튼이나 스탠드를 눌러 시간대 분위기와 조명을 직접 전환할 수 있습니다.
 
 https://lakp44.github.io/
 

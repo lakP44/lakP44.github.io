@@ -1133,14 +1133,16 @@
     const pr = wide ? clamp(ww * .102, 34, 58) : clamp(ww * .108, 28, 48);
     const sx = ww * .75, sy = wh * .34;
     const rx = ww * .37, ry = wh * .62;
-    const orbitalX = compact ? 18 : 24;
+    const orbitalX = compact ? 16 : 24;
     const orbitalY = orbitalX + titlePx * .95;
+    const paneLeftW = Math.max(80, (ww / 2 - FRAME * .45) - orbitalX - 10);
 
     const winTitle = windowItem ? windowItem.name : 'ORBITAL';
     const winSub = windowItem ? `${windowItem.num} · ${windowItem.category.toUpperCase()}` : '01 · INTERACTIVE';
+    const subTracking = compact ? '.065em' : '.11em';
     const orbitalLabel = `
-      <text class="name sky-name" x="${f(orbitalX)}" y="${f(orbitalY)}" font-size="${f(titlePx)}" text-anchor="start">${esc(winTitle)}</text>
-      <text class="sky-sub" x="${f(orbitalX + 1)}" y="${f(orbitalY + clamp(titlePx * .64, 15, 20))}" font-size="${f(clamp(titlePx * .35, 9, 11))}" text-anchor="start">${esc(winSub)}</text>`;
+      <text class="name sky-name" data-maxw="${f(paneLeftW)}" x="${f(orbitalX)}" y="${f(orbitalY)}" font-size="${f(titlePx)}" text-anchor="start">${esc(winTitle)}</text>
+      <text class="sky-sub" data-maxw="${f(paneLeftW)}" x="${f(orbitalX + 1)}" y="${f(orbitalY + clamp(titlePx * .64, 14, 20))}" font-size="${f(clamp(titlePx * .35, 8.5, 11))}" letter-spacing="${subTracking}" text-anchor="start">${esc(winSub)}</text>`;
 
     let seed = 3327;
     const rand = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
@@ -1406,7 +1408,7 @@
     ${lampMarkup}
     <rect width="${f(vw)}" height="${f(sceneH)}" fill="url(#vignette)" pointer-events="none"/>`;
 
-    // 실제 글꼴 폭/높이 측정 후 명판 안에 맞춤
+    // 실제 글꼴 폭/높이 측정 후 명판 및 창문 좌측 칸 안에 정확히 맞춤
     for (const label of svg.querySelectorAll('.shelf-name')) {
       const maxW = parseFloat(label.dataset.maxw || '120');
       const maxH = parseFloat(label.dataset.maxh || '20');
@@ -1414,6 +1416,14 @@
       const box = label.getBBox();
       const scale = Math.min(1, maxW / Math.max(1, box.width), maxH / Math.max(1, box.height));
       if (scale < 1) label.setAttribute('font-size', f(fs * scale));
+    }
+    for (const skyTxt of svg.querySelectorAll('.sky-name, .sky-sub')) {
+      const maxW = parseFloat(skyTxt.dataset.maxw || '140');
+      const fs = parseFloat(skyTxt.getAttribute('font-size'));
+      const box = skyTxt.getBBox();
+      if (box.width > maxW) {
+        skyTxt.setAttribute('font-size', f(fs * (maxW / box.width)));
+      }
     }
 
     // 현재 페이지 기준 하단 도크 및 페이지네이션 렌더링
