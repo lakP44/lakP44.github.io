@@ -952,25 +952,40 @@
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <ellipse cy="-1" rx="96" ry="6" fill="#070403" opacity=".38" filter="url(#softBlur)"/>
         <g class="lift">
-          <!-- 상단 다이얼 & 셔터 -->
-          <rect x="-74" y="-144" width="28" height="14" rx="3" fill="url(#brass)"/>
-          <rect x="44" y="-146" width="20" height="16" rx="3" fill="#cfc6b7"/>
-          <circle cx="76" cy="-136" r="7" fill="${esc(accent)}"/>
-          <!-- 실버 탑 플레이트 -->
-          <rect x="-98" y="-132" width="196" height="36" rx="9" fill="url(#mugGrad)"/>
-          <rect x="-78" y="-122" width="32" height="16" rx="3.5" fill="#182330"/>
-          <rect x="-74" y="-119" width="12" height="10" rx="2" fill="#598399" opacity=".7"/>
-          <circle cx="62" cy="-114" r="5" fill="${esc(accent)}"/>
-          <!-- 매트 차콜 바디 -->
-          <rect x="-98" y="-102" width="196" height="102" rx="11" fill="url(#phoneBody)"/>
-          <rect x="-98" y="-102" width="196" height="2" fill="#fff4df" opacity=".2"/>
-          <!-- 광학 렌즈 -->
-          <circle cx="6" cy="-52" r="46" fill="#121822" stroke="url(#clockRim)" stroke-width="3.5"/>
-          <circle cx="6" cy="-52" r="36" fill="#1b2636" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
-          <circle cx="6" cy="-52" r="24" fill="#0b121c"/>
-          <circle cx="6" cy="-52" r="15" fill="#234157" opacity=".82"/>
-          <circle cx="-2" cy="-60" r="5.5" fill="#b8e4f0" opacity=".72"/>
-          <circle cx="13" cy="-44" r="2.8" fill="#ffd9a0" opacity=".55"/>
+          <g class="cam-body">
+            <!-- 상단 다이얼 & 셔터 버튼 -->
+            <rect x="-74" y="-144" width="28" height="14" rx="3" fill="url(#brass)"/>
+            <rect x="44" y="-146" width="20" height="16" rx="3" fill="#cfc6b7"/>
+            <g class="cam-shutter">
+              <rect x="70" y="-138" width="12" height="8" rx="2.5" fill="#b89158"/>
+              <circle cx="76" cy="-138" r="6.5" fill="${esc(accent)}"/>
+            </g>
+            <!-- 실버 탑 플레이트 -->
+            <rect x="-98" y="-132" width="196" height="36" rx="9" fill="url(#mugGrad)"/>
+            <rect x="-78" y="-122" width="32" height="16" rx="3.5" fill="#182330"/>
+            <rect x="-74" y="-119" width="12" height="10" rx="2" fill="#598399" opacity=".7"/>
+            <!-- 플래시 램프 -->
+            <rect x="52" y="-121" width="22" height="14" rx="4" fill="#232c38"/>
+            <rect x="55" y="-118.5" width="16" height="9" rx="2.5" fill="${esc(accent)}" opacity=".9"/>
+            <!-- 매트 차콜 바디 -->
+            <rect x="-98" y="-102" width="196" height="102" rx="11" fill="url(#phoneBody)"/>
+            <rect x="-98" y="-102" width="196" height="2" fill="#fff4df" opacity=".2"/>
+            <!-- 광학 렌즈 & 조리개 셔터 -->
+            <circle cx="6" cy="-52" r="46" fill="#121822" stroke="url(#clockRim)" stroke-width="3.5"/>
+            <circle cx="6" cy="-52" r="36" fill="#1b2636" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+            <circle cx="6" cy="-52" r="24" fill="#0b121c"/>
+            <circle cx="6" cy="-52" r="15" fill="#234157" opacity=".82"/>
+            <circle cx="-2" cy="-60" r="5.5" fill="#b8e4f0" opacity=".72"/>
+            <circle cx="13" cy="-44" r="2.8" fill="#ffd9a0" opacity=".55"/>
+            <circle class="cam-aperture" cx="6" cy="-52" r="24" fill="#0a1019" opacity="0"/>
+            <!-- 플래시 섬광 (칸 클리핑 내부에서 자연스럽게 번짐) -->
+            <g class="cam-flash" transform="translate(63 -114)" opacity="0" pointer-events="none">
+              <circle r="76" fill="url(#camFlashGlow)"/>
+              <circle r="24" fill="#fffdf4" opacity=".88" filter="url(#softBlur)"/>
+              <path d="M0-42L5-5L42 0L5 5L0 42L-5 5L-42 0L-5-5Z" fill="#fffaf0" opacity=".95"/>
+              <path d="M-22-22L-3-3L22 22M22-22L3-3L-22 22" stroke="#fff4d6" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
+            </g>
+          </g>
         </g>
       </g>
     </g>`;
@@ -1301,7 +1316,7 @@
     const activeRows = pages[shelfPage];
     const pageItems = activeRows.flatMap(r => r.items);
     const assignedBayIds = new Set();
-    const motionIds = { window: windowItem ? windowItem.id : null, book: null, clock: null, phone: null };
+    const motionIds = { window: windowItem ? windowItem.id : null, book: null, clock: null, phone: null, camera: null };
 
     const bayHit = bay => `<rect x="${f(bay.x)}" y="${f(bay.y)}" width="${f(bay.w)}" height="${f(bay.h + bay.plankH)}" rx="4" fill="transparent"/>`;
     const baySpot = (bay, clipId) => `<g clip-path="url(#clip-${clipId})" pointer-events="none">
@@ -1346,6 +1361,7 @@
         if (type === 'book' && !motionIds.book) motionIds.book = item.id;
         if (type === 'clock' && !motionIds.clock) motionIds.clock = item.id;
         if (type === 'phone' && !motionIds.phone) motionIds.phone = item.id;
+        if (type === 'camera' && !motionIds.camera) motionIds.camera = item.id;
 
         const objSvg = OBJECT_BUILDERS[type](subBay, item, { seconds });
         const extraClass = type === 'phone' ? ' instagram-phone' : '';
@@ -1635,6 +1651,7 @@
       <linearGradient id="phoneScreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc45c"/><stop offset=".34" stop-color="#ef6657"/><stop offset=".67" stop-color="#c3419b"/><stop offset="1" stop-color="#5c49d8"/></linearGradient>
       <linearGradient id="phoneScreenShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17112e" stop-opacity=".04"/><stop offset=".55" stop-color="#17112e" stop-opacity=".14"/><stop offset="1" stop-color="#17112e" stop-opacity=".68"/></linearGradient>
       <radialGradient id="phoneHalo"><stop offset="0" stop-color="#f57578" stop-opacity=".36"/><stop offset=".55" stop-color="#b455c8" stop-opacity=".12"/><stop offset="1" stop-color="#755adf" stop-opacity="0"/></radialGradient>
+      <radialGradient id="camFlashGlow"><stop offset="0" stop-color="#fffef6" stop-opacity=".95"/><stop offset=".32" stop-color="#ffefc4" stop-opacity=".55"/><stop offset=".68" stop-color="#ffd996" stop-opacity=".16"/><stop offset="1" stop-color="#ffd996" stop-opacity="0"/></radialGradient>
       <radialGradient id="vignette" cx="50%" cy="46%" r="76%"><stop offset=".58" stop-color="#02060b" stop-opacity="0"/><stop offset="1" stop-color="#02060b" stop-opacity=".24"/></radialGradient>
       <filter id="softBlur" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="5"/></filter>
       <filter id="poolBlur" x="-40%" y="-300%" width="180%" height="700%"><feGaussianBlur stdDeviation="15"/></filter>

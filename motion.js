@@ -155,6 +155,56 @@ const deskMotion = (() => {
     }];
   }
 
+  /* ── camera: shutter press + lens iris blink + warm flash pop ── */
+  function setCamera(svg, siteId) {
+    const scope = svg.querySelector(`a[data-site="${CSS.escape(siteId)}"]`);
+    if (!scope) return;
+    const shutter = scope.querySelector('.cam-shutter');
+    const aperture = scope.querySelector('.cam-aperture');
+    const flash = scope.querySelector('.cam-flash');
+    const body = scope.querySelector('.cam-body');
+    if (!flash && !shutter && !aperture) return;
+
+    acts[siteId] = () => [.92, s => {
+      // 0..0.14s: 셔터 버튼 눌림 / 0.12..0.28s: 조리개 찰칵 / 0.14..0.72s: 플래시 섬광 팝 & 페이드
+      const press = s < .14 ? ease(s / .14) : s < .34 ? 1 - ease((s - .14) / .20) : 0;
+      if (shutter) shutter.setAttribute('transform', `translate(0 ${f(press * 4.5)})`);
+      if (body) body.setAttribute('transform', `translate(0 ${f(press * 1.8)})`);
+
+      if (aperture) {
+        const blink = s > .10 && s < .28 ? Math.sin(((s - .10) / .18) * Math.PI) : 0;
+        aperture.setAttribute('opacity', f(blink * .92));
+      }
+
+      if (flash) {
+        let op = 0, sc = .45, rot = 0;
+        if (s >= .13 && s < .22) {
+          const u = (s - .13) / .09;
+          op = out(u);
+          sc = .45 + out(u) * .72;
+          rot = u * 12;
+        } else if (s >= .22 && s < .82) {
+          const u = (s - .22) / .60;
+          op = (1 - u) ** 2.1;
+          sc = 1.17 + u * .22;
+          rot = 12 + u * 10;
+        }
+        flash.setAttribute('opacity', f(op));
+        flash.setAttribute('transform', `translate(63 -114) scale(${f(sc)}) rotate(${f(rot)})`);
+      }
+
+      if (s >= .92) {
+        if (shutter) shutter.setAttribute('transform', '');
+        if (body) body.setAttribute('transform', '');
+        if (aperture) aperture.setAttribute('opacity', '0');
+        if (flash) {
+          flash.setAttribute('opacity', '0');
+          flash.setAttribute('transform', 'translate(63 -114)');
+        }
+      }
+    }];
+  }
+
   return {
     hour(h) {
       if (clock) clock.setHour(h);
@@ -178,6 +228,7 @@ const deskMotion = (() => {
       if (ids.book && g.playBook) acts[ids.book] = g.playBook;
       if (ids.clock && g.clock) acts[ids.clock] = g.clock.play;
       if (ids.phone) setPhone(svg, ids.phone);
+      if (ids.camera) setCamera(svg, ids.camera);
       if (clock) clock.setHour(g.initialHour ?? clockHour());
 
       for (const a of svg.querySelectorAll('a[data-site]')) {
@@ -196,7 +247,7 @@ const deskMotion = (() => {
         a.addEventListener('blur', leave);
       }
 
-      const sequence = [ids.book, ids.window, ids.clock, ids.phone].filter(id => id && acts[id]);
+      const sequence = [ids.book, ids.window, ids.clock, ids.camera, ids.phone].filter(id => id && acts[id]);
       if (!still && want !== 'hover' && sequence.length) (async () => {
         const ready = async () => {
           while (myRun === run && (document.hidden || Object.keys(busy).length > 0)) await wait(160);
