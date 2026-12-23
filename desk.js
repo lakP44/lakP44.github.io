@@ -109,6 +109,44 @@
   function trackedWidth(text, size, tracking) {
     return textWidth(text, size) + tracking * size * Math.max(0, [...text].length - 1);
   }
+  function fitShelfLabel(text, maxWidth, size, tracking = -.02) {
+    const widthOf = (value, fs) => textWidth(value, fs) + tracking * fs * Math.max(0, [...value].length - 1);
+    let lines = [text], fs = size;
+    const full = widthOf(text, size);
+    if (full > maxWidth) {
+      const shrunk = size * maxWidth / full;
+      if (shrunk >= Math.max(12, size * .78)) {
+        fs = Math.floor(shrunk * 10) / 10;
+      } else {
+        const dotted = text.match(/^([^\s]+?)(\.[^\s]+)$/);
+        lines = dotted ? [dotted[1], dotted[2]] : wrapLabel(text, maxWidth, size);
+        const widest = Math.max(...lines.map(line => widthOf(line, size)));
+        if (widest > maxWidth) fs = Math.max(10, Math.floor(size * maxWidth / widest * 10) / 10);
+      }
+    }
+    return { lines, fs, lineH: fs * 1.16 };
+  }
+  function shelfBackground({ x, y, w, h, rows, cellW, cellH }) {
+    const inset = 11;
+    const innerX = x + inset, innerY = y + inset, innerW = w - inset * 2, innerH = h - inset * 2;
+    let planks = '';
+    for (let r = 0; r < rows; r++) {
+      const py = innerY + (r + 1) * cellH - 5;
+      planks += `<rect x="${f(innerX)}" y="${f(py)}" width="${f(innerW)}" height="5" fill="url(#shelfPlank)"/>` +
+        `<rect x="${f(innerX)}" y="${f(py)}" width="${f(innerW)}" height="1" fill="#fff" opacity=".16"/>` +
+        `<rect x="${f(innerX)}" y="${f(py + 5)}" width="${f(innerW)}" height="3" fill="#120a07" opacity=".32"/>`;
+    }
+    return `<g pointer-events="none">
+      <rect x="${f(x + 5)}" y="${f(y + 7)}" width="${f(w)}" height="${f(h)}" rx="12" fill="#070d0b" opacity=".28" filter="url(#softBlur)"/>
+      <rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="11" fill="url(#shelfFrame)"/>
+      <rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="11" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1"/>
+      <rect x="${f(innerX)}" y="${f(innerY)}" width="${f(innerW)}" height="${f(innerH)}" rx="2" fill="url(#shelfBack)"/>
+      <rect x="${f(innerX)}" y="${f(innerY)}" width="${f(innerW)}" height="${f(innerH)}" rx="2" fill="none" stroke="#090604" stroke-opacity=".5" stroke-width="2"/>
+      <rect x="${f(innerX)}" y="${f(innerY)}" width="${f(innerW)}" height="7" fill="#080605" opacity=".24"/>
+      ${planks}
+      <rect x="${f(x + 2)}" y="${f(y + 3)}" width="5" height="${f(h - 10)}" rx="2.5" fill="#fff" opacity=".06"/>
+    </g>`;
+  }
   /* ── book page illustrations ─────────────────────────────────────────── */
   const LEFT = 'M0-4C-34-26-92-28-126-15V-138C-92-150-34-148 0-127Z';
   const RIGHT = 'M0-4C34-26 92-28 126-15V-138C92-150 34-148 0-127Z';
@@ -239,176 +277,204 @@
     };
   }
 
-  /* ── the drawing itself ──────────────────────────────────────────────── */
+  /* ── 오브젝트 책장과 창문 ───────────────────────────────────────────── */
   function draw() {
     const vw = innerWidth, vh = innerHeight;
-    const asp = vw / vh;
-    const tall = asp < .86;
-    const W = tall ? Math.max(720, 1180 * asp) : Math.max(1330, 860 * asp);
-    const H = W / asp;
-    const k = vw / W;
-    const cx = W / 2;
+    const aspect = vw / vh;
+    const wide = vw >= 1000 && aspect >= 1.2;
+    const compact = !wide;
+    const headerH = document.querySelector('header').getBoundingClientRect().height || (wide ? 72 : 64);
+    const FRAME = 11, PLANK = 5;
+    const titlePx = wide ? clamp(vw * .0236, 26, 34) : clamp(vw * .062, 20, 30);
+    const sidePad = wide ? clamp(vw * .02, 18, 34) : clamp(vw * .035, 12, 40);
+    const contentW = vw - sidePad * 2;
+    const contentTop = headerH + (wide ? 16 : 14);
+    const instagram = site.instagram || { href: 'https://www.instagram.com/parallax.note/', name: '@parallax.note' };
 
-    const ww = tall ? Math.min(W - 96, 610) : Math.min(W * .56, 900);
-    const wx = cx - ww / 2;
-    const bx = tall ? wx + ww * .21 : wx + ww * .115;
-    const px = tall ? wx + ww * .845 : wx + ww * .94;
-    const captionX = {
-      review: tall ? wx + ww * .27 : bx,
-      planner: tall ? wx + ww * .82 : px
+    // [열 수, 행 수] — 오브젝트가 차지하는 칸의 크기
+    const itemSpecs = {
+      review: { w: 2, h: 2, family: 'serif', tracking: -.026 },
+      planner: { w: 2, h: 2, family: 'sans', tracking: -.018 },
+      instagram: { w: 1, h: 2, family: 'sans', tracking: -.015 }
     };
-    const lx = bx - 216;
-    const frame = 12 / k;
-    const frameRadius = 5 / k;
-    const clockScale = tall ? 1.13 : 1;
-    const bookScale = tall ? 1.08 : 1;
 
-    let titlePx;
-    if (tall) titlePx = clamp(vw * .064, 20, 30);
-    else if (vh < 480) titlePx = clamp(Math.min(vw * .024, vh * .055), 20, 24);
-    else titlePx = clamp(vw * .029, 24, 34);
-    const nameSize = titlePx / k;
-    const labelPadTop = 16 / k;
-    const labelPadBottom = 24 / k;
-    const maxLabelWidth = 2 * (px - bx) - 18 / k;
-    const linesById = Object.fromEntries(
-      ['review', 'planner'].map(id => [id, wrapLabel(site[id].name, maxLabelWidth, nameSize)])
-    );
-    const lineHeight = nameSize * 1.14;
-    const rowCount = Math.max(...Object.values(linesById).map(lines => lines.length));
-    const deskH = Math.ceil(labelPadTop + rowCount * lineHeight + labelPadBottom);
-    const top = H - deskH;
+    let cellW, cellH, shelfW, shelfH, shelfTop, visibleRows, sceneH;
+    let shelves, shelfByKey, placements;
+    let centerL = 0, centerR = 0, centerW = 0, centerMid = vw / 2;
+    let deskTop = 0, deskH = 0, deskLeft = 0, deskRight = 0;
+    let winTop, winOuterLeft, winOuterW, winOuterH, wx, wy, ww, wh, curtainBand = 0;
 
-    const headerH = document.querySelector('header').getBoundingClientRect().height || 64;
-    const wy = Math.max(tall ? 108 : 54, (headerH + 16) / k);
-    const wh = Math.max(tall ? 430 : 280, top - wy - (tall ? 165 : 94));
-    const artTop = 0;
-    const artHeight = wh;
+    if (wide) {
+      // PC: 양옆에 각각 3열 × 10행 책장. 총 60칸.
+      const towerH = vh - contentTop;
+      cellH = Math.floor((towerH - 2 * FRAME) / 10);
+      cellW = Math.round(cellH * .9);
+      shelfW = 3 * cellW + 2 * FRAME;
+      shelfH = 10 * cellH + 2 * FRAME;
+      shelfTop = contentTop;
+      visibleRows = 10;
+      const gap = clamp(vw * .012, 14, 18);
+      const leftX = sidePad, rightX = vw - sidePad - shelfW;
+      shelves = [
+        { x: leftX, y: shelfTop, w: shelfW, h: shelfH, rows: 10 },
+        { x: rightX, y: shelfTop, w: shelfW, h: shelfH, rows: 10 }
+      ];
+      shelfByKey = { left: shelves[0], right: shelves[1] };
+      centerL = leftX + shelfW + gap;
+      centerR = rightX - gap;
+      centerW = centerR - centerL;
+      centerMid = (centerL + centerR) / 2;
+      deskH = clamp(vh * .1, 68, 92);
+      deskTop = vh - deskH;
+      deskLeft = centerL - 8;
+      deskRight = centerR + 8;
+      curtainBand = clamp(centerW * .04, 16, 30);
+      winOuterW = centerW - 2 * curtainBand;
+      winTop = contentTop;
+      winOuterLeft = centerMid - winOuterW / 2;
+      winOuterH = deskTop - 28 - winTop;
+      ww = winOuterW - 2 * FRAME;
+      wh = winOuterH - 2 * FRAME;
+      wx = centerMid - ww / 2;
+      wy = winTop + FRAME;
+      placements = {
+        review: { shelf: 'left', col: 0, row: 3 },
+        instagram: { shelf: 'left', col: 2, row: 3 },
+        planner: { shelf: 'right', col: 1, row: 3 }
+      };
+      sceneH = vh;
+    } else {
+      // 모바일·세로 화면: 위에 창문, 아래에 4열 책장. 최대 15행 = 60칸.
+      winOuterW = Math.min(contentW, 900);
+      winOuterLeft = (vw - winOuterW) / 2;
+      winTop = contentTop;
+      wh = clamp(Math.min(vw * .78, vh * .42), 240, 390);
+      ww = winOuterW - 2 * FRAME;
+      winOuterH = wh + 2 * FRAME;
+      wx = winOuterLeft + FRAME;
+      wy = winTop + FRAME;
+      cellW = clamp((contentW - 2 * FRAME) / 4, 58, 96);
+      cellH = Math.round(cellW * .9);
+      shelfW = 4 * cellW + 2 * FRAME;
+      const shelfX = (vw - shelfW) / 2;
+      shelfTop = winTop + winOuterH + clamp(vw * .08, 20, 44);
+      placements = {
+        review: { shelf: 'single', col: 0, row: 0 },
+        planner: { shelf: 'single', col: 2, row: 0 },
+        instagram: { shelf: 'single', col: 0, row: 2 }
+      };
+      const usedRows = Math.max(...Object.entries(placements).map(([id, p]) => p.row + itemSpecs[id].h));
+      visibleRows = Math.min(15, Math.max(4, usedRows + 1));
+      shelfH = visibleRows * cellH + 2 * FRAME;
+      shelves = [{ x: shelfX, y: shelfTop, w: shelfW, h: shelfH, rows: visibleRows }];
+      shelfByKey = { single: shelves[0] };
+      sceneH = Math.max(vh, Math.ceil(shelfTop + shelfH + 24));
+    }
 
-    const pr = tall ? 60 : 66;
-    const sx = ww * (tall ? .73 : .74);
-    const sy = artTop + artHeight * (tall ? .34 : .33);
-    const rx = ww * (tall ? .41 : .4);
-    const ry = artTop + artHeight * (tall ? .58 : .6);
+    // 각 오브젝트의 칸, 이름표, 그림이 놓일 높이
+    const slots = {};
+    for (const id of Object.keys(itemSpecs)) {
+      const spec = itemSpecs[id], p = placements[id], sh = shelfByKey[p.shelf];
+      const x = sh.x + FRAME + p.col * cellW;
+      const y = sh.y + FRAME + p.row * cellH;
+      const w = spec.w * cellW, h = spec.h * cellH;
+      const bottom = y + h - PLANK;
+      const labelBase = compact ? clamp(cellH * .25, 13, 18) : 15.5;
+      const label = fitShelfLabel(site[id].name, w - 8, labelBase, spec.tracking);
+      const lineH = label.fs * 1.16;
+      const lastBaseline = bottom - 7;
+      const firstBaseline = lastBaseline - (label.lines.length - 1) * lineH;
+      const labelTop = firstBaseline - label.fs * .92;
+      slots[id] = {
+        x, y, w, h, bottom, cx: x + w / 2, objBase: labelTop - 6,
+        family: spec.family,
+        label: { ...label, lineH, firstBaseline, lastBaseline, labelTop }
+      };
+    }
 
+    const pr = wide ? clamp(ww * .085, 40, 66) : clamp(ww * .10, 30, 52);
+    const sx = ww * .74, sy = wh * .33;
+    const rx = ww * .4, ry = wh * .60;
     const seconds = (new Date().getSeconds() + new Date().getMilliseconds() / 1000).toFixed(2);
+    const orbitalX = compact ? 22 : 28;
+    const orbitalY = orbitalX + titlePx;
+    const orbitalLabel = `<text class="name sky-name" x="${orbitalX}" y="${orbitalY}" font-size="${f(titlePx)}" text-anchor="start">${esc(site.orbital.name)}</text>`;
 
-    // A small, repeatable star field. It is redrawn with the layout.
+    // 창밖 별 — ORBITAL 글자가 놓일 왼쪽 위는 비워 둔다.
     let seed = 3327;
     const rand = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
     const stars = [];
-    for (let i = 0; i < 36; i++) {
-      let x = 26 + rand() * (ww - 52);
-      let y = artTop + 18 + rand() * Math.max(1, artHeight - 36);
-      if (x < 300 / k && y < 92 / k) continue;
+    for (let i = 0; i < 40; i++) {
+      const x = 26 + rand() * (ww - 52);
+      const y = 18 + rand() * (wh - 36);
+      if (x < Math.min(265, ww * .34) && y < titlePx * 2.35) continue;
       if (Math.hypot(x - sx, y - sy) < pr * 1.9) continue;
       stars.push(`<circle class="star" cx="${f(x)}" cy="${f(y)}" r="${f(.75 + rand() * 1.5)}" ` +
         `style="--dur:${f(3.2 + rand() * 4.2)}s;--delay:-${f(rand() * 7)}s"/>`);
     }
-    const extraStars = tall ? '' :
-      `<path class="sparkle" d="M${f(ww * .59)} ${f(artTop + artHeight * .12)}v13M${f(ww * .59 - 6.5)} ${f(artTop + artHeight * .12 + 6.5)}h13" ` +
-      `fill="none" stroke="#fff2d8" stroke-width="1.6" stroke-linecap="round"/>` +
-      `<path class="sparkle" d="M${f(ww * .91)} ${f(artTop + artHeight * .58)}v10M${f(ww * .91 - 5)} ${f(artTop + artHeight * .58 + 5)}h10" ` +
-      `fill="none" stroke="#fff2d8" stroke-width="1.4" stroke-linecap="round"/>`;
+    const extraStars = compact ? '' :
+      `<path class="sparkle" d="M${f(ww * .59)} ${f(wh * .12)}v13M${f(ww * .59 - 6.5)} ${f(wh * .12 + 6.5)}h13" fill="none" stroke="#fff2d8" stroke-width="1.6" stroke-linecap="round"/>` +
+      `<path class="sparkle" d="M${f(ww * .91)} ${f(wh * .58)}v10M${f(ww * .91 - 5)} ${f(wh * .58 + 5)}h10" fill="none" stroke="#fff2d8" stroke-width="1.4" stroke-linecap="round"/>`;
 
     const ringBack = `<g transform="rotate(-18)"><ellipse rx="${f(pr * 1.82)}" ry="${f(pr * .42)}" fill="none" stroke="url(#ringGrad)" stroke-width="${f(pr * .085)}" opacity=".55"/><ellipse rx="${f(pr * 1.99)}" ry="${f(pr * .48)}" fill="none" stroke="#fff0d0" stroke-opacity=".2" stroke-width="1.2"/></g>`;
     const ringFront = `<g transform="rotate(-18)"><path d="M${f(-pr * 1.82)} 0 A ${f(pr * 1.82)} ${f(pr * .42)} 0 0 0 ${f(pr * 1.82)} 0" fill="none" stroke="url(#ringGrad)" stroke-width="${f(pr * .095)}" stroke-linecap="round"/></g>`;
-
     const planet = `<g transform="translate(${f(sx)} ${f(sy)})">
       <circle r="${f(pr * 2.7)}" fill="url(#planetHalo)"/>
       <g class="planet">
         ${ringBack}
-        <circle r="${pr}" fill="url(#planetFill)"/>
+        <circle r="${f(pr)}" fill="url(#planetFill)"/>
         <g clip-path="url(#planetClip)">
           <ellipse cx="${f(pr * .08)}" cy="${f(-pr * .32)}" rx="${f(pr * 1.1)}" ry="${f(pr * .2)}" fill="#ffe1a2" opacity=".18" transform="rotate(-16)"/>
           <ellipse cx="${f(-pr * .1)}" cy="${f(pr * .25)}" rx="${f(pr * 1.15)}" ry="${f(pr * .27)}" fill="#603259" opacity=".25" transform="rotate(-16)"/>
           <ellipse cx="${f(-pr * .28)}" cy="${f(-pr * .37)}" rx="${f(pr * .48)}" ry="${f(pr * .2)}" fill="#fff8e8" opacity=".2" transform="rotate(-30 ${f(-pr * .28)} ${f(-pr * .37)})" filter="url(#softBlur)"/>
-          <circle r="${pr}" fill="url(#planetShade)"/>
+          <circle r="${f(pr)}" fill="url(#planetShade)"/>
         </g>
         ${ringFront}
       </g>
     </g>`;
 
-    const curtain = (x, flip) => `<g transform="translate(${x} ${wy - 28}) scale(${flip} 1)">` +
-      `<path d="M0 0H62C68 ${f(wh * .32)} 60 ${f(wh * .62)} 48 ${f(wh + 42)}H6C0 ${f(wh * .62)} 4 ${f(wh * .3)} 0 0Z" fill="url(#curtainGrad)"/>` +
-      `<path d="M17 4C22 ${f(wh * .32)} 18 ${f(wh * .62)} 15 ${f(wh + 38)}M39 3C44 ${f(wh * .32)} 39 ${f(wh * .62)} 33 ${f(wh + 40)}" fill="none" stroke="#6d5a48" stroke-opacity=".14" stroke-width="5"/>` +
-      `<path d="M10 2C13 ${f(wh * .32)} 10 ${f(wh * .6)} 7 ${f(wh + 34)}" fill="none" stroke="#fffaf0" stroke-opacity=".45" stroke-width="2"/></g>`;
-
-    let curtainMarkup = '';
-    if (!tall) {
-      curtainMarkup = `<g pointer-events="none">
-        <rect x="${f(wx - 98)}" y="${f(wy - 42)}" width="${f(ww + 196)}" height="${f(7 / k)}" rx="${f(3.5 / k)}" fill="url(#rodGrad)"/>
-        <circle cx="${f(wx - 98)}" cy="${f(wy - 38.5)}" r="${f(6 / k)}" fill="#8f6e4c"/>
-        <circle cx="${f(wx + ww + 98)}" cy="${f(wy - 38.5)}" r="${f(6 / k)}" fill="#8f6e4c"/>
-        ${curtain(wx - 70, 1)}${curtain(wx + ww + 70, -1)}
+    const glassLine = `<path d="M${f(ww * .12)} 0H${f(ww * .19)}L${f(ww * .065)} ${f(wh)}H0Z" fill="#fff" opacity=".045"/>` +
+      `<path d="M${f(ww * .24)} 0H${f(ww * .255)}L${f(ww * .13)} ${f(wh)}H${f(ww * .115)}Z" fill="#fff" opacity=".035"/>`;
+    const latch = `<g transform="translate(${f(ww / 2)} ${f(wh * .53)})"><rect x="-7" y="-24" width="14" height="48" rx="7" fill="url(#latchGrad)"/><circle cy="-9" r="3" fill="#77644d"/><circle cy="10" r="3" fill="#77644d"/></g>`;
+    const curtainMarkup = wide ? (() => {
+      const cw = curtainBand - 6, cTop = winTop - 4, cH = winOuterH + 18, sxScale = cw / 62;
+      const curtain = (x, flip) => `<g transform="translate(${f(x)} ${f(cTop)}) scale(${f(flip * sxScale)} 1)">` +
+        `<path d="M0 0H62C68 ${f(cH * .32)} 60 ${f(cH * .62)} 48 ${f(cH + 42)}H6C0 ${f(cH * .62)} 4 ${f(cH * .3)} 0 0Z" fill="url(#curtainGrad)"/>` +
+        `<path d="M17 4C22 ${f(cH * .32)} 18 ${f(cH * .62)} 15 ${f(cH + 38)}M39 3C44 ${f(cH * .32)} 39 ${f(cH * .62)} 33 ${f(cH + 40)}" fill="none" stroke="#6d5a48" stroke-opacity=".14" stroke-width="5"/>` +
+        `<path d="M10 2C13 ${f(cH * .32)} 10 ${f(cH * .6)} 7 ${f(cH + 34)}" fill="none" stroke="#fffaf0" stroke-opacity=".45" stroke-width="2"/></g>`;
+      return `<g pointer-events="none">
+        <rect x="${f(winOuterLeft - curtainBand - 4)}" y="${f(winTop - 10)}" width="${f(winOuterW + curtainBand * 2 + 8)}" height="6" rx="3" fill="url(#rodGrad)"/>
+        <circle cx="${f(winOuterLeft - curtainBand - 4)}" cy="${f(winTop - 7)}" r="5" fill="#8f6e4c"/>
+        <circle cx="${f(winOuterLeft + winOuterW + curtainBand + 4)}" cy="${f(winTop - 7)}" r="5" fill="#8f6e4c"/>
+        ${curtain(winOuterLeft - curtainBand + 3, 1)}
+        ${curtain(winOuterLeft + winOuterW + curtainBand - 3, -1)}
       </g>`;
+    })() : '';
+
+    /* ── shelf backs ── */
+    const shelfMarkup = shelves.map(shelf => shelfBackground({ ...shelf, cellW, cellH })).join('');
+
+    /* ── central desk (wide) ── */
+    let deskMarkup = '';
+    if (wide) {
+      const dw = deskRight - deskLeft;
+      let grain = '';
+      for (let i = 0; i < 8; i++) {
+        const gy = deskTop + 14 + rand() * Math.max(10, deskH - 26);
+        const gx = deskLeft + rand() * dw * .45;
+        const len = dw * (.2 + rand() * .35);
+        const bend = 4 + rand() * 7;
+        grain += `<path d="M${f(gx)} ${f(gy)} q ${f(len * .25)} ${f(-bend)} ${f(len * .5)} 0 t ${f(len * .5)} 0"/>`;
+      }
+      deskMarkup = `<rect x="${f(deskLeft)}" y="${f(deskTop)}" width="${f(dw)}" height="${f(deskH)}" fill="url(#deskGrad)"/>
+        <rect x="${f(deskLeft)}" y="${f(deskTop)}" width="${f(dw)}" height="3" fill="#fff" opacity=".2"/>
+        <rect x="${f(deskLeft)}" y="${f(deskTop + 3)}" width="${f(dw)}" height="1.4" fill="#160b07" opacity=".22"/>
+        <g fill="none" stroke="#211009" stroke-opacity=".16" stroke-width="1.1" stroke-linecap="round">${grain}</g>
+        <rect x="${f(deskLeft)}" y="${f(deskTop + deskH - 15)}" width="${f(dw)}" height="15" fill="#0e0705" opacity=".08"/>`;
     }
 
-    // wood grain is visible through the name strip, but stays quiet enough not to fight the type.
-    let grain = '';
-    for (let i = 0; i < 8; i++) {
-      const gy = top + 14 + rand() * Math.max(10, deskH - 28);
-      const gx = rand() * W * .45;
-      const len = W * (.2 + rand() * .35);
-      const bend = 5 + rand() * 8;
-      grain += `<path d="M${f(gx)} ${f(gy)} q ${f(len * .25)} ${f(-bend)} ${f(len * .5)} 0 t ${f(len * .5)} 0"/>`;
-    }
-
-    const captionTracking = { review: -.028, planner: -.02 };
-    const captionLayout = {};
-    for (const id of ['review', 'planner']) {
-      captionLayout[id] = {
-        x: captionX[id],
-        ys: linesById[id].map((_, i) => labelPadTop + i * lineHeight + nameSize * .93),
-        anchor: 'middle'
-      };
-    }
-    const orbitalLabel = `<text class="name sky-name" x="${f(30 / k)}" y="${f(28 / k + nameSize)}" font-size="${f(nameSize)}" text-anchor="start">${esc(site.orbital.name)}</text>`;
-    const caption = (id, x) => {
-      const layout = captionLayout[id];
-      return `<text class="name desk-name" x="${f(x)}" y="${f(layout.ys[0])}" font-size="${f(nameSize)}" text-anchor="${layout.anchor}">` +
-        linesById[id].map((line, i) => `<tspan x="${f(x)}" dy="${i ? f(lineHeight) : 0}">${esc(line)}</tspan>`).join('') + '</text>';
-    };
-    const captionHit = (id, x) => {
-      const layout = captionLayout[id];
-      const width = Math.max(...linesById[id].map(line => trackedWidth(line, nameSize, captionTracking[id])));
-      const height = (linesById[id].length - 1) * lineHeight + nameSize * 1.2;
-      const left = layout.anchor === 'middle' ? x - width / 2 : x;
-      return `<rect x="${f(left - 6 / k)}" y="${f(layout.ys[0] - nameSize * .93)}" width="${f(width + 12 / k)}" height="${f(height)}" fill="transparent"/>`;
-    };
-
-    const instagram = site.instagram || { href: 'https://www.instagram.com/parallax.note/', name: '@parallax.note' };
-    const phoneWpx = tall ? clamp(vw * .13, 42, 58) : clamp(vw * .06, 64, 86);
-    const phoneScale = phoneWpx / (100 * k);
-    const phoneCx = tall
-      ? (bx + 134 * bookScale + px - 118 * clockScale) / 2
-      : (bx + 278 + px - 122) / 2;
-    const phoneTilt = tall ? -4 : -5;
-    const phoneMarkup = `<g transform="translate(${f(phoneCx)} ${f(top)}) rotate(${phoneTilt}) scale(${f(phoneScale)})">
-      <ellipse class="phone-halo" cy="-104" rx="70" ry="120" fill="url(#phoneHalo)"/>
-      <ellipse cy="5" rx="46" ry="5.5" fill="#180a05" opacity=".28" filter="url(#softBlur)"/>
-      <g class="lift">
-        <rect x="-50" y="-205" width="100" height="205" rx="18" fill="url(#phoneBody)"/>
-        <rect x="-49" y="-204" width="98" height="203" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.2"/>
-        <rect x="-43" y="-198" width="86" height="188" rx="12" fill="url(#phoneScreen)"/>
-        <rect x="-43" y="-198" width="86" height="188" rx="12" fill="url(#phoneScreenShade)"/>
-        <rect x="-17" y="-193" width="34" height="6" rx="3" fill="#101321" opacity=".9"/>
-        <g class="phone-camera" fill="none" stroke="#fffaf3" stroke-width="3.4">
-          <rect x="-18" y="-148" width="36" height="36" rx="9.5"/>
-          <circle cy="-130" r="8.2"/>
-          <circle cx="8" cy="-140" r="2.3" fill="#fffaf3" stroke="none"/>
-        </g>
-        <path d="M-43-115L-18-198H-4L-43-71Z" fill="#fff" opacity=".07"/>
-        <text class="phone-handle" x="0" y="-62" font-size="15.5" text-anchor="middle"><tspan x="0">@parallax</tspan><tspan x="0" dy="17">.note</tspan></text>
-        <path d="M-32-14H32" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/>
-      </g>
-      <rect class="ring" x="-57" y="-213" width="114" height="222" rx="24"/>
-      <rect x="-55" y="-212" width="110" height="220" rx="23" fill="transparent"/>
-    </g>`;
-
-    // clock and book get their own pieces; keeping the strings here makes the layers readable.
-    const openBook = `<g transform="scale(${bookScale})">
-      <ellipse class="object-shadow" cy="-62" rx="153" ry="13" filter="url(#softBlur)"/>
+    /* ── book ── */
+    const openBook = `<ellipse class="object-shadow" cy="-62" rx="153" ry="13" filter="url(#softBlur)"/>
       <g transform="translate(0 -70)">
         <path d="M-134-12C-92-26-36-22 0-1 36-22 92-26 134-12v9C92-16 36-12 0 8-36-12-92-16-134-3z" fill="url(#bookCover)"/>
         <path d="M-131-2C-90-13-38-10 0 10 38-10 90-13 131-2" fill="none" stroke="#7e2d24" stroke-opacity=".42" stroke-width="2.4"/>
@@ -417,17 +483,27 @@
         <path d="${LEFT}" fill="url(#pageLeft)"/>
         <path d="${RIGHT}" fill="url(#pageRight)"/>
         <path d="M0-127V-3" fill="none" stroke="#8e765b" stroke-opacity=".32" stroke-width="12" filter="url(#softBlur)"/>
-        <g class="page-l"></g>
-        <g class="page-r"></g>
+        <g class="page-l"></g><g class="page-r"></g>
         <path d="M3-126C5-92 2-64 6-39L12-48L19-35C16-68 12-99 10-126Z" fill="#263c89"/>
         <path d="M3-126C5-92 2-64 6-39" fill="none" stroke="#6c82db" stroke-opacity=".75" stroke-width="1.5"/>
         <path d="M0-128V-3" fill="none" stroke="#fff9eb" stroke-opacity=".38" stroke-width="1.4"/>
         <g class="turn"></g>
-      </g>
+      </g>`;
+    const bookStack = `<g transform="translate(0 -31)">
+      <rect x="-134" y="-36" width="268" height="36" rx="4.5" fill="url(#stackBlue)"/>
+      <path d="M-134-7H134" stroke="#e4b765" stroke-width="5"/>
+      <path d="M-108-34V-2M92-34V-2" stroke="#f2ebdb" stroke-width="5.5" opacity=".9"/>
+      <rect x="-108" y="-64" width="216" height="29" rx="4" fill="url(#stackGold)"/>
+      <path d="M-88-63V-36" stroke="#a64933" stroke-width="5.5"/>
+      <path d="M-104-60H104" stroke="#fff4d4" stroke-opacity=".48" stroke-width="2"/>
     </g>`;
+    const bs = Math.min((slots.review.w - 10) / 306, (slots.review.objBase - slots.review.y - 2) / 192);
+    const bookFigure = `<ellipse cy="-2" rx="130" ry="7" fill="#080403" opacity=".35" filter="url(#softBlur)"/>
+      <g class="lift"><g transform="translate(0 31)">${bookStack}${openBook}</g></g>`;
+    const bookMarkup = `<g transform="translate(${f(slots.review.cx)} ${f(slots.review.objBase)}) scale(${f(bs)})">${bookFigure}</g>`;
 
-    const clockArt = `<g transform="scale(${clockScale})">
-      <ellipse class="object-shadow" cy="-5" rx="100" ry="10" filter="url(#softBlur)"/>
+    /* ── clock ── */
+    const clockFigure = `<ellipse class="object-shadow" cy="-5" rx="100" ry="10" filter="url(#softBlur)"/>
       <path d="M-54 0L-37-42Q-35-49-26-49H26Q35-49 37-42L54 0Z" fill="url(#clockBase)"/>
       <path d="M-43-3H43" stroke="#c6a166" stroke-opacity=".5" stroke-width="1.4"/>
       <g transform="translate(0 -126)">
@@ -441,46 +517,96 @@
         <circle r="56" fill="url(#clockCenter)"/>
         <circle r="56" fill="none" stroke="#f9f1e2" stroke-opacity=".2" stroke-width="1.2"/>
         <path class="sec" style="animation-delay:-${seconds}s" d="M0 15V-80" fill="none" stroke="#da6b4c" stroke-width="1.7" stroke-linecap="round"/>
-        <g class="hand">
-          <path d="M-4.2 15L-4-59L-9-59L0-84L9-59L4-59L4.2 15Z" fill="#1c2a43"/>
-          <circle cy="-76" r="5.3" fill="#d7e77a" stroke="#1c2a43" stroke-width="2"/>
-        </g>
-        <circle r="16" fill="#1a2942"/>
-        <circle r="6.2" fill="#d7e77a"/>
+        <g class="hand"><path d="M-4.2 15L-4-59L-9-59L0-84L9-59L4-59L4.2 15Z" fill="#1c2a43"/><circle cy="-76" r="5.3" fill="#d7e77a" stroke="#1c2a43" stroke-width="2"/></g>
+        <circle r="16" fill="#1a2942"/><circle r="6.2" fill="#d7e77a"/>
         <path d="M-80-44A91 91 0 0 1 -27-94" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>
-      </g>
-    </g>`;
+      </g>`;
+    const cs = Math.min((slots.planner.w - 10) / 238, (slots.planner.objBase - slots.planner.y - 2) / 244);
+    const clockMarkup = `<g transform="translate(${f(slots.planner.cx)} ${f(slots.planner.objBase)}) scale(${f(cs)})"><g class="lift">${clockFigure}</g></g>`;
 
-    const lampArt = `<g class="lamp" role="button" tabindex="0" aria-label="스탠드 켜고 끄기" aria-pressed="false" transform="translate(${f(lx)} ${top})">
-      <rect x="-66" y="-28" width="138" height="38" rx="16" fill="transparent"/>
-      <circle cx="41" cy="-244" r="74" fill="transparent"/>
-      <ellipse class="object-shadow" cy="4" rx="72" ry="7" filter="url(#softBlur)"/>
-      <path d="M-57 1Q-57-10-42-10H36Q53-10 56 1Z" fill="url(#lampGreen)"/>
-      <ellipse cy="-9.5" rx="28" ry="3.2" fill="#fff" opacity=".12"/>
-      <path d="M8-12L-17-130" fill="none" stroke="url(#brass)" stroke-width="7.5" stroke-linecap="round"/>
-      <path d="M-17-130L49-244" fill="none" stroke="url(#brass)" stroke-width="6.2" stroke-linecap="round"/>
-      <circle cx="8" cy="-12" r="8.2" fill="#b88d51"/>
-      <circle cx="-17" cy="-130" r="8.2" fill="#c49b5c" stroke="#7e5b34" stroke-width="1.8"/>
-      <g transform="translate(49 -244) rotate(-36)">
-        <path class="glow beam" d="M-54 46H54L180 378H-166Z" fill="url(#beam)" filter="url(#beamBlur)"/>
-        <circle class="glow" cy="46" r="58" fill="url(#lampHalo)"/>
-        <circle class="bulb-glow" cy="47" r="42" fill="#ffd88c"/>
-        <path d="M-38-10Q0-27 38-10L59 44H-59Z" fill="url(#shadeGreen)"/>
-        <path d="M-31-9Q0-22 31-9" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.6"/>
-        <ellipse cy="44" rx="59" ry="9" fill="#203a33"/>
-        <ellipse class="bulb" cy="44" rx="51" ry="6.5" fill="#f5e4b9"/>
-        <rect x="-4.5" y="-27" width="9" height="12" rx="3" fill="#c9a369"/>
-        <circle cy="-30" r="4.4" fill="#d8b77e"/>
-      </g>
-      <rect class="ring" x="-110" y="-322" width="270" height="330" rx="20"/>
-    </g>`;
+    /* ── phone ── */
+    const phoneFigure = `<ellipse class="phone-halo" cy="-104" rx="70" ry="120" fill="url(#phoneHalo)"/>
+      <ellipse cy="3" rx="42" ry="5" fill="#080403" opacity=".32" filter="url(#softBlur)"/>
+      <g class="lift">
+        <rect x="-50" y="-205" width="100" height="205" rx="18" fill="url(#phoneBody)"/>
+        <rect x="-49" y="-204" width="98" height="203" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.2"/>
+        <rect x="-43" y="-198" width="86" height="188" rx="12" fill="url(#phoneScreen)"/>
+        <rect x="-43" y="-198" width="86" height="188" rx="12" fill="url(#phoneScreenShade)"/>
+        <rect x="-17" y="-193" width="34" height="6" rx="3" fill="#101321" opacity=".9"/>
+        <g class="phone-camera" fill="none" stroke="#fffaf3" stroke-width="3.4">
+          <rect x="-18" y="-148" width="36" height="36" rx="9.5"/><circle cy="-130" r="8.2"/><circle cx="8" cy="-140" r="2.3" fill="#fffaf3" stroke="none"/>
+        </g>
+        <path d="M-43-115L-18-198H-4L-43-71Z" fill="#fff" opacity=".07"/>
+        <path d="M-30-15H30" stroke="#fff" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/>
+      </g>`;
+    const ps = Math.min((slots.instagram.w - 5) / 100, (slots.instagram.objBase - slots.instagram.y - 2) / 205);
+    const phoneMarkup = `<g transform="translate(${f(slots.instagram.cx)} ${f(slots.instagram.objBase - 1)}) rotate(-4) scale(${f(ps)})">${phoneFigure}</g>`;
 
-    const glassLine = `<path d="M${f(ww * .12)} 0H${f(ww * .19)}L${f(ww * .065)} ${wh}H0Z" fill="#fff" opacity=".045"/>` +
-      `<path d="M${f(ww * .24)} 0H${f(ww * .255)}L${f(ww * .13)} ${wh}H${f(ww * .115)}Z" fill="#fff" opacity=".035"/>`;
+    /* ── labels & anchors ── */
+    const shelfLabel = (id) => {
+      const s = slots[id], l = s.label;
+      return `<text class="name shelf-name shelf-name--${s.family}" x="${f(s.cx)}" y="${f(l.firstBaseline)}" font-size="${f(l.fs)}" text-anchor="middle">` +
+        l.lines.map((line, i) => `<tspan x="${f(s.cx)}" dy="${i ? f(l.lineH) : 0}">${esc(line)}</tspan>`).join('') + '</text>';
+    };
+    const slotHit = s => `<rect x="${f(s.x)}" y="${f(s.y)}" width="${f(s.w)}" height="${f(s.h)}" rx="10" fill="transparent"/>`;
+    const slotRing = s => `<rect class="ring" x="${f(s.x + 4)}" y="${f(s.y + 4)}" width="${f(s.w - 8)}" height="${f(s.h - 8)}" rx="11"/>`;
+    const slotHalo = s => `<ellipse cx="${f(s.cx)}" cy="${f(s.y + s.h * .4)}" rx="${f(s.w * .48)}" ry="${f(s.h * .34)}" fill="url(#shelfSpot)" pointer-events="none"/>`;
 
-    const latch = `<g transform="translate(${f(ww / 2)} ${f(wh * .53)})"><rect x="${f(-7 / k)}" y="${f(-24 / k)}" width="${f(14 / k)}" height="${f(48 / k)}" rx="${f(7 / k)}" fill="url(#latchGrad)"/><circle cy="${f(-9 / k)}" r="${f(3 / k)}" fill="#77644d"/><circle cy="${f(10 / k)}" r="${f(3 / k)}" fill="#77644d"/></g>`;
+    const bookAnchor = `<a class="desk-book" data-site="review" href="${site.review.href}" aria-label="${esc(site.review.name)}">
+      ${slotHit(slots.review)}${slotHalo(slots.review)}${bookMarkup}${shelfLabel('review')}${slotRing(slots.review)}
+    </a>`;
+    const plannerAnchor = `<a class="desk-planner" data-site="planner" href="${site.planner.href}" aria-label="${esc(site.planner.name)}">
+      ${slotHit(slots.planner)}${slotHalo(slots.planner)}${clockMarkup}${shelfLabel('planner')}${slotRing(slots.planner)}
+    </a>`;
+    const phoneAnchor = `<a class="instagram-phone" data-site="instagram" href="${esc(instagram.href)}" target="_blank" rel="noopener noreferrer" aria-label="북스타그램 ${esc(instagram.name)} (새 창)">
+      ${slotHit(slots.instagram)}${slotHalo(slots.instagram)}${phoneMarkup}${shelfLabel('instagram')}${slotRing(slots.instagram)}
+    </a>`;
 
-    svg.setAttribute('viewBox', `0 0 ${f(W)} ${f(H)}`);
+    /* ── lamp & mug on the central desk (wide only) ── */
+    let lampMarkup = '', mugMarkup = '', glowMarkup = '', lampX = 0, mugX = 0;
+    if (wide) {
+      lampX = centerL + 100;
+      mugX = centerMid + centerW * .24;
+      glowMarkup = `<ellipse class="glow" cx="${f(lampX + 126)}" cy="${f(deskTop + 9)}" rx="${f(Math.min(250, centerW * .3))}" ry="18" fill="#ffdc98" opacity=".18" filter="url(#poolBlur)"/>
+        <circle class="glow" cx="${f(lampX + 120)}" cy="${f(deskTop - 245)}" r="360" fill="url(#lampHalo)"/>`;
+      lampMarkup = `<g class="lamp" role="button" tabindex="0" aria-label="스탠드 켜고 끄기" aria-pressed="false" transform="translate(${f(lampX)} ${f(deskTop)})">
+        <rect x="-66" y="-28" width="138" height="38" rx="16" fill="transparent"/>
+        <circle cx="41" cy="-244" r="74" fill="transparent"/>
+        <ellipse class="object-shadow" cy="4" rx="72" ry="7" filter="url(#softBlur)"/>
+        <path d="M-57 1Q-57-10-42-10H36Q53-10 56 1Z" fill="url(#lampGreen)"/>
+        <ellipse cy="-9.5" rx="28" ry="3.2" fill="#fff" opacity=".12"/>
+        <path d="M8-12L-17-130" fill="none" stroke="url(#brass)" stroke-width="7.5" stroke-linecap="round"/>
+        <path d="M-17-130L49-244" fill="none" stroke="url(#brass)" stroke-width="6.2" stroke-linecap="round"/>
+        <circle cx="8" cy="-12" r="8.2" fill="#b88d51"/>
+        <circle cx="-17" cy="-130" r="8.2" fill="#c49b5c" stroke="#7e5b34" stroke-width="1.8"/>
+        <g transform="translate(49 -244) rotate(-36)">
+          <path class="glow beam" d="M-54 46H54L180 378H-166Z" fill="url(#beam)" filter="url(#beamBlur)"/>
+          <circle class="glow" cy="46" r="58" fill="url(#lampHalo)"/>
+          <circle class="bulb-glow" cy="47" r="42" fill="#ffd88c"/>
+          <path d="M-38-10Q0-27 38-10L59 44H-59Z" fill="url(#shadeGreen)"/>
+          <path d="M-31-9Q0-22 31-9" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.6"/>
+          <ellipse cy="44" rx="59" ry="9" fill="#203a33"/>
+          <ellipse class="bulb" cy="44" rx="51" ry="6.5" fill="#f5e4b9"/>
+          <rect x="-4.5" y="-27" width="9" height="12" rx="3" fill="#c9a369"/>
+          <circle cy="-30" r="4.4" fill="#d8b77e"/>
+        </g>
+        <rect class="ring" x="-110" y="-322" width="270" height="330" rx="20"/>
+      </g>`;
+      mugMarkup = `<g pointer-events="none" transform="translate(${f(mugX)} ${f(deskTop)})">
+        <ellipse class="object-shadow" cy="2" rx="48" ry="6" filter="url(#softBlur)"/>
+        <g class="steam" fill="none" stroke="#fffaf0" stroke-width="4.5" stroke-linecap="round">
+          <path d="M-11-72Q-21-86-11-98T-11-121"/><path d="M11-72Q1-86 11-98T11-121"/><path d="M0-72Q-9-83 0-94T0-112" opacity=".55"/>
+        </g>
+        <path d="M34-46Q62-46 57-28T31-15" fill="none" stroke="#f5efe3" stroke-width="8"/>
+        <path d="M-33-60H33V-13Q33 0 20 0H-20Q-33 0-33-13Z" fill="url(#mugGrad)"/>
+        <path d="M-33-60H-19V0H-20Q-33 0-33-13Z" fill="#000" opacity=".07"/>
+        <ellipse cy="-60" rx="33" ry="7" fill="#fffdf5"/><ellipse cy="-60" rx="27" ry="4.6" fill="#5a3829"/>
+      </g>`;
+    }
+
+    /* ── window, shelves, desk, objects ── */
+    svg.setAttribute('viewBox', `0 0 ${f(vw)} ${f(sceneH)}`);
+    svg.style.height = `${sceneH}px`;
     svg.innerHTML = `<defs>
       <linearGradient id="sky" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
       <linearGradient id="wallGrad" x2="0" y2="1"><stop offset="0" style="stop-color:var(--wall1)"/><stop offset="1" style="stop-color:var(--wall2)"/></linearGradient>
@@ -491,14 +617,18 @@
       <linearGradient id="curtainGrad" x1="0" x2="1"><stop offset="0" stop-color="#e6ddce"/><stop offset=".46" stop-color="#fbf5e9"/><stop offset="1" stop-color="#d7cdba"/></linearGradient>
       <linearGradient id="rodGrad" x2="0" y2="1"><stop offset="0" stop-color="#9b7650"/><stop offset="1" stop-color="#5d432e"/></linearGradient>
       <linearGradient id="latchGrad" x1="0" x2="1"><stop offset="0" stop-color="#d2b27c"/><stop offset=".5" stop-color="#f3dbae"/><stop offset="1" stop-color="#a78555"/></linearGradient>
+      <linearGradient id="shelfFrame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b6749"/><stop offset=".5" stop-color="#694a35"/><stop offset="1" stop-color="#4c3426"/></linearGradient>
+      <linearGradient id="shelfBack" x2="0" y2="1"><stop offset="0" stop-color="#33261f"/><stop offset="1" stop-color="#433027"/></linearGradient>
+      <linearGradient id="shelfPlank" x2="0" y2="1"><stop offset="0" stop-color="#b58c65"/><stop offset=".5" stop-color="#805d43"/><stop offset="1" stop-color="#4c3426"/></linearGradient>
+      <radialGradient id="shelfSpot"><stop offset="0" stop-color="#ffe6ad" stop-opacity=".16"/><stop offset=".6" stop-color="#c79464" stop-opacity=".06"/><stop offset="1" stop-color="#8b5b3b" stop-opacity="0"/></radialGradient>
       <radialGradient id="planetFill" cx="32%" cy="25%" r="82%"><stop offset="0" stop-color="#ffe3a8"/><stop offset=".27" stop-color="#f5a25c"/><stop offset=".58" stop-color="#d96750"/><stop offset=".82" stop-color="#893b65"/><stop offset="1" stop-color="#302143"/></radialGradient>
       <radialGradient id="planetShade" cx="72%" cy="76%" r="72%"><stop offset=".34" stop-color="#080b22" stop-opacity="0"/><stop offset="1" stop-color="#080b22" stop-opacity=".72"/></radialGradient>
       <radialGradient id="planetHalo"><stop offset="0" stop-color="#ffc276" stop-opacity=".27"/><stop offset=".48" stop-color="#a983ff" stop-opacity=".1"/><stop offset="1" stop-color="#7589ff" stop-opacity="0"/></radialGradient>
       <radialGradient id="nebulaA"><stop offset="0" stop-color="#7a83ff" stop-opacity=".26"/><stop offset=".55" stop-color="#565aaf" stop-opacity=".08"/><stop offset="1" stop-color="#0c1230" stop-opacity="0"/></radialGradient>
       <radialGradient id="nebulaB"><stop offset="0" stop-color="#e08d87" stop-opacity=".16"/><stop offset="1" stop-color="#8c599a" stop-opacity="0"/></radialGradient>
       <linearGradient id="ringGrad" x1="0" x2="1"><stop offset="0" stop-color="#ffe9c2" stop-opacity=".12"/><stop offset=".3" stop-color="#ffe8be"/><stop offset=".72" stop-color="#ffd298"/><stop offset="1" stop-color="#e7a26b" stop-opacity=".22"/></linearGradient>
-      <clipPath id="planetClip"><circle r="${pr}"/></clipPath>
-      <clipPath id="pane"><rect width="${f(ww)}" height="${f(wh)}"/></clipPath>
+      <clipPath id="planetClip"><circle r="${f(pr)}"/></clipPath>
+      <clipPath id="pane"><rect width="${f(ww)}" height="${f(wh)}" rx="2"/></clipPath>
       <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#bcd4ff" stop-opacity=".08"/><stop offset=".48" stop-color="#fff3d9" stop-opacity=".64"/><stop offset="1" stop-color="#fff8e7" stop-opacity=".26"/></linearGradient>
       <linearGradient id="rocketHull" x1="0" x2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#f7ead6"/><stop offset="1" stop-color="#bdb8b0"/></linearGradient>
       <linearGradient id="beam" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#ffe8ad" stop-opacity=".36"/><stop offset=".55" stop-color="#ffe3a0" stop-opacity=".14"/><stop offset="1" stop-color="#ffe3a0" stop-opacity=".02"/></linearGradient>
@@ -520,115 +650,59 @@
       <filter id="beamBlur" x="-35%" y="-20%" width="170%" height="150%"><feGaussianBlur stdDeviation="11"/></filter>
     </defs>
 
-    <rect width="${f(W)}" height="${f(H)}" fill="url(#wallGrad)"/>
-    <rect width="${f(W)}" height="${f(H)}" fill="url(#wallGlow)"/>
-    <rect width="${f(W)}" height="${f(H)}" fill="url(#vignette)"/>
+    <rect width="${f(vw)}" height="${f(sceneH)}" fill="url(#wallGrad)"/>
+    <rect width="${f(vw)}" height="${f(sceneH)}" fill="url(#wallGlow)"/>
+    <rect width="${f(vw)}" height="${f(sceneH)}" fill="url(#vignette)"/>
 
-    <rect y="${f(top)}" width="${f(W)}" height="${f(deskH + 2)}" fill="url(#deskGrad)"/>
-    <rect y="${f(top)}" width="${f(W)}" height="${f(3)}" fill="#fff" opacity=".2"/>
-    <rect y="${f(top + 3)}" width="${f(W)}" height="${f(1.4)}" fill="#160b07" opacity=".22"/>
-    <g fill="none" stroke="#211009" stroke-opacity=".16" stroke-width="1.1" stroke-linecap="round">${grain}</g>
-    <rect y="${f(top + deskH - 20 / k)}" width="${f(W)}" height="${f(20 / k)}" fill="#0e0705" opacity=".08"/>
+    ${shelfMarkup}
+    ${deskMarkup}
 
     <a class="sky" data-site="orbital" href="${site.orbital.href}" aria-label="${esc(site.orbital.name)}">
       <g transform="translate(${f(wx)} ${f(wy)})">
-        <rect x="${f(-frame + 5)}" y="${f(-frame + 9)}" width="${f(ww + frame * 2)}" height="${f(wh + frame * 2)}" rx="${f(frameRadius + 3)}" fill="#081019" opacity=".25" filter="url(#softBlur)"/>
-        <rect x="${f(-frame)}" y="${f(-frame)}" width="${f(ww + frame * 2)}" height="${f(wh + frame * 2)}" rx="${f(frameRadius)}" fill="url(#frameGrad)"/>
-        <rect x="${f(-frame)}" y="${f(-frame)}" width="${f(ww + frame * 2)}" height="${f(wh + frame * 2)}" rx="${f(frameRadius)}" fill="none" stroke="#fffaf0" stroke-opacity=".32" stroke-width="1.2"/>
+        <rect x="${f(-FRAME + 5)}" y="${f(-FRAME + 9)}" width="${f(ww + FRAME * 2)}" height="${f(wh + FRAME * 2)}" rx="${FRAME + 3}" fill="#081019" opacity=".25" filter="url(#softBlur)"/>
+        <rect x="${-FRAME}" y="${-FRAME}" width="${f(ww + FRAME * 2)}" height="${f(wh + FRAME * 2)}" rx="5" fill="url(#frameGrad)"/>
+        <rect x="${-FRAME}" y="${-FRAME}" width="${f(ww + FRAME * 2)}" height="${f(wh + FRAME * 2)}" rx="5" fill="none" stroke="#fffaf0" stroke-opacity=".32" stroke-width="1.2"/>
         <g clip-path="url(#pane)">
           <rect width="${f(ww)}" height="${f(wh)}" fill="url(#sky)"/>
-          <g class="nebula"><circle cx="${f(ww * .26)}" cy="${f(artTop + artHeight * .36)}" r="${f(ww * .42)}" fill="url(#nebulaA)"/><circle cx="${f(ww * .8)}" cy="${f(artTop + artHeight * .72)}" r="${f(ww * .27)}" fill="url(#nebulaB)"/></g>
+          <g class="nebula"><circle cx="${f(ww * .26)}" cy="${f(wh * .36)}" r="${f(ww * .42)}" fill="url(#nebulaA)"/><circle cx="${f(ww * .8)}" cy="${f(wh * .72)}" r="${f(ww * .27)}" fill="url(#nebulaB)"/></g>
           <g class="stars" fill="#fff6e6" style="opacity:var(--star)">${stars.join('')}${extraStars}</g>
           ${planet}
           <g class="lift">
             <path class="trail" fill="url(#trailGrad)" opacity=".7"/>
             <g class="rocket">
               <g class="thrust"><path class="flame-outer" d="M-9 28Q-11 46-5 55Q0 64 0 69Q3 54 8 43L9 28Z" fill="#ff9f4c" opacity=".86"/><path class="flame" d="M-5 28Q-4 43 0 52Q4 41 5 28Z" fill="#fff2ad"/></g>
-              <path d="M-15-2L-33 32Q-17 26-11 16Z" fill="#a83c2c"/>
-              <path d="M15-2L33 32Q17 26 11 16Z" fill="#d05a33"/>
+              <path d="M-15-2L-33 32Q-17 26-11 16Z" fill="#a83c2c"/><path d="M15-2L33 32Q17 26 11 16Z" fill="#d05a33"/>
               <path d="M0-69C23-46 24-3 14 27Q7 34 0 33Q-7 34-14 27C-24-3-23-46 0-69Z" fill="url(#rocketHull)"/>
               <path d="M0-69C13-53 18-31 14 26Q8 32 0 32Z" fill="#8a8c8c" opacity=".2"/>
               <path d="M0-69C9-58 14-46 17-33Q0-41-17-33C-14-46-9-58 0-69Z" fill="#df5b3a"/>
               <path d="M-16 22Q0 15 16 22L12 33Q0 38-12 33Z" fill="#1e3b51"/>
-              <circle cy="-11" r="10.2" fill="#162d45" stroke="#d3e4d8" stroke-width="2.4"/>
-              <circle cx="-2.5" cy="-13" r="3" fill="#bdebe3" opacity=".86"/>
+              <circle cy="-11" r="10.2" fill="#162d45" stroke="#d3e4d8" stroke-width="2.4"/><circle cx="-2.5" cy="-13" r="3" fill="#bdebe3" opacity=".86"/>
               <path d="M-10-30Q0-36 10-30" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
             </g>
           </g>
           ${glassLine}
           ${orbitalLabel}
-          <rect x="${f(ww / 2 - frame * .5)}" y="0" width="${f(frame)}" height="${f(wh)}" fill="url(#frameGrad)"/>
-          <rect x="${f(ww / 2 - frame * .5 - 4)}" y="0" width="${f(4)}" height="${f(wh)}" fill="#061124" opacity=".11"/>
+          <rect x="${f(ww / 2 - FRAME * .5)}" y="0" width="${FRAME}" height="${f(wh)}" fill="url(#frameGrad)"/>
+          <rect x="${f(ww / 2 - FRAME * .5 - 4)}" y="0" width="4" height="${f(wh)}" fill="#061124" opacity=".11"/>
         </g>
         ${latch}
-        <rect x="${f(-frame - 16 / k)}" y="${f(wh + frame - 3 / k)}" width="${f(ww + frame * 2 + 32 / k)}" height="${f(11 / k)}" rx="${f(4 / k)}" fill="url(#sillGrad)"/>
-        <rect x="${f(-frame - 16 / k)}" y="${f(wh + frame + 8 / k)}" width="${f(ww + frame * 2 + 32 / k)}" height="${f(3 / k)}" rx="${f(1.5 / k)}" fill="#061019" opacity=".22"/>
-        <rect class="ring" x="${f(-frame - 5)}" y="${f(-frame - 5)}" width="${f(ww + frame * 2 + 10)}" height="${f(wh + frame * 2 + 10)}" rx="${f(frameRadius + 4)}"/>
+        <rect x="${f(-FRAME - 14)}" y="${f(wh + FRAME - 3)}" width="${f(ww + FRAME * 2 + 28)}" height="11" rx="4" fill="url(#sillGrad)"/>
+        <rect x="${f(-FRAME - 14)}" y="${f(wh + FRAME + 8)}" width="${f(ww + FRAME * 2 + 28)}" height="3" rx="1.5" fill="#061019" opacity=".22"/>
+        <rect class="ring" x="${-FRAME - 5}" y="${-FRAME - 5}" width="${f(ww + FRAME * 2 + 10)}" height="${f(wh + FRAME * 2 + 10)}" rx="8"/>
       </g>
     </a>
 
     ${curtainMarkup}
-    ${!tall ? `<g class="sky-ring" transform="translate(${f(wx)} ${f(wy)})" pointer-events="none"><rect class="ring" x="${f(-frame - 5)}" y="${f(-frame - 5)}" width="${f(ww + frame * 2 + 10)}" height="${f(wh + frame * 2 + 10)}" rx="${f(frameRadius + 4)}"/></g>` : ''}
-
-    <ellipse class="glow" cx="${f(lx + 126)}" cy="${f(top + 9)}" rx="${f(250)}" ry="18" fill="#ffdc98" opacity=".18" filter="url(#poolBlur)"/>
-    <circle class="glow" cx="${f(lx + 120)}" cy="${f(top - 245)}" r="${f(tall ? 0 : 360)}" fill="url(#lampHalo)"/>
-
-    <a class="desk-book" data-site="review" href="${site.review.href}" aria-label="${esc(site.review.name)}">
-      <g transform="translate(${f(bx)} ${f(top)})">
-        <rect x="-150" y="-232" width="300" height="234" rx="20" fill="transparent"/>
-        ${captionHit('review', captionLayout.review.x - bx)}
-        <g class="lift">
-          <ellipse class="object-shadow" cy="1" rx="148" ry="8" filter="url(#softBlur)"/>
-          <g transform="translate(0 -31)">
-            <rect x="-134" y="-36" width="268" height="36" rx="4.5" fill="url(#stackBlue)"/>
-            <path d="M-134-7H134" stroke="#e4b765" stroke-width="5"/>
-            <path d="M-108-34V-2M92-34V-2" stroke="#f2ebdb" stroke-width="5.5" opacity=".9"/>
-            <rect x="-108" y="-64" width="216" height="29" rx="4" fill="url(#stackGold)"/>
-            <path d="M-88-63V-36" stroke="#a64933" stroke-width="5.5"/>
-            <path d="M-104-60H104" stroke="#fff4d4" stroke-opacity=".48" stroke-width="2"/>
-          </g>
-          ${openBook}
-        </g>
-        ${caption('review', captionLayout.review.x - bx)}
-        <rect class="ring" x="-175" y="-252" width="350" height="${f(252 + deskH - 4)}" rx="19"/>
-      </g>
-    </a>
-
-    <a class="desk-planner" data-site="planner" href="${site.planner.href}" aria-label="${esc(site.planner.name)}">
-      <g transform="translate(${f(px)} ${f(top)})">
-        <circle cy="${f(-126 * clockScale)}" r="${f(118 * clockScale)}" fill="transparent"/>
-        <rect x="${f(-58 * clockScale)}" y="${f(-64 * clockScale)}" width="${f(116 * clockScale)}" height="${f(68 * clockScale)}" rx="12" fill="transparent"/>
-        ${captionHit('planner', captionLayout.planner.x - px)}
-        <g class="lift">${clockArt}</g>
-        ${caption('planner', captionLayout.planner.x - px)}
-        <rect class="ring" x="-170" y="-300" width="340" height="${f(300 + deskH - 4)}" rx="19"/>
-      </g>
-    </a>
-
-    ${!tall ? `<g pointer-events="none" transform="translate(${f(bx + 228)} ${f(top)})">
-      <ellipse class="object-shadow" cy="2" rx="48" ry="6" filter="url(#softBlur)"/>
-      <g class="steam" fill="none" stroke="#fffaf0" stroke-width="4.5" stroke-linecap="round">
-        <path d="M-11-72Q-21-86-11-98T-11-121"/>
-        <path d="M11-72Q1-86 11-98T11-121"/>
-        <path d="M0-72Q-9-83 0-94T0-112" opacity=".55"/>
-      </g>
-      <path d="M34-46Q62-46 57-28T31-15" fill="none" stroke="#f5efe3" stroke-width="8"/>
-      <path d="M-33-60H33V-13Q33 0 20 0H-20Q-33 0-33-13Z" fill="url(#mugGrad)"/>
-      <path d="M-33-60H-19V0H-20Q-33 0-33-13Z" fill="#000" opacity=".07"/>
-      <ellipse cy="-60" rx="33" ry="7" fill="#fffdf5"/>
-      <ellipse cy="-60" rx="27" ry="4.6" fill="#5a3829"/>
-    </g>` : ''}
-
-    <a class="instagram-phone" data-site="instagram" href="${esc(instagram.href)}" target="_blank" rel="noopener noreferrer" aria-label="북스타그램 ${esc(instagram.name)} (새 창)">
-      ${phoneMarkup}
-    </a>
-
-    ${!tall ? lampArt : ''}
-
-    <rect class="vignette" width="${f(W)}" height="${f(H)}" fill="url(#vignette)" pointer-events="none"/>
+    ${wide ? `<g class="sky-ring" transform="translate(${f(wx)} ${f(wy)})" pointer-events="none"><rect class="ring" x="${-FRAME - 5}" y="${-FRAME - 5}" width="${f(ww + FRAME * 2 + 10)}" height="${f(wh + FRAME * 2 + 10)}" rx="8"/></g>` : ''}
+    ${glowMarkup}
+    ${bookAnchor}
+    ${plannerAnchor}
+    ${phoneAnchor}
+    ${mugMarkup}
+    ${lampMarkup}
+    <rect width="${f(vw)}" height="${f(sceneH)}" fill="url(#vignette)" pointer-events="none"/>
   `;
 
-    // Gradients that depend on the stack/mug colours stay local so the markup stays easy to scan.
     const extraDefs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
     extraDefs.innerHTML = `<linearGradient id="stackBlue" x1="0" x2="1"><stop offset="0" stop-color="#315e7a"/><stop offset="1" stop-color="#1c4059"/></linearGradient>
       <linearGradient id="stackGold" x1="0" x2="1"><stop offset="0" stop-color="#e8ba62"/><stop offset="1" stop-color="#c68d3c"/></linearGradient>
@@ -639,10 +713,8 @@
       <radialGradient id="phoneHalo"><stop offset="0" stop-color="#f57578" stop-opacity=".34"/><stop offset=".55" stop-color="#b455c8" stop-opacity=".12"/><stop offset="1" stop-color="#755adf" stop-opacity="0"/></radialGradient>`;
     svg.prepend(extraDefs);
 
-    // SVG innerHTML replaces children, so the controllers are re-bound after every draw.
     const clockNode = clock(svg);
     const playBook = book(svg);
-
     const lamp = svg.querySelector('.lamp');
     if (lamp) {
       const flip = () => {
@@ -658,15 +730,11 @@
       };
     }
 
-    deskMotion.start(svg, {
-      rx, ry, sx, sy, ww, wh,
-      shipScale: tall ? 1.28 : 1.06,
-      playBook,
-      clock: clockNode,
-      room: tall ? 200 : ry - (wy + nameSize * 2) - 96
-    });
+    const shipScale = wide ? clamp(ww * .00138, .72, 1.04) : clamp(ww * .00195, .58, .88);
+    deskMotion.start(svg, { rx, ry, sx, sy, ww, wh, shipScale, playBook, clock: clockNode, room: 110 });
     light();
   }
+
 
   document.body.append(svg);
   root.classList.add('drawn');
