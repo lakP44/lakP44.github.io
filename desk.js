@@ -786,10 +786,12 @@
             <circle r="4.5"/>
             <circle cx="5" cy="-5.2" r="1.2" fill="#fffaf3" stroke="none"/>
           </g>
-          <g class="phone-sheen" opacity="0" transform="translate(-110 0)">
-            <path d="M-24 -179 H-6 L-36 -7 H-54 Z" fill="#fff"/>
+          <g clip-path="url(#shelfPhoneScreenClip)">
+            <g class="phone-sheen" opacity="0" transform="translate(-110 0)">
+              <path d="M-24 -179 H-6 L-36 -7 H-54 Z" fill="#fff"/>
+            </g>
+            <path d="M-41-104L-18-179H-6L-41-66Z" fill="#fff" opacity=".08"/>
           </g>
-          <path d="M-41-104L-18-179H-6L-41-66Z" fill="#fff" opacity=".08"/>
           <path d="M-18-13H18" stroke="#fff" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round"/>
         </g>
       </g>
@@ -856,11 +858,13 @@
               </g>
             </g>
             <rect x="18" y="16.5" width="28" height="3.2" rx="1.6" fill="#fffaf0" opacity=".72"/>
-            <!-- 유리 광택 & 시머 -->
-            <g class="phone-sheen" opacity="0" transform="translate(-110 0)">
-              <path d="M-24 -22 H-4 L-30 34 H-50 Z" fill="#fff"/>
+            <!-- 유리 광택 & 시머 (화면 영역 내부로 엄격 클리핑) -->
+            <g clip-path="url(#deskPhoneScreenClip)">
+              <g class="phone-sheen" opacity="0" transform="translate(-110 0)">
+                <path d="M-24 -22 H-4 L-30 34 H-50 Z" fill="#fff"/>
+              </g>
+              <path d="M-58 4 L-26 -22 H-10 L-58 18 Z" fill="#fff" opacity=".11"/>
             </g>
-            <path d="M-58 4 L-26 -22 H-10 L-58 18 Z" fill="#fff" opacity=".11"/>
           </g>
         </g>
       </g>
@@ -1606,6 +1610,8 @@
       <linearGradient id="ringGrad" x1="0" x2="1"><stop offset="0" stop-color="#ffe9c2" stop-opacity=".12"/><stop offset=".3" stop-color="#ffe8be"/><stop offset=".72" stop-color="#ffd298"/><stop offset="1" stop-color="#e7a26b" stop-opacity=".22"/></linearGradient>
       <clipPath id="planetClip"><circle r="${f(pr)}"/></clipPath>
       <clipPath id="pane"><rect width="${f(ww)}" height="${f(wh)}" rx="2"/></clipPath>
+      <clipPath id="deskPhoneScreenClip"><rect x="-58" y="-22" width="116" height="56" rx="9"/></clipPath>
+      <clipPath id="shelfPhoneScreenClip"><rect x="-41" y="-179" width="82" height="172" rx="11"/></clipPath>
       ${clipDefs}
       <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#bcd4ff" stop-opacity=".08"/><stop offset=".48" stop-color="#fff3d9" stop-opacity=".64"/><stop offset="1" stop-color="#fff8e7" stop-opacity=".26"/></linearGradient>
       <linearGradient id="rocketHull" x1="0" x2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#f7ead6"/><stop offset="1" stop-color="#bdb8b0"/></linearGradient>
