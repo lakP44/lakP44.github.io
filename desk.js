@@ -15,7 +15,7 @@
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.id = 'desk';
   svg.setAttribute('role', 'group');
-  svg.setAttribute('aria-label', '프로젝트: ORBITAL, 락락 북리뷰 에디터, Life Planner');
+  svg.setAttribute('aria-label', '프로젝트와 북스타그램');
 
   // [시, 하늘 위, 하늘 아래, 벽 위, 벽 아래, 책상 위, 책상 아래, 별]
   const KEYS = [
@@ -378,7 +378,11 @@
         row += linesById[id].length;
       }
     } else {
-      const xs = { review: bx, orbital: cx, planner: px };
+      const reviewWidth = Math.max(...linesById.review.map(line => trackedWidth(line, nameSize, captionTracking.review)));
+      const plannerWidth = Math.max(...linesById.planner.map(line => trackedWidth(line, nameSize, captionTracking.planner)));
+      // Center ORBITAL in the gap between its neighbours so both caption gaps read evenly.
+      const orbitalX = (bx + reviewWidth / 2 + px - plannerWidth / 2) / 2;
+      const xs = { review: bx, orbital: orbitalX, planner: px };
       for (const id of ['orbital', 'review', 'planner']) {
         captionLayout[id] = {
           x: xs[id],
@@ -399,6 +403,33 @@
       const left = layout.anchor === 'middle' ? x - width / 2 : x;
       return `<rect x="${f(left - 6 / k)}" y="${f(layout.ys[0] - nameSize * .93)}" width="${f(width + 12 / k)}" height="${f(height)}" fill="transparent"/>`;
     };
+
+    const instagram = site.instagram || { href: 'https://www.instagram.com/parallax.note/', name: '@parallax.note' };
+    const phoneWpx = stacked ? clamp(vw * .14, 48, 60) : clamp(vw * .06, 64, 86);
+    const phoneScale = phoneWpx / (100 * k);
+    const phoneCx = stacked ? W - (34 + phoneWpx / 2) / k : (bx + 278 + px - 122) / 2;
+    const phoneBottom = stacked ? deskH - labelPadBottom : 0;
+    const phoneMarkup = `<g transform="translate(${f(phoneCx)} ${f(top + phoneBottom)}) rotate(-5) scale(${f(phoneScale)})">
+      <ellipse class="phone-halo" cy="-104" rx="70" ry="120" fill="url(#phoneHalo)"/>
+      <ellipse cy="5" rx="46" ry="5.5" fill="#180a05" opacity=".28" filter="url(#softBlur)"/>
+      <g class="lift">
+        <rect x="-50" y="-205" width="100" height="205" rx="18" fill="url(#phoneBody)"/>
+        <rect x="-49" y="-204" width="98" height="203" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.2"/>
+        <rect x="-43" y="-198" width="86" height="188" rx="12" fill="url(#phoneScreen)"/>
+        <rect x="-43" y="-198" width="86" height="188" rx="12" fill="url(#phoneScreenShade)"/>
+        <rect x="-17" y="-193" width="34" height="6" rx="3" fill="#101321" opacity=".9"/>
+        <g class="phone-camera" fill="none" stroke="#fffaf3" stroke-width="3.4">
+          <rect x="-18" y="-148" width="36" height="36" rx="9.5"/>
+          <circle cy="-130" r="8.2"/>
+          <circle cx="8" cy="-140" r="2.3" fill="#fffaf3" stroke="none"/>
+        </g>
+        <path d="M-43-115L-18-198H-4L-43-71Z" fill="#fff" opacity=".07"/>
+        <text class="phone-handle" x="0" y="-62" font-size="15.5" text-anchor="middle"><tspan x="0">@parallax</tspan><tspan x="0" dy="17">.note</tspan></text>
+        <path d="M-32-14H32" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+      <rect class="ring" x="-57" y="-213" width="114" height="222" rx="24"/>
+      <rect x="-55" y="-212" width="110" height="220" rx="23" fill="transparent"/>
+    </g>`;
 
     // clock and book get their own pieces; keeping the strings here makes the layers readable.
     const openBook = `<g transform="scale(${bookScale})">
@@ -616,6 +647,10 @@
       <ellipse cy="-60" rx="27" ry="4.6" fill="#5a3829"/>
     </g>` : ''}
 
+    <a class="instagram-phone" data-site="instagram" href="${esc(instagram.href)}" target="_blank" rel="noopener noreferrer" aria-label="북스타그램 ${esc(instagram.name)} (새 창)">
+      ${phoneMarkup}
+    </a>
+
     ${!tall ? lampArt : ''}
 
     <rect class="vignette" width="${f(W)}" height="${f(H)}" fill="url(#vignette)" pointer-events="none"/>
@@ -625,7 +660,11 @@
     const extraDefs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
     extraDefs.innerHTML = `<linearGradient id="stackBlue" x1="0" x2="1"><stop offset="0" stop-color="#315e7a"/><stop offset="1" stop-color="#1c4059"/></linearGradient>
       <linearGradient id="stackGold" x1="0" x2="1"><stop offset="0" stop-color="#e8ba62"/><stop offset="1" stop-color="#c68d3c"/></linearGradient>
-      <linearGradient id="mugGrad" x1="0" x2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset=".58" stop-color="#f1ebdf"/><stop offset="1" stop-color="#cfc6b5"/></linearGradient>`;
+      <linearGradient id="mugGrad" x1="0" x2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset=".58" stop-color="#f1ebdf"/><stop offset="1" stop-color="#cfc6b5"/></linearGradient>
+      <linearGradient id="phoneBody" x1="0" x2="1"><stop offset="0" stop-color="#3b465c"/><stop offset=".45" stop-color="#1d2538"/><stop offset="1" stop-color="#0d1322"/></linearGradient>
+      <linearGradient id="phoneScreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc45c"/><stop offset=".34" stop-color="#ef6657"/><stop offset=".67" stop-color="#c3419b"/><stop offset="1" stop-color="#5c49d8"/></linearGradient>
+      <linearGradient id="phoneScreenShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17112e" stop-opacity="0"/><stop offset=".55" stop-color="#17112e" stop-opacity=".06"/><stop offset="1" stop-color="#17112e" stop-opacity=".64"/></linearGradient>
+      <radialGradient id="phoneHalo"><stop offset="0" stop-color="#f57578" stop-opacity=".34"/><stop offset=".55" stop-color="#b455c8" stop-opacity=".12"/><stop offset="1" stop-color="#755adf" stop-opacity="0"/></radialGradient>`;
     svg.prepend(extraDefs);
 
     // SVG innerHTML replaces children, so the controllers are re-bound after every draw.

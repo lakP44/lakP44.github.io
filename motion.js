@@ -148,8 +148,9 @@ const deskMotion = (() => {
       acts.planner = g.clock.play;
       clock.setHour(clockHour());
 
-      for (const a of svg.querySelectorAll('a')) {
+      for (const a of svg.querySelectorAll('a[data-site]')) {
         const name = a.dataset.site;
+        if (!acts[name]) continue;
         const enter = () => {
           if (over === name) return;
           over = name;
