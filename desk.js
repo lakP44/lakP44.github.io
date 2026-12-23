@@ -1395,8 +1395,8 @@
 
     /* ── 창문 안 우주 (windowItem) ── */
     const titlePx = wide ? clamp(ww * .068, 22, 32) : clamp(ww * .072, 20, 28);
-    const pr = wide ? clamp(ww * .102, 34, 58) : clamp(ww * .108, 28, 48);
-    const sx = ww * .75, sy = wh * .34;
+    const pr = wide ? clamp(ww * .058, 20, 32) : clamp(ww * .064, 17, 27);
+    const sx = ww * .77, sy = wh * .27;
     const rx = ww * .37, ry = wh * .62;
     const orbitalX = compact ? 16 : 24;
     const orbitalY = orbitalX + titlePx * .95;
