@@ -20,6 +20,7 @@
   --sky2:#d7e2d8;
   --wall1:#c0cfc3;
   --wall2:#9bb3a7;
+  --sky-ink:#0c2234;
   --desk1:#987050;
   --desk2:#704e37;
   --desk-ink:#fff9ee;
@@ -128,7 +129,8 @@ main a:hover::after{transform:translate(2px,-2px);opacity:1}
 #desk .name{
   font-weight:700
 }
-#desk .sky-name,#desk .desk-name{fill:var(--desk-ink)}
+#desk .sky-name{fill:var(--sky-ink)}
+#desk .desk-name{fill:var(--desk-ink)}
 #desk .sky-name,#desk .desk-planner .desk-name{
   font-family:var(--sans);
   font-weight:700;

@@ -68,6 +68,7 @@
     set('--desk1', desk1); set('--desk2', desk2);
     set('--star', a[7] + (b[7] - a[7]) * t);
     set('--ink', ink([wall1, wall2], '#15221d'));
+    set('--sky-ink', ink([mix(sky1, sky2, .03), mix(sky1, sky2, .16)], '#0c2234'));
     set('--desk-ink', ink([desk1, desk2], '#fff9ee'));
     set('--wall', wall1);
     document.querySelector('meta[name=theme-color]').content = wall1;
@@ -250,8 +251,12 @@
 
     const ww = tall ? Math.min(W - 96, 610) : Math.min(W * .56, 900);
     const wx = cx - ww / 2;
-    const bx = tall ? wx + ww * .27 : wx + ww * .115;
-    const px = tall ? wx + ww * .81 : wx + ww * .94;
+    const bx = tall ? wx + ww * .21 : wx + ww * .115;
+    const px = tall ? wx + ww * .845 : wx + ww * .94;
+    const captionX = {
+      review: tall ? wx + ww * .27 : bx,
+      planner: tall ? wx + ww * .82 : px
+    };
     const lx = bx - 216;
     const frame = 12 / k;
     const frameRadius = 5 / k;
@@ -259,35 +264,18 @@
     const bookScale = tall ? 1.08 : 1;
 
     let titlePx;
-    if (tall) titlePx = clamp(vw * .064, 22, 30);
+    if (tall) titlePx = clamp(vw * .064, 20, 30);
     else if (vh < 480) titlePx = clamp(Math.min(vw * .024, vh * .055), 20, 24);
     else titlePx = clamp(vw * .029, 24, 34);
     const nameSize = titlePx / k;
-    const stacked = tall;
     const labelPadTop = 16 / k;
-    const labelPadBottom = (stacked ? 21 : 26) / k;
-    const captionLeft = wx + 26 / k;
-    const linesById = {};
-
-    if (stacked) {
-      const maxWidth = W - captionLeft - 18 / k;
-      for (const id of ['orbital', 'review', 'planner']) {
-        linesById[id] = wrapLabel(site[id].name, maxWidth, nameSize);
-      }
-    } else {
-      const ids = ['review', 'orbital', 'planner'];
-      const centers = [bx, cx, px];
-      ids.forEach((id, i) => {
-        const left = i === 0 ? 14 / k : (centers[i - 1] + centers[i]) / 2;
-        const right = i === 2 ? W - 14 / k : (centers[i] + centers[i + 1]) / 2;
-        linesById[id] = wrapLabel(site[id].name, right - left - 18 / k, nameSize);
-      });
-    }
-
-    const lineHeight = nameSize * (stacked ? 1.5 : 1.14);
-    const rowCount = stacked
-      ? ['orbital', 'review', 'planner'].reduce((n, id) => n + linesById[id].length, 0)
-      : Math.max(...Object.values(linesById).map(lines => lines.length));
+    const labelPadBottom = 24 / k;
+    const maxLabelWidth = 2 * (px - bx) - 18 / k;
+    const linesById = Object.fromEntries(
+      ['review', 'planner'].map(id => [id, wrapLabel(site[id].name, maxLabelWidth, nameSize)])
+    );
+    const lineHeight = nameSize * 1.14;
+    const rowCount = Math.max(...Object.values(linesById).map(lines => lines.length));
     const deskH = Math.ceil(labelPadTop + rowCount * lineHeight + labelPadBottom);
     const top = H - deskH;
 
@@ -312,6 +300,7 @@
     for (let i = 0; i < 36; i++) {
       let x = 26 + rand() * (ww - 52);
       let y = artTop + 18 + rand() * Math.max(1, artHeight - 36);
+      if (x < 300 / k && y < 92 / k) continue;
       if (Math.hypot(x - sx, y - sy) < pr * 1.9) continue;
       stars.push(`<circle class="star" cx="${f(x)}" cy="${f(y)}" r="${f(.75 + rand() * 1.5)}" ` +
         `style="--dur:${f(3.2 + rand() * 4.2)}s;--delay:-${f(rand() * 7)}s"/>`);
@@ -365,35 +354,19 @@
       grain += `<path d="M${f(gx)} ${f(gy)} q ${f(len * .25)} ${f(-bend)} ${f(len * .5)} 0 t ${f(len * .5)} 0"/>`;
     }
 
-    const captionTracking = { orbital: .045, review: -.028, planner: -.02 };
+    const captionTracking = { review: -.028, planner: -.02 };
     const captionLayout = {};
-    if (stacked) {
-      let row = 0;
-      for (const id of ['orbital', 'review', 'planner']) {
-        captionLayout[id] = {
-          x: captionLeft,
-          ys: linesById[id].map((_, i) => labelPadTop + (row + i) * lineHeight + nameSize * .93),
-          anchor: 'start'
-        };
-        row += linesById[id].length;
-      }
-    } else {
-      const reviewWidth = Math.max(...linesById.review.map(line => trackedWidth(line, nameSize, captionTracking.review)));
-      const plannerWidth = Math.max(...linesById.planner.map(line => trackedWidth(line, nameSize, captionTracking.planner)));
-      // Center ORBITAL in the gap between its neighbours so both caption gaps read evenly.
-      const orbitalX = (bx + reviewWidth / 2 + px - plannerWidth / 2) / 2;
-      const xs = { review: bx, orbital: orbitalX, planner: px };
-      for (const id of ['orbital', 'review', 'planner']) {
-        captionLayout[id] = {
-          x: xs[id],
-          ys: linesById[id].map((_, i) => labelPadTop + i * lineHeight + nameSize * .93),
-          anchor: 'middle'
-        };
-      }
+    for (const id of ['review', 'planner']) {
+      captionLayout[id] = {
+        x: captionX[id],
+        ys: linesById[id].map((_, i) => labelPadTop + i * lineHeight + nameSize * .93),
+        anchor: 'middle'
+      };
     }
+    const orbitalLabel = `<text class="name sky-name" x="${f(30 / k)}" y="${f(28 / k + nameSize)}" font-size="${f(nameSize)}" text-anchor="start">${esc(site.orbital.name)}</text>`;
     const caption = (id, x) => {
       const layout = captionLayout[id];
-      return `<text class="name ${id === 'orbital' ? 'sky-name' : 'desk-name'}" x="${f(x)}" y="${f(layout.ys[0])}" font-size="${f(nameSize)}" text-anchor="${layout.anchor}">` +
+      return `<text class="name desk-name" x="${f(x)}" y="${f(layout.ys[0])}" font-size="${f(nameSize)}" text-anchor="${layout.anchor}">` +
         linesById[id].map((line, i) => `<tspan x="${f(x)}" dy="${i ? f(lineHeight) : 0}">${esc(line)}</tspan>`).join('') + '</text>';
     };
     const captionHit = (id, x) => {
@@ -405,11 +378,13 @@
     };
 
     const instagram = site.instagram || { href: 'https://www.instagram.com/parallax.note/', name: '@parallax.note' };
-    const phoneWpx = stacked ? clamp(vw * .14, 48, 60) : clamp(vw * .06, 64, 86);
+    const phoneWpx = tall ? clamp(vw * .13, 42, 58) : clamp(vw * .06, 64, 86);
     const phoneScale = phoneWpx / (100 * k);
-    const phoneCx = stacked ? W - (34 + phoneWpx / 2) / k : (bx + 278 + px - 122) / 2;
-    const phoneBottom = stacked ? deskH - labelPadBottom : 0;
-    const phoneMarkup = `<g transform="translate(${f(phoneCx)} ${f(top + phoneBottom)}) rotate(-5) scale(${f(phoneScale)})">
+    const phoneCx = tall
+      ? (bx + 134 * bookScale + px - 118 * clockScale) / 2
+      : (bx + 278 + px - 122) / 2;
+    const phoneTilt = tall ? -4 : -5;
+    const phoneMarkup = `<g transform="translate(${f(phoneCx)} ${f(top)}) rotate(${phoneTilt}) scale(${f(phoneScale)})">
       <ellipse class="phone-halo" cy="-104" rx="70" ry="120" fill="url(#phoneHalo)"/>
       <ellipse cy="5" rx="46" ry="5.5" fill="#180a05" opacity=".28" filter="url(#softBlur)"/>
       <g class="lift">
@@ -581,6 +556,7 @@
             </g>
           </g>
           ${glassLine}
+          ${orbitalLabel}
           <rect x="${f(ww / 2 - frame * .5)}" y="0" width="${f(frame)}" height="${f(wh)}" fill="url(#frameGrad)"/>
           <rect x="${f(ww / 2 - frame * .5 - 4)}" y="0" width="${f(4)}" height="${f(wh)}" fill="#061124" opacity=".11"/>
         </g>
@@ -588,10 +564,6 @@
         <rect x="${f(-frame - 16 / k)}" y="${f(wh + frame - 3 / k)}" width="${f(ww + frame * 2 + 32 / k)}" height="${f(11 / k)}" rx="${f(4 / k)}" fill="url(#sillGrad)"/>
         <rect x="${f(-frame - 16 / k)}" y="${f(wh + frame + 8 / k)}" width="${f(ww + frame * 2 + 32 / k)}" height="${f(3 / k)}" rx="${f(1.5 / k)}" fill="#061019" opacity=".22"/>
         <rect class="ring" x="${f(-frame - 5)}" y="${f(-frame - 5)}" width="${f(ww + frame * 2 + 10)}" height="${f(wh + frame * 2 + 10)}" rx="${f(frameRadius + 4)}"/>
-      </g>
-      <g transform="translate(0 ${f(top)})">
-        ${captionHit('orbital', captionLayout.orbital.x)}
-        ${caption('orbital', captionLayout.orbital.x)}
       </g>
     </a>
 
