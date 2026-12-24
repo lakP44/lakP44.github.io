@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>락락의 아지트 — lakP44</title>
+<title>락락의 아지트</title>
 <meta name="description" content="락락의 아지트: ORBITAL, 북리뷰 에디터, Life Planner, @parallax.note, Book Capture">
 <meta name="theme-color" content="#1f2c33">
 <meta property="og:type" content="website">
@@ -132,13 +132,92 @@
     <p class="footer-copy"><strong>락락의 아지트</strong> · lakP44 Time-reactive studio</p>
     <div class="footer-links">
       <a href="#top">Back to Studio ↑</a>
+      <a href="#guestbook" id="footerGuestbookLink">방명록</a>
       <a href="https://github.com/lakP44" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       <a href="https://www.instagram.com/parallax.note/" target="_blank" rel="noopener noreferrer">@parallax.note ↗</a>
     </div>
   </div>
 </footer>
 
+<!-- 벽면 방명록 모달 / 모바일 바텀 시트 -->
+<div class="gb-backdrop" id="guestbookModal" hidden aria-hidden="true">
+  <div class="gb-sheet" role="dialog" aria-modal="true" aria-labelledby="gbTitle">
+    <div class="gb-handle" aria-hidden="true"><span></span></div>
+
+    <header class="gb-header">
+      <div class="gb-heading">
+        <span class="gb-eyebrow">WALL CORKBOARD</span>
+        <div class="gb-title-row">
+          <h2 class="gb-title" id="gbTitle">방명록</h2>
+          <span class="gb-total" id="gbTotal">0</span>
+        </div>
+      </div>
+      <div class="gb-header-actions">
+        <button type="button" class="gb-icon-btn" id="gbOwnerBtn" aria-label="주인장 모드" aria-pressed="false" title="주인장(락락) 모드">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="9" width="12" height="8" rx="2.2"/>
+            <path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>
+          </svg>
+        </button>
+        <button type="button" class="gb-icon-btn gb-close-btn" id="gbCloseBtn" aria-label="방명록 닫기">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 5l10 10M15 5 5 15"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="gb-owner-panel" id="gbOwnerPanel" hidden>
+      <div class="gb-owner-login" id="gbOwnerLogin">
+        <input type="password" id="gbPasscode" class="gb-input" placeholder="주인장 비밀번호 입력" autocomplete="current-password">
+        <button type="button" class="gb-btn-secondary" id="gbUnlockBtn">확인</button>
+      </div>
+      <div class="gb-owner-active" id="gbOwnerActive" hidden>
+        <span class="gb-owner-pill">✦ 락락 주인장 모드 활성화</span>
+        <button type="button" class="gb-link-btn" id="gbLogoutBtn">해제</button>
+      </div>
+      <p class="gb-owner-msg" id="gbOwnerMsg" hidden></p>
+    </div>
+
+    <div class="gb-notice" id="gbDemoNotice" hidden>
+      <strong>미리보기 모드</strong> · <code>guestbook.js</code>에 Supabase 키를 연결하면 모든 방문객과 실시간 공유됩니다.
+    </div>
+
+    <form class="gb-form" id="gbForm" novalidate>
+      <div class="gb-form-row">
+        <div class="gb-nick-wrap">
+          <input type="text" id="gbNickname" class="gb-input" placeholder="닉네임 (예: 지나가는 행인)" maxlength="20" required autocomplete="nickname" aria-label="닉네임">
+          <span class="gb-owner-tag" id="gbFormOwnerTag" hidden>✦ 주인장</span>
+        </div>
+        <div class="gb-colors" role="radiogroup" aria-label="메모지 색상">
+          <button type="button" class="gb-swatch is-selected" data-color="cream" role="radio" aria-checked="true" aria-label="크림색 메모지"></button>
+          <button type="button" class="gb-swatch" data-color="peach" role="radio" aria-checked="false" aria-label="살구색 메모지"></button>
+          <button type="button" class="gb-swatch" data-color="sage" role="radio" aria-checked="false" aria-label="세이지색 메모지"></button>
+          <button type="button" class="gb-swatch" data-color="lavender" role="radio" aria-checked="false" aria-label="라벤더색 메모지"></button>
+        </div>
+      </div>
+
+      <input type="text" id="gbWebsite" name="website" class="gb-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <textarea id="gbMessage" class="gb-textarea" rows="3" maxlength="240" placeholder="가볍게 인사나 떠오르는 생각을 편하게 남겨 보세요!" required aria-label="방명록 내용"></textarea>
+
+      <div class="gb-form-foot">
+        <span class="gb-counter" id="gbCounter">0 / 240</span>
+        <div class="gb-submit-group">
+          <span class="gb-status" id="gbStatus" role="status" aria-live="polite"></span>
+          <button type="submit" class="gb-submit" id="gbSubmitBtn">메모 붙이기</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="gb-body">
+      <div class="gb-list" id="gbList" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
 <script src="motion.js"></script>
 <script src="desk.js"></script>
+<script src="guestbook.js"></script>
 </body>
 </html>

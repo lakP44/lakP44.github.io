@@ -85,6 +85,23 @@
 
   let shelfPage = 0;
   let lastPageSize = 6;
+  let guestbookCount = null;
+
+  function updateGuestbookBadge() {
+    const badge = svg.querySelector('.gb-count-badge');
+    const txt = svg.querySelector('.gb-count-text');
+    if (!badge || !txt) return;
+    if (typeof guestbookCount === 'number' && guestbookCount > 0) {
+      txt.textContent = guestbookCount > 99 ? '99+' : String(guestbookCount);
+      badge.removeAttribute('display');
+    } else {
+      badge.setAttribute('display', 'none');
+    }
+  }
+  window.setGuestbookCount = count => {
+    guestbookCount = typeof count === 'number' ? count : null;
+    updateGuestbookBadge();
+  };
 
   /* ── 하단 Selected Works 실시간 검색 + 카테고리 필터 ────────────────── */
   function initWorksArchive() {
@@ -311,32 +328,43 @@
 
   /* ── 하단 프로젝트 도크 + 자동 페이지 전환 컨트롤 ───────────────────── */
   const dockLinks = new Map();
-  function renderDock(visibleItems, pageIndex, totalPages) {
+  function renderDock(visibleItems, pageIndex, totalPages, isCompact = false) {
     if (!dockEl) return;
     dockEl.innerHTML = '';
     dockLinks.clear();
 
-    for (const s of visibleItems) {
-      const a = document.createElement('a');
-      a.className = 'dock-item';
-      a.href = s.href;
-      a.dataset.site = s.id;
-      if (s.target) a.target = s.target;
-      if (s.rel) a.rel = s.rel;
-      a.setAttribute('aria-label', s.ariaLabel);
-      a.innerHTML = `<span class="dock-num">${esc(s.num)}</span><span>${esc(s.name)}</span><span class="dock-arrow" aria-hidden="true">↗</span>`;
+    if (isCompact) {
+      const explore = document.createElement('a');
+      explore.className = 'dock-item dock-explore';
+      explore.href = '#works';
+      explore.setAttribute('aria-label', `Selected Works 전체 ${siteList.length}개 작품 보기`);
+      explore.innerHTML = `<span class="dock-explore-label">Selected Works</span>` +
+        `<span class="dock-badge">${String(siteList.length).padStart(2, '0')}</span>` +
+        `<span class="dock-down" aria-hidden="true">↓</span>`;
+      dockEl.append(explore);
+    } else {
+      for (const s of visibleItems) {
+        const a = document.createElement('a');
+        a.className = 'dock-item';
+        a.href = s.href;
+        a.dataset.site = s.id;
+        if (s.target) a.target = s.target;
+        if (s.rel) a.rel = s.rel;
+        a.setAttribute('aria-label', s.ariaLabel);
+        a.innerHTML = `<span class="dock-num">${esc(s.num)}</span><span>${esc(s.name)}</span><span class="dock-arrow" aria-hidden="true">↗</span>`;
 
-      const activate = () => {
-        setActiveSite(s.id);
-        deskMotion.play(s.id);
-      };
-      const deactivate = () => setActiveSite(null);
-      a.addEventListener('pointerenter', activate);
-      a.addEventListener('pointerleave', deactivate);
-      a.addEventListener('focus', activate);
-      a.addEventListener('blur', deactivate);
-      dockEl.append(a);
-      dockLinks.set(s.id, a);
+        const activate = () => {
+          setActiveSite(s.id);
+          deskMotion.play(s.id);
+        };
+        const deactivate = () => setActiveSite(null);
+        a.addEventListener('pointerenter', activate);
+        a.addEventListener('pointerleave', deactivate);
+        a.addEventListener('focus', activate);
+        a.addEventListener('blur', deactivate);
+        dockEl.append(a);
+        dockLinks.set(s.id, a);
+      }
     }
 
     if (totalPages > 1) {
@@ -548,6 +576,16 @@
         dividers += `<rect x="${f(dx)}" y="${f(innerY)}" width="${f(dividerW)}" height="${f(innerH)}" fill="url(#shelfFrame)"/>` +
           `<rect x="${f(dx)}" y="${f(innerY)}" width="1.2" height="${f(innerH)}" fill="#fff3dd" opacity=".14"/>`;
       }
+    } else {
+      for (const bay of bays) {
+        if (!bay.hasDivider) continue;
+        const dw = bay.dividerW || 8;
+        const dx = bay.cx - dw / 2;
+        dividers += `<rect x="${f(dx - 3)}" y="${f(bay.y)}" width="3" height="${f(bay.h)}" fill="#090605" opacity=".18"/>` +
+          `<rect x="${f(dx + dw)}" y="${f(bay.y)}" width="3" height="${f(bay.h)}" fill="#090605" opacity=".14"/>` +
+          `<rect x="${f(dx)}" y="${f(bay.y)}" width="${f(dw)}" height="${f(bay.h)}" fill="url(#shelfFrame)"/>` +
+          `<rect x="${f(dx)}" y="${f(bay.y)}" width="1.2" height="${f(bay.h)}" fill="#fff3dd" opacity=".14"/>`;
+      }
     }
 
     return `<g class="shelf" pointer-events="none">
@@ -670,9 +708,8 @@
     'right-0': decorCeramicPlant,
     'right-1': decorCeramicPlant,
     'right-2': decorStudioAudio,
-    'grid-0-0': decorMonographs,
-    'grid-0-1': decorCeramicPlant,
-    'grid-1-0': decorArchiveBox
+    'mob-0': decorMonographs,
+    'mob-1': decorCeramicPlant
   };
 
   /* ── 8종 디자이너 오브젝트 프리셋 빌더 ──────────────────────────────── */
@@ -1101,7 +1138,7 @@
     const compactBay = bay.w < 165;
     const plateW = compactBay
       ? Math.max(64, bay.w - 10)
-      : Math.min(bay.w - 14, Math.max(118, bay.w * .78));
+      : Math.min(bay.w - 14, Math.max(118, Math.min(bay.w * .78, 204)));
     const plateX = bay.cx - plateW / 2;
     const fs = clamp(plateH * (compactBay ? .49 : .54), 10.5, 14.2);
     const baseline = plateY + plateH * .71;
@@ -1109,6 +1146,105 @@
     return `<g class="shelf-plate" pointer-events="none">
       <rect class="plate-bg" x="${f(plateX)}" y="${f(plateY)}" width="${f(plateW)}" height="${f(plateH)}" rx="${f(plateH / 2)}" fill="#140c08" fill-opacity=".22" stroke="#f5deb3" stroke-opacity=".26" stroke-width="1"/>
       <text class="name shelf-name shelf-name--${family}" data-label="${esc(item.id)}" data-maxw="${f(plateW - 14)}" data-maxh="${f(plateH - 4)}" x="${f(bay.cx)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="middle">${esc(item.name)}</text>
+    </g>`;
+  }
+
+  /* ── 벽면 우드 프레임 코르크보드 (방명록) ─────────────────────────────── */
+  function buildGuestbookBoard(b, compact) {
+    const { x, y, w, h } = b;
+    const bf = compact ? 7 : 9;
+    const bottomRail = compact ? 23 : 27;
+    const ix = x + bf, iy = y + bf;
+    const iw = Math.max(40, w - bf * 2);
+    const ih = Math.max(48, h - bf - bottomRail);
+    const cx = x + w / 2;
+    const noteScale = Math.min(iw / 122, ih / 146);
+    const plateH = compact ? 17 : 20;
+    const plateW = Math.min(w - 14, Math.max(66, w * .68));
+    const plateX = cx - plateW / 2;
+    const plateY = y + h - bottomRail + (bottomRail - plateH) / 2;
+    const fs = compact ? 10.5 : 12;
+    const baseline = plateY + plateH * .72;
+
+    // 코르크 보드 내부 질감용 결정적 점 패턴
+    let corkDots = '';
+    let s = 9187;
+    const r = () => ((s = (1664525 * s + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < 34; i++) {
+      const dx = ix + 5 + r() * (iw - 10);
+      const dy = iy + 5 + r() * (ih - 10);
+      const dr = .6 + r() * 1.1;
+      const dark = r() > .42;
+      corkDots += `<circle cx="${f(dx)}" cy="${f(dy)}" r="${f(dr)}" fill="${dark ? '#4d2d14' : '#f4d6b0'}" opacity="${dark ? '.18' : '.16'}"/>`;
+    }
+
+    const badgeR = compact ? 10.5 : 12;
+    const badgeX = x + w - 4;
+    const badgeY = y + 4;
+
+    return `<g class="guestbook-board" role="button" tabindex="0" aria-label="방명록 열기">
+      <!-- 벽면 걸이 못 & 얇은 황동 와이어 -->
+      <path d="M${f(cx - Math.min(26, w * .22))} ${f(y + 2)} L${f(cx)} ${f(y - 10)} L${f(cx + Math.min(26, w * .22))} ${f(y + 2)}" fill="none" stroke="#d5b378" stroke-opacity=".58" stroke-width="1.3" stroke-linejoin="round" pointer-events="none"/>
+      <circle cx="${f(cx)}" cy="${f(y - 10)}" r="2.6" fill="url(#brass)" pointer-events="none"/>
+      <!-- 클릭 히트 영역 -->
+      <rect x="${f(x - 4)}" y="${f(y - 12)}" width="${f(w + 8)}" height="${f(h + 16)}" rx="10" fill="transparent"/>
+      <!-- 벽면 그림자 -->
+      <rect x="${f(x + 4)}" y="${f(y + 7)}" width="${f(w)}" height="${f(h)}" rx="8" fill="#050a0c" opacity=".32" filter="url(#softBlur)" pointer-events="none"/>
+      <!-- 월넛 우드 프레임 -->
+      <rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="7" fill="url(#shelfFrame)"/>
+      <rect x="${f(x + .6)}" y="${f(y + .6)}" width="${f(w - 1.2)}" height="${f(h - 1.2)}" rx="6.4" fill="none" stroke="#fff4df" stroke-opacity=".18" stroke-width="1.1"/>
+      <!-- 코르크 보드 내부 -->
+      <rect x="${f(ix)}" y="${f(iy)}" width="${f(iw)}" height="${f(ih)}" rx="2.5" fill="url(#corkGrad)"/>
+      <rect x="${f(ix)}" y="${f(iy)}" width="${f(iw)}" height="${f(Math.min(12, ih * .1))}" fill="#1a0d05" opacity=".24"/>
+      <rect x="${f(ix)}" y="${f(iy)}" width="5" height="${f(ih)}" fill="#1a0d05" opacity=".16"/>
+      <g pointer-events="none">${corkDots}</g>
+      <!-- 핀으로 꽂힌 포스트잇 & 엽서 -->
+      <g clip-path="url(#corkClip)">
+        <g class="gb-notes-lift" transform="translate(${f(ix + iw / 2)} ${f(iy + ih / 2)}) scale(${f(noteScale)})">
+          <!-- 좌상단 크림 메모지 -->
+          <g class="gb-note gb-note-a" transform="translate(-28 -36) rotate(-4.5)">
+            <rect x="-23" y="-22" width="48" height="48" rx="2.5" fill="#2a1609" opacity=".24" transform="translate(2 3)"/>
+            <rect x="-24" y="-24" width="48" height="48" rx="2.5" fill="#faf1df"/>
+            <path d="M-15 -7 H12 M-15 2 H15 M-15 11 H4" stroke="#7d6b58" stroke-width="2.5" stroke-linecap="round" opacity=".72"/>
+            <circle cx="13" cy="11" r="2.6" fill="#e0a448"/>
+            <circle cx="0" cy="-18" r="3.4" fill="url(#brass)" stroke="#5c3e1b" stroke-width=".7"/>
+          </g>
+          <!-- 우상단 살구 메모지 -->
+          <g class="gb-note gb-note-b" transform="translate(27 -30) rotate(4.2)">
+            <rect x="-21" y="-21" width="44" height="46" rx="2.5" fill="#2a1609" opacity=".24" transform="translate(2 3)"/>
+            <rect x="-22" y="-23" width="44" height="46" rx="2.5" fill="#f6d8c3"/>
+            <path d="M-13 -6 H11 M-13 3 H13 M-13 12 H6" stroke="#855b48" stroke-width="2.4" stroke-linecap="round" opacity=".68"/>
+            <circle cx="0" cy="-17" r="3.4" fill="#d1644b" stroke="#66291c" stroke-width=".7"/>
+          </g>
+          <!-- 좌하단 세이지 메모지 -->
+          <g class="gb-note gb-note-c" transform="translate(-25 32) rotate(2.8)">
+            <rect x="-24" y="-20" width="50" height="44" rx="2.5" fill="#2a1609" opacity=".24" transform="translate(2 3)"/>
+            <rect x="-25" y="-22" width="50" height="44" rx="2.5" fill="#d8e4d7"/>
+            <path d="M-16 -5 H13 M-16 4 H16 M-16 12 H2" stroke="#4d6858" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+            <circle cx="0" cy="-16" r="3.3" fill="url(#brass)" stroke="#5c3e1b" stroke-width=".7"/>
+          </g>
+          <!-- 우하단 라벤더 미니 엽서 -->
+          <g class="gb-note gb-note-d" transform="translate(28 34) rotate(-5.2)">
+            <rect x="-20" y="-21" width="42" height="46" rx="2.5" fill="#2a1609" opacity=".24" transform="translate(2 3)"/>
+            <rect x="-21" y="-23" width="42" height="46" rx="2.5" fill="#e6dff0"/>
+            <path d="M-12 -5 H10 M-12 4 H12" stroke="#5e5275" stroke-width="2.4" stroke-linecap="round" opacity=".66"/>
+            <path d="M0 15 C-4 12 -6 9 -3.5 7.2 C-1.8 6 0 7.8 0 9 C0 7.8 1.8 6 3.5 7.2 C6 9 4 12 0 15 Z" fill="#cf6b5f" opacity=".82"/>
+            <circle cx="0" cy="-17" r="3.2" fill="#4f6c78" stroke="#22343d" stroke-width=".7"/>
+          </g>
+        </g>
+      </g>
+      <rect x="${f(ix)}" y="${f(iy)}" width="${f(iw)}" height="${f(ih)}" rx="2.5" fill="none" stroke="#0d0704" stroke-opacity=".46" stroke-width="1.2"/>
+      <!-- 하단 우드 프레임 명판 -->
+      <g class="shelf-plate" pointer-events="none">
+        <rect class="plate-bg" x="${f(plateX)}" y="${f(plateY)}" width="${f(plateW)}" height="${f(plateH)}" rx="${f(plateH / 2)}" fill="#140c08" fill-opacity=".26" stroke="#f5deb3" stroke-opacity=".3" stroke-width="1"/>
+        <text class="name shelf-name shelf-name--serif" x="${f(cx)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="middle">방명록</text>
+      </g>
+      <!-- 우측 상단 실시간 방명록 개수 핀 배지 -->
+      <g class="gb-count-badge" display="none" pointer-events="none">
+        <circle cx="${f(badgeX)}" cy="${f(badgeY)}" r="${f(badgeR)}" fill="#c85f46" stroke="#fff4df" stroke-opacity=".55" stroke-width="1.3"/>
+        <text class="gb-count-text" x="${f(badgeX)}" y="${f(badgeY + 3.6)}" font-size="${compact ? '9.5' : '10.5'}" font-family="var(--sans)" font-weight="700" fill="#fffaf0" text-anchor="middle"></text>
+      </g>
+      <rect class="ring" x="${f(x - 3)}" y="${f(y - 3)}" width="${f(w + 6)}" height="${f(h + 6)}" rx="9"/>
     </g>`;
   }
 
@@ -1125,12 +1261,14 @@
     const headerEl = document.querySelector('.site-header');
     const headerH = (headerEl && headerEl.getBoundingClientRect().height) || (wide ? 68 : 60);
     const FRAME = 11;
+    const winFrame = wide ? FRAME : 9;
     const seconds = (new Date().getSeconds() + new Date().getMilliseconds() / 1000).toFixed(2);
 
     let sceneH;
     let cabinets = [];
     let baysById = {};
     let winTop, winOuterLeft, winOuterW, winOuterH, wx, wy, ww, wh;
+    let boardBox = null;
     let centerL = 0, centerR = 0, centerW = 0, centerMid = vw / 2;
     let deskTop = 0, deskH = 0, deskPlaneH = 22, deskLeft = 0, deskRight = 0;
     let curtainBand = 0;
@@ -1196,84 +1334,107 @@
 
       cabinets = [makeTower('left', leftX), makeTower('right', rightX)];
 
-      curtainBand = clamp(centerW * .048, 22, 38);
+      curtainBand = clamp(centerW * .036, 18, 28);
+      const boardW = clamp(centerW * .255, 134, 192);
+      const wallGap = clamp(centerW * .038, 18, 30);
       const availWinH = Math.max(210, deskTop - stageTop - 36);
-      const maxWinW = Math.max(240, centerW - curtainBand * 2 - 28);
-      winOuterW = clamp(Math.min(maxWinW, availWinH * 1.12), 240, 560);
-      winOuterH = clamp(Math.min(availWinH, winOuterW * .90), 210, 468);
+      const maxWinW = Math.max(210, centerW - curtainBand * 2 - boardW - wallGap - 16);
+      winOuterW = clamp(Math.min(maxWinW, availWinH * 1.06), 210, 448);
+      winOuterH = clamp(Math.min(availWinH, winOuterW * .95), 210, 412);
       winTop = stageTop + Math.max(12, (deskTop - stageTop - winOuterH) * .42);
-      winOuterLeft = centerMid - winOuterW / 2;
-      ww = winOuterW - FRAME * 2;
-      wh = winOuterH - FRAME * 2;
-      wx = winOuterLeft + FRAME;
-      wy = winTop + FRAME;
+
+      const wallGroupW = (winOuterW + curtainBand * 2) + wallGap + boardW;
+      const wallGroupLeft = centerMid - wallGroupW / 2;
+      winOuterLeft = wallGroupLeft + curtainBand;
+      ww = winOuterW - winFrame * 2;
+      wh = winOuterH - winFrame * 2;
+      wx = winOuterLeft + winFrame;
+      wy = winTop + winFrame;
+
+      const boardH = clamp(winOuterH * .64, 178, 250);
+      boardBox = {
+        x: winOuterLeft + winOuterW + curtainBand + wallGap,
+        y: winTop + Math.max(10, (winOuterH - boardH) * .42),
+        w: boardW,
+        h: boardH
+      };
     } else {
-      const sidePad = clamp(vw * .045, 14, 36);
-      const contentW = Math.min(vw - sidePad * 2, 720);
-      const stageTop = headerH + 12;
+      const sidePad = clamp(vw * .042, 14, 32);
+      const shelfW = Math.min(vw - sidePad * 2, 620);
+      const shelfX = (vw - shelfW) / 2;
+      const stageTop = headerH + 20;
 
-      winOuterW = contentW;
-      winOuterLeft = (vw - winOuterW) / 2;
+      // 상단 벽면: [커튼 창문(좌)] + [우드 프레임 방명록 코르크보드(우)] — 외곽선을 하단 책장과 수직 정렬
+      curtainBand = clamp(vw * .03, 11, 17);
+      const wallGap = clamp(shelfW * .03, 10, 18);
+      const boardW = clamp(shelfW * .305, 102, 162);
+      winOuterW = Math.max(166, shelfW - curtainBand * 2 - wallGap - boardW);
+      winOuterLeft = shelfX + curtainBand;
       winTop = stageTop;
-      wh = clamp(Math.min(contentW * .58, vh * .32), 184, 306);
-      ww = winOuterW - FRAME * 2;
-      winOuterH = wh + FRAME * 2;
-      wx = winOuterLeft + FRAME;
-      wy = winTop + FRAME;
+      wh = clamp(Math.min(winOuterW * .92, vh * .24), 166, 232);
+      ww = winOuterW - winFrame * 2;
+      winOuterH = wh + winFrame * 2;
+      wx = winOuterLeft + winFrame;
+      wy = winTop + winFrame;
 
-      const shelfX = winOuterLeft;
-      const shelfW = contentW;
-      // 모바일: 눕힌 스마트폰이 자연스럽게 놓이는 슬림 월넛 책상 선반
-      const mobileDeskReserve = deskItem ? 84 : clamp(vw * .055, 22, 34);
-      const shelfTop = winTop + winOuterH + mobileDeskReserve;
-      deskLeft = winOuterLeft;
-      deskRight = winOuterLeft + winOuterW;
-      deskPlaneH = 28;
-      deskH = 54;
-      deskTop = shelfTop - deskH - 14;
+      const boardH = clamp(winOuterH * .84, 152, 206);
+      boardBox = {
+        x: shelfX + shelfW - boardW,
+        y: winTop + (winOuterH - boardH) * .44,
+        w: boardW,
+        h: boardH
+      };
+
+      // 창문 바로 아래 풀폭 월넛 책상 (태블릿에서는 책장보다 양옆 여유 오버행)
+      deskLeft = vw <= 640 ? 0 : Math.max(0, shelfX - 20);
+      deskRight = vw <= 640 ? vw : Math.min(vw, shelfX + shelfW + 20);
+      deskTop = winTop + winOuterH + 12;
+      deskPlaneH = clamp(vw * .085, 32, 38);
+      const apronH = deskItem ? 42 : 28;
+      deskH = deskPlaneH + apronH;
       centerMid = vw / 2;
-      const dividerW = 10;
+
+      // 책상 바로 아래 일체형 2단 빌트인 책장 (실물 비율 2슬롯 패킹 지원)
+      const shelfTop = deskTop + deskH - 2;
+      const innerX = shelfX + FRAME;
       const innerW = shelfW - FRAME * 2;
-      const colW = (innerW - dividerW) / 2;
-      const bayH = clamp(colW * .84, 130, 205);
-      const plankH = clamp(bayH * .175, 25, 31);
+      const bayH = clamp(shelfW * .41, 138, 178);
+      const plankH = clamp(bayH * .185, 25, 30);
       const rowH = bayH + plankH;
       const shelfH = rowH * 2 + FRAME * 2;
 
       const bays = [];
       for (let r = 0; r < 2; r++) {
-        for (let c = 0; c < 2; c++) {
-          const id = `grid-${r}-${c}`;
-          const bx = shelfX + FRAME + c * (colW + dividerW);
-          const by = shelfTop + FRAME + r * rowH;
-          const bay = {
-            id,
-            x: bx,
-            y: by,
-            w: colW,
-            h: bayH,
-            cx: bx + colW / 2,
-            surfaceY: by + bayH,
-            plankY: by + bayH,
-            plankH
-          };
-          bays.push(bay);
-          baysById[id] = bay;
-        }
+        const id = `mob-${r}`;
+        const by = shelfTop + FRAME + r * rowH;
+        const bay = {
+          id,
+          x: innerX,
+          y: by,
+          w: innerW,
+          h: bayH,
+          cx: innerX + innerW / 2,
+          surfaceY: by + bayH,
+          plankY: by + bayH,
+          plankH,
+          dividerW: 8,
+          hasDivider: false
+        };
+        bays.push(bay);
+        baysById[id] = bay;
       }
-      cabinets = [{ key: 'grid', x: shelfX, y: shelfTop, w: shelfW, h: shelfH, frame: FRAME, cols: 2, dividerW, bays }];
-      sceneH = Math.ceil(shelfTop + shelfH + 22);
+      cabinets = [{ key: 'mob', x: shelfX, y: shelfTop, w: shelfW, h: shelfH, frame: FRAME, cols: 1, dividerW: 0, bays }];
+      sceneH = Math.ceil(shelfTop + shelfH + 14);
     }
 
     /* ── 자동 칸 배정 & 2슬롯 패킹 + 페이지 분할 ──────────────────────── */
     const bayOrder = wide
       ? ['left-1', 'right-1', 'left-2', 'right-2', 'left-0', 'right-0']
-      : ['grid-0-0', 'grid-0-1', 'grid-1-0'];
+      : ['mob-0', 'mob-1'];
 
-    // PC: 한 행에 wide(2칸) 1개 또는 compact(1칸) 최대 2개를 나란히 패킹!
-    // 모바일: 각 칸이 이미 1열이므로 1칸당 1개씩 배정.
+    // PC·모바일 공통: 한 행에 wide(2슬롯) 1개 또는 compact(1슬롯) 최대 2개를 실물 비율로 패킹!
     const pages = [];
-    if (wide) {
+    {
       let curRows = bayOrder.map(id => ({ bayId: id, used: 0, items: [] }));
       const flushPage = () => {
         pages.push(curRows);
@@ -1292,21 +1453,10 @@
         target.used += need;
       }
       pages.push(curRows);
-    } else {
-      const perPage = bayOrder.length;
-      const numPages = Math.max(1, Math.ceil(shelfItems.length / perPage));
-      for (let p = 0; p < numPages; p++) {
-        const slice = shelfItems.slice(p * perPage, (p + 1) * perPage);
-        pages.push(bayOrder.map((id, i) => ({
-          bayId: id,
-          used: slice[i] ? 2 : 0,
-          items: slice[i] ? [slice[i]] : []
-        })));
-      }
     }
 
     const totalPages = pages.length;
-    const pageCapacity = wide ? bayOrder.length * 2 : bayOrder.length;
+    const pageCapacity = bayOrder.length * 2;
     if (lastPageSize !== pageCapacity) {
       shelfPage = Math.min(shelfPage, totalPages - 1);
       lastPageSize = pageCapacity;
@@ -1332,19 +1482,23 @@
       assignedBayIds.add(row.bayId);
 
       const count = row.items.length;
+      if (compact && count === 2) parentBay.hasDivider = true;
+
       row.items.forEach((item, subIdx) => {
-        // 한 행에 2개면 좌/우 반씩, 1개인데 compact(span=1)면 과대 확대되지 않도록 적정 폭으로 중앙 배치
+        // 한 행에 2개면 좌/우 반씩(모바일은 중앙 칸막이 고려), 1개인데 compact(span=1)면 과대 확대되지 않도록 적정 폭으로 중앙 배치
         let subBay;
         if (count === 2) {
-          const halfW = parentBay.w / 2;
+          const divW = parentBay.hasDivider ? (parentBay.dividerW || 8) : 0;
+          const halfW = (parentBay.w - divW) / 2;
+          const sxPos = parentBay.x + subIdx * (halfW + divW);
           subBay = {
             ...parentBay,
             id: parentBay.id,
-            x: parentBay.x + subIdx * halfW,
+            x: sxPos,
             w: halfW,
-            cx: parentBay.x + subIdx * halfW + halfW / 2
+            cx: sxPos + halfW / 2
           };
-        } else if (wide && item.span === 1) {
+        } else if (item.span === 1) {
           const singleW = parentBay.w * .62;
           subBay = {
             ...parentBay,
@@ -1383,24 +1537,20 @@
       if (bay && decorFn) decorMarkup += decorFn(bay);
     }
 
-    const bayCompactLamp = compact ? baysById['grid-1-1'] : null;
-    const compactLampMarkup = bayCompactLamp
-      ? `${baySpot(bayCompactLamp, bayCompactLamp.id)}${buildCompactLampBay(bayCompactLamp)}
-         <text x="${f(bayCompactLamp.cx)}" y="${f(bayCompactLamp.plankY + bayCompactLamp.plankH * .66)}" font-size="11" font-family="var(--sans)" font-weight="600" letter-spacing=".12em" fill="#f5deb3" opacity=".62" text-anchor="middle" pointer-events="none">STUDIO LAMP</text>`
-      : '';
+    const compactLampMarkup = '';
 
     const clipDefs = Object.values(baysById).map(bay =>
       `<clipPath id="clip-${bay.id}"><rect x="${f(bay.x)}" y="${f(bay.y)}" width="${f(bay.w)}" height="${f(bay.h + 2)}"/></clipPath>`
     ).join('');
 
     /* ── 창문 안 우주 (windowItem) ── */
-    const titlePx = wide ? clamp(ww * .068, 22, 32) : clamp(ww * .072, 20, 28);
-    const pr = wide ? clamp(ww * .058, 20, 32) : clamp(ww * .064, 17, 27);
+    const titlePx = wide ? clamp(ww * .072, 20, 30) : clamp(ww * .096, 16, 24);
+    const pr = wide ? clamp(ww * .062, 18, 28) : clamp(ww * .082, 14, 23);
     const sx = ww * .77, sy = wh * .27;
-    const rx = ww * .37, ry = wh * .62;
-    const orbitalX = compact ? 16 : 24;
+    const rx = wide ? ww * .37 : ww * .35, ry = wide ? wh * .62 : wh * .59;
+    const orbitalX = compact ? 10 : 20;
     const orbitalY = orbitalX + titlePx * .95;
-    const paneLeftW = Math.max(80, (ww / 2 - FRAME * .45) - orbitalX - 10);
+    const paneLeftW = Math.max(62, (ww / 2 - winFrame * .45) - orbitalX - 7);
 
     const winTitle = windowItem ? windowItem.name : 'ORBITAL';
     const winSub = windowItem ? `${windowItem.num} · ${windowItem.category.toUpperCase()}` : '01 · INTERACTIVE';
@@ -1447,25 +1597,28 @@
       <circle cy="-8" r="2.5" fill="#77644d"/><circle cy="8.5" r="2.5" fill="#77644d"/>
     </g>`;
 
-    const curtainMarkup = wide ? (() => {
-      const cw = curtainBand - 4;
+    const curtainMarkup = (() => {
+      const cw = Math.max(10, curtainBand - (wide ? 4 : 2));
       const cTop = winTop - 6;
-      const cBottom = Math.min(winTop + winOuterH + 4, deskTop - 10);
+      const cBottom = Math.min(winTop + winOuterH + (wide ? 4 : 5), deskTop - (wide ? 10 : 5));
       const cH = Math.max(80, cBottom - cTop);
       const sxScale = cw / 54;
+      const rodPad = wide ? 5 : 4;
+      const rodH = wide ? 5.5 : 4.5;
+      const finialR = wide ? 4.8 : 3.8;
       const drape = (x, flip) => `<g transform="translate(${f(x)} ${f(cTop)}) scale(${f(flip * sxScale)} 1)">
         <path d="M0 0 H54 C58 ${f(cH * .34)} 52 ${f(cH * .68)} 44 ${f(cH)} H4 C0 ${f(cH * .68)} 3 ${f(cH * .32)} 0 0 Z" fill="url(#curtainGrad)"/>
         <path d="M15 4 C19 ${f(cH * .34)} 16 ${f(cH * .68)} 13 ${f(cH - 2)} M34 3 C38 ${f(cH * .34)} 34 ${f(cH * .68)} 29 ${f(cH - 2)}" fill="none" stroke="#6d5a48" stroke-opacity=".14" stroke-width="4.2"/>
         <path d="M8 2 C11 ${f(cH * .34)} 8 ${f(cH * .66)} 6 ${f(cH - 3)}" fill="none" stroke="#fffaf0" stroke-opacity=".42" stroke-width="1.8"/>
       </g>`;
       return `<g pointer-events="none">
-        <rect x="${f(winOuterLeft - curtainBand - 5)}" y="${f(winTop - 12)}" width="${f(winOuterW + curtainBand * 2 + 10)}" height="5.5" rx="2.75" fill="url(#rodGrad)"/>
-        <circle cx="${f(winOuterLeft - curtainBand - 5)}" cy="${f(winTop - 9.25)}" r="4.8" fill="#a27d55"/>
-        <circle cx="${f(winOuterLeft + winOuterW + curtainBand + 5)}" cy="${f(winTop - 9.25)}" r="4.8" fill="#a27d55"/>
-        ${drape(winOuterLeft - curtainBand + 2, 1)}
-        ${drape(winOuterLeft + winOuterW + curtainBand - 2, -1)}
+        <rect x="${f(winOuterLeft - curtainBand - rodPad)}" y="${f(winTop - 11)}" width="${f(winOuterW + curtainBand * 2 + rodPad * 2)}" height="${f(rodH)}" rx="${f(rodH / 2)}" fill="url(#rodGrad)"/>
+        <circle cx="${f(winOuterLeft - curtainBand - rodPad)}" cy="${f(winTop - 11 + rodH / 2)}" r="${f(finialR)}" fill="#a27d55"/>
+        <circle cx="${f(winOuterLeft + winOuterW + curtainBand + rodPad)}" cy="${f(winTop - 11 + rodH / 2)}" r="${f(finialR)}" fill="#a27d55"/>
+        ${drape(winOuterLeft - curtainBand + (wide ? 2 : 1), 1)}
+        ${drape(winOuterLeft + winOuterW + curtainBand - (wide ? 2 : 1), -1)}
       </g>`;
-    })() : '';
+    })();
 
     const shelfMarkup = cabinets.map(renderCabinet).join('');
 
@@ -1566,37 +1719,84 @@
         <path d="M-29-55H-16V0H-17Q-29 0-29-12Z" fill="#000" opacity=".07"/>
         <ellipse cy="-55" rx="29" ry="6.2" fill="#fffdf5"/><ellipse cy="-55" rx="23.5" ry="4.2" fill="#5a3829"/>
       </g>`;
-    } else if (deskItem) {
-      // 모바일: 창문 아래 슬림 월넛 책상 상판 위에 자연스럽게 눕혀 둔 스마트폰
+    } else {
+      // 모바일: 창문 바로 아래 풀폭 월넛 빌트인 책상 + 스탠드 조명 + 중앙 스마트폰 + 머그컵
       const dw = deskRight - deskLeft;
       const apronY = deskTop + deskPlaneH;
       const apronH = deskH - deskPlaneH;
-      const deskSurfaceY = deskTop + deskPlaneH * .6;
-      const phoneScale = clamp(dw / 440, .72, .94);
-      const plateH = clamp(apronH - 5, 19, 21);
-      const plateY = apronY + (apronH - plateH) / 2;
+      const deskSurfaceY = deskTop + deskPlaneH * .54;
+      const drawerW = clamp(dw * .45, 146, 212);
+      const drawerH = Math.max(24, apronH - 10);
+      const drawerX = centerMid - drawerW / 2;
+      const drawerY = apronY + (apronH - drawerH) / 2;
+      const rxCorner = deskLeft === 0 ? 0 : 4;
 
-      deskMarkup = `<g class="mobile-desk-ledge" pointer-events="none">
-        <rect x="${f(deskLeft + 3)}" y="${f(deskTop + 5)}" width="${f(dw)}" height="${f(deskH)}" rx="6" fill="#050a0c" opacity=".26" filter="url(#softBlur)"/>
-        <rect x="${f(deskLeft)}" y="${f(deskTop)}" width="${f(dw)}" height="${f(deskPlaneH)}" rx="3" fill="url(#deskTopGrad)"/>
-        <rect x="${f(deskLeft)}" y="${f(deskTop)}" width="${f(dw)}" height="1.5" fill="#fff4df" opacity=".24"/>
-        <rect x="${f(deskLeft)}" y="${f(apronY)}" width="${f(dw)}" height="${f(apronH)}" rx="3" fill="url(#shelfLip)"/>
-        <rect x="${f(deskLeft)}" y="${f(apronY)}" width="${f(dw)}" height="1.4" fill="#140905" opacity=".32"/>
-        <!-- 좌측 미니 황동 펜 트레이 -->
-        <g transform="translate(${f(deskLeft + dw * .18)} ${f(deskSurfaceY)}) scale(.62)">
-          <rect x="-42" y="-5" width="84" height="7" rx="3.5" fill="url(#brass)"/>
-          <rect x="-32" y="-9.5" width="56" height="4.5" rx="2.2" fill="#1d2c3a"/>
-          <path d="M24 -9.5 L34 -7.25 L24 -5 Z" fill="#e2c082"/>
-        </g>
-        <!-- 우측 미니 아트북 2권 -->
-        <g transform="translate(${f(deskLeft + dw * .82)} ${f(deskSurfaceY)}) scale(.65)">
-          <rect x="-46" y="-13" width="92" height="13" rx="2.5" fill="#3a4c56"/>
-          <rect x="-38" y="-23" width="76" height="10" rx="2" fill="#dfd5c2"/>
+      deskMarkup = `<g class="built-in-desk mobile-desk" pointer-events="none">
+        <!-- 하부 책장 위로 떨어지는 책상 오버행 그림자 -->
+        <rect x="${f(deskLeft)}" y="${f(deskTop + deskH - 2)}" width="${f(dw)}" height="12" fill="#050a0c" opacity=".34" filter="url(#softBlur)"/>
+        <rect x="${f(deskLeft)}" y="${f(deskTop)}" width="${f(dw)}" height="${f(deskPlaneH)}" rx="${rxCorner}" fill="url(#deskTopGrad)"/>
+        <rect x="${f(deskLeft)}" y="${f(deskTop)}" width="${f(dw)}" height="1.8" fill="#fff4df" opacity=".24"/>
+        <rect x="${f(deskLeft)}" y="${f(apronY)}" width="${f(dw)}" height="${f(apronH)}" rx="${rxCorner}" fill="url(#deskGrad)"/>
+        <rect x="${f(deskLeft)}" y="${f(apronY)}" width="${f(dw)}" height="2" fill="#140905" opacity=".34"/>
+        <rect x="${f(deskLeft)}" y="${f(deskTop + deskH - 1.5)}" width="${f(dw)}" height="1.5" fill="#0d0604" opacity=".42"/>
+        <g class="desk-drawer">
+          <rect x="${f(drawerX)}" y="${f(drawerY)}" width="${f(drawerW)}" height="${f(drawerH)}" rx="5" fill="url(#drawerGrad)" stroke="#170d08" stroke-opacity=".34"/>
+          <rect x="${f(drawerX + 1.5)}" y="${f(drawerY + 1.5)}" width="${f(drawerW - 3)}" height="${f(drawerH - 3)}" rx="3.5" fill="none" stroke="#fff3dd" stroke-opacity=".12"/>
         </g>
       </g>`;
 
-      deskItemMarkup = buildDeskPhoneAnchor(deskItem, centerMid, deskSurfaceY, phoneScale, plateY, plateH);
-      if (!motionIds.phone) motionIds.phone = deskItem.id;
+      const lampScale = clamp(Math.min(dw / 880, (deskTop - winTop) * .50 / 250), .36, .52);
+      const lampX = deskLeft + clamp(dw * .088, 30, 68);
+      const mugScale = clamp(dw / 720, .46, .66);
+      const mugX = deskRight - clamp(dw * .125, 42, 82);
+
+      glowMarkup = `
+        <ellipse class="glow" cx="${f(lampX + 92 * lampScale)}" cy="${f(deskSurfaceY + 3)}" rx="${f(Math.min(180, dw * .36) * lampScale)}" ry="${f(15 * lampScale)}" fill="#ffdc98" opacity=".22" filter="url(#poolBlur)"/>
+        <circle class="glow" cx="${f(lampX + 86 * lampScale)}" cy="${f(deskSurfaceY - 210 * lampScale)}" r="${f(260 * lampScale)}" fill="url(#lampHalo)"/>`;
+
+      lampMarkup = `<g class="lamp" role="button" tabindex="0" aria-label="스탠드 켜고 끄기" aria-pressed="false" transform="translate(${f(lampX)} ${f(deskSurfaceY)}) scale(${f(lampScale)})">
+        <rect x="-66" y="-26" width="136" height="36" rx="16" fill="transparent"/>
+        <circle cx="44" cy="-232" r="72" fill="transparent"/>
+        <ellipse class="object-shadow" cy="3" rx="68" ry="6.5" filter="url(#softBlur)"/>
+        <path d="M-54 1Q-54-10-40-10H34Q50-10 53 1Z" fill="url(#lampGreen)"/>
+        <ellipse cy="-9.5" rx="26" ry="3" fill="#fff" opacity=".13"/>
+        <path d="M6-12L-18-126" fill="none" stroke="url(#brass)" stroke-width="7.2" stroke-linecap="round"/>
+        <path d="M-18-126L46-236" fill="none" stroke="url(#brass)" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="6" cy="-12" r="7.8" fill="#b88d51"/>
+        <circle cx="-18" cy="-126" r="7.8" fill="#c49b5c" stroke="#7e5b34" stroke-width="1.6"/>
+        <g transform="translate(46 -236) rotate(-36)">
+          <path class="glow beam" d="M-50 42H50L164 340H-152Z" fill="url(#beam)" filter="url(#beamBlur)"/>
+          <circle class="glow" cy="43" r="54" fill="url(#lampHalo)"/>
+          <circle class="bulb-glow" cy="44" r="38" fill="#ffd88c"/>
+          <path d="M-36-9Q0-25 36-9L56 42H-56Z" fill="url(#shadeGreen)"/>
+          <path d="M-29-8Q0-20 29-8" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+          <ellipse cy="42" rx="56" ry="8.5" fill="#203a33"/>
+          <ellipse class="bulb" cy="42" rx="48" ry="6" fill="#f5e4b9"/>
+          <rect x="-4" y="-25" width="8" height="11" rx="3" fill="#c9a369"/>
+          <circle cy="-28" r="4" fill="#d8b77e"/>
+        </g>
+        <rect class="ring" x="-96" y="-304" width="236" height="314" rx="18"/>
+      </g>`;
+
+      mugMarkup = `<g pointer-events="none" transform="translate(${f(mugX)} ${f(deskSurfaceY)}) scale(${f(mugScale)})">
+        <ellipse class="object-shadow" cy="2" rx="42" ry="5.5" filter="url(#softBlur)"/>
+        <g class="steam" fill="none" stroke="#fffaf0" stroke-width="4" stroke-linecap="round">
+          <path d="M-10-66Q-19-79-10-90T-10-112"/><path d="M10-66Q1-79 10-90T10-112"/><path d="M0-66Q-8-77 0-87T0-104" opacity=".55"/>
+        </g>
+        <path d="M30-42Q54-42 50-26T28-14" fill="none" stroke="#f5efe3" stroke-width="7.2"/>
+        <path d="M-29-55H29V-12Q29 0 17 0H-17Q-29 0-29-12Z" fill="url(#mugGrad)"/>
+        <path d="M-29-55H-16V0H-17Q-29 0-29-12Z" fill="#000" opacity=".07"/>
+        <ellipse cy="-55" rx="29" ry="6.2" fill="#fffdf5"/><ellipse cy="-55" rx="23.5" ry="4.2" fill="#5a3829"/>
+      </g>`;
+
+      if (deskItem) {
+        const phoneScale = clamp(dw / 480, .70, .88);
+        const phoneSurfaceY = deskTop + deskPlaneH * .44;
+        const plateH = clamp(drawerH - 9, 19, 22);
+        const plateY = drawerY + (drawerH - plateH) / 2;
+        deskItemMarkup = buildDeskPhoneAnchor(deskItem, centerMid, phoneSurfaceY, phoneScale, plateY, plateH);
+        if (!motionIds.phone) motionIds.phone = deskItem.id;
+      }
     }
 
     /* ── 최종 SVG 조립 ── */
@@ -1615,6 +1815,7 @@
       <linearGradient id="rodGrad" x2="0" y2="1"><stop offset="0" stop-color="#b58d5c"/><stop offset="1" stop-color="#684b31"/></linearGradient>
       <linearGradient id="latchGrad" x1="0" x2="1"><stop offset="0" stop-color="#d2b27c"/><stop offset=".5" stop-color="#f3dbae"/><stop offset="1" stop-color="#a78555"/></linearGradient>
       <linearGradient id="shelfFrame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#866246"/><stop offset=".52" stop-color="#634632"/><stop offset="1" stop-color="#473022"/></linearGradient>
+      <linearGradient id="corkGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ba8b5e"/><stop offset=".55" stop-color="#9e6f46"/><stop offset="1" stop-color="#875c37"/></linearGradient>
       <linearGradient id="shelfBack" x2="0" y2="1"><stop offset="0" stop-color="#261c17"/><stop offset=".55" stop-color="#31241d"/><stop offset="1" stop-color="#3b2b22"/></linearGradient>
       <linearGradient id="shelfLip" x2="0" y2="1"><stop offset="0" stop-color="#75563f"/><stop offset=".45" stop-color="#5f4432"/><stop offset="1" stop-color="#3b281e"/></linearGradient>
       <radialGradient id="shelfSpot" cx="50%" cy="22%" r="72%"><stop offset="0" stop-color="#ffe7b3" stop-opacity=".28"/><stop offset=".55" stop-color="#d49e6a" stop-opacity=".09"/><stop offset="1" stop-color="#8b5b3b" stop-opacity="0"/></radialGradient>
@@ -1628,6 +1829,7 @@
       <clipPath id="pane"><rect width="${f(ww)}" height="${f(wh)}" rx="2"/></clipPath>
       <clipPath id="deskPhoneScreenClip"><rect x="-58" y="-22" width="116" height="56" rx="9"/></clipPath>
       <clipPath id="shelfPhoneScreenClip"><rect x="-41" y="-179" width="82" height="172" rx="11"/></clipPath>
+      ${boardBox ? `<clipPath id="corkClip"><rect x="${f(boardBox.x + (compact ? 7 : 9))}" y="${f(boardBox.y + (compact ? 7 : 9))}" width="${f(Math.max(40, boardBox.w - (compact ? 14 : 18)))}" height="${f(Math.max(48, boardBox.h - (compact ? 30 : 36)))}" rx="2.5"/></clipPath>` : ''}
       ${clipDefs}
       <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#bcd4ff" stop-opacity=".08"/><stop offset=".48" stop-color="#fff3d9" stop-opacity=".64"/><stop offset="1" stop-color="#fff8e7" stop-opacity=".26"/></linearGradient>
       <linearGradient id="rocketHull" x1="0" x2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#f7ead6"/><stop offset="1" stop-color="#bdb8b0"/></linearGradient>
@@ -1667,9 +1869,9 @@
 
     <a class="sky" data-site="${esc(windowItem ? windowItem.id : 'orbital')}" href="${esc(windowItem ? windowItem.href : '#')}" aria-label="${esc(windowItem ? windowItem.ariaLabel : 'ORBITAL')}">
       <g transform="translate(${f(wx)} ${f(wy)})">
-        <rect x="${f(-FRAME + 5)}" y="${f(-FRAME + 9)}" width="${f(ww + FRAME * 2)}" height="${f(wh + FRAME * 2)}" rx="${FRAME + 2}" fill="#070e16" opacity=".24" filter="url(#softBlur)"/>
-        <rect x="${-FRAME}" y="${-FRAME}" width="${f(ww + FRAME * 2)}" height="${f(wh + FRAME * 2)}" rx="5" fill="url(#frameGrad)"/>
-        <rect x="${-FRAME}" y="${-FRAME}" width="${f(ww + FRAME * 2)}" height="${f(wh + FRAME * 2)}" rx="5" fill="none" stroke="#fffaf0" stroke-opacity=".36" stroke-width="1.2"/>
+        <rect x="${f(-winFrame + 5)}" y="${f(-winFrame + 9)}" width="${f(ww + winFrame * 2)}" height="${f(wh + winFrame * 2)}" rx="${winFrame + 2}" fill="#070e16" opacity=".24" filter="url(#softBlur)"/>
+        <rect x="${-winFrame}" y="${-winFrame}" width="${f(ww + winFrame * 2)}" height="${f(wh + winFrame * 2)}" rx="5" fill="url(#frameGrad)"/>
+        <rect x="${-winFrame}" y="${-winFrame}" width="${f(ww + winFrame * 2)}" height="${f(wh + winFrame * 2)}" rx="5" fill="none" stroke="#fffaf0" stroke-opacity=".36" stroke-width="1.2"/>
         <g clip-path="url(#pane)">
           <rect width="${f(ww)}" height="${f(wh)}" fill="url(#sky)"/>
           <g class="nebula">
@@ -1698,18 +1900,19 @@
           </g>
           ${glassLine}
           ${orbitalLabel}
-          <rect x="${f(ww / 2 - FRAME * .45)}" y="0" width="${f(FRAME * .9)}" height="${f(wh)}" fill="url(#frameGrad)"/>
-          <rect x="${f(ww / 2 - FRAME * .45 - 4)}" y="0" width="4" height="${f(wh)}" fill="#061124" opacity=".11"/>
+          <rect x="${f(ww / 2 - winFrame * .45)}" y="0" width="${f(winFrame * .9)}" height="${f(wh)}" fill="url(#frameGrad)"/>
+          <rect x="${f(ww / 2 - winFrame * .45 - 4)}" y="0" width="4" height="${f(wh)}" fill="#061124" opacity=".11"/>
         </g>
         ${latch}
-        <rect x="${f(-FRAME - 14)}" y="${f(wh + FRAME - 3)}" width="${f(ww + FRAME * 2 + 28)}" height="10" rx="4" fill="url(#sillGrad)"/>
-        <rect x="${f(-FRAME - 14)}" y="${f(wh + FRAME + 7)}" width="${f(ww + FRAME * 2 + 28)}" height="3" rx="1.5" fill="#061019" opacity=".22"/>
-        <rect class="ring" x="${-FRAME - 4}" y="${-FRAME - 4}" width="${f(ww + FRAME * 2 + 8)}" height="${f(wh + FRAME * 2 + 8)}" rx="7"/>
+        <rect x="${f(-winFrame - (compact ? 8 : 14))}" y="${f(wh + winFrame - 3)}" width="${f(ww + winFrame * 2 + (compact ? 16 : 28))}" height="${compact ? 8 : 10}" rx="4" fill="url(#sillGrad)"/>
+        <rect x="${f(-winFrame - (compact ? 8 : 14))}" y="${f(wh + winFrame + (compact ? 5 : 7))}" width="${f(ww + winFrame * 2 + (compact ? 16 : 28))}" height="3" rx="1.5" fill="#061019" opacity=".22"/>
+        <rect class="ring" x="${-winFrame - 4}" y="${-winFrame - 4}" width="${f(ww + winFrame * 2 + 8)}" height="${f(wh + winFrame * 2 + 8)}" rx="7"/>
       </g>
     </a>
 
     ${curtainMarkup}
-    ${wide ? `<g class="sky-ring" transform="translate(${f(wx)} ${f(wy)})" pointer-events="none"><rect class="ring" x="${-FRAME - 4}" y="${-FRAME - 4}" width="${f(ww + FRAME * 2 + 8)}" height="${f(wh + FRAME * 2 + 8)}" rx="7"/></g>` : ''}
+    ${boardBox ? buildGuestbookBoard(boardBox, compact) : ''}
+    ${wide ? `<g class="sky-ring" transform="translate(${f(wx)} ${f(wy)})" pointer-events="none"><rect class="ring" x="${-winFrame - 4}" y="${-winFrame - 4}" width="${f(ww + winFrame * 2 + 8)}" height="${f(wh + winFrame * 2 + 8)}" rx="7"/></g>` : ''}
     ${glowMarkup}
     ${projectAnchorsMarkup}
     ${compactLampMarkup}
@@ -1740,7 +1943,7 @@
     const dockItems = [windowItem, ...pageItems, deskItem]
       .filter(Boolean)
       .sort((a, b) => a.index - b.index);
-    renderDock(dockItems, shelfPage, totalPages);
+    renderDock(dockItems, shelfPage, totalPages, compact);
 
     for (const a of svg.querySelectorAll('a[data-site]')) {
       const id = a.dataset.site;
@@ -1763,7 +1966,20 @@
       };
     }
 
-    const shipScale = wide ? clamp(ww * .00148, .66, .98) : clamp(ww * .0019, .54, .84);
+    const gbBoard = svg.querySelector('.guestbook-board');
+    if (gbBoard) {
+      const openGb = () => { if (typeof window.openGuestbook === 'function') window.openGuestbook(); };
+      gbBoard.onclick = openGb;
+      gbBoard.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openGb();
+        }
+      };
+      updateGuestbookBadge();
+    }
+
+    const shipScale = wide ? clamp(ww * .00162, .60, .92) : clamp(ww * .00205, .38, .62);
     deskMotion.start(svg, {
       rx, ry, sx, sy, ww, wh, shipScale,
       playBook,
