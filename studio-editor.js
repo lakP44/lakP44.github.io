@@ -305,6 +305,11 @@
   const nameInput = document.getElementById('sdItemName');
   const hrefInput = document.getElementById('sdItemHref');
   const noteInput = document.getElementById('sdItemNote');
+  const inWorksInput = document.getElementById('sdItemInWorks');
+  const worksFieldsEl = document.getElementById('sdWorksFields');
+  const worksHintEl = document.getElementById('sdWorksHint');
+  const categoryInput = document.getElementById('sdItemCategory');
+  const descInput = document.getElementById('sdItemDesc');
 
   const dragGhostEl = document.getElementById('studioDragGhost');
   const dragPreviewEl = document.getElementById('sdDragPreview');
@@ -591,6 +596,37 @@
     if (nameInput) { nameInput.value = cfg ? cfg.name : ''; nameInput.disabled = disabled; }
     if (hrefInput) { hrefInput.value = cfg ? cfg.href : ''; hrefInput.disabled = disabled; }
     if (noteInput) { noteInput.value = cfg ? cfg.note : ''; noteInput.disabled = disabled; }
+
+    const isStaticWork = Boolean(cfg && desk.isStaticWorkSlot && desk.isStaticWorkSlot(cfg));
+    const showInWorks = Boolean(cfg && (cfg.showInWorks || isStaticWork));
+    if (inWorksInput) {
+      inWorksInput.checked = showInWorks;
+      inWorksInput.disabled = disabled || isStaticWork;
+    }
+    if (worksFieldsEl) {
+      worksFieldsEl.hidden = !cfg || isStaticWork || !cfg.showInWorks;
+    }
+    if (categoryInput) {
+      categoryInput.value = cfg && cfg.category ? cfg.category : '';
+      categoryInput.disabled = disabled || isStaticWork;
+    }
+    if (descInput) {
+      descInput.value = cfg && cfg.desc ? cfg.desc : '';
+      descInput.disabled = disabled || isStaticWork;
+    }
+    if (worksHintEl) {
+      if (!cfg) {
+        worksHintEl.hidden = true;
+      } else if (isStaticWork) {
+        worksHintEl.textContent = '기본 Works에 이미 등록된 프로젝트입니다';
+        worksHintEl.hidden = false;
+      } else if (cfg.showInWorks && (!cfg.name.trim() || !cfg.href.trim())) {
+        worksHintEl.textContent = '이름표와 링크 URL을 입력하면 Works 카드에 나타납니다';
+        worksHintEl.hidden = false;
+      } else {
+        worksHintEl.hidden = true;
+      }
+    }
   }
 
   function renderDockUI() {
@@ -647,6 +683,9 @@
       note: prev ? prev.note : '',
       accent: obj.accent
     };
+    if (prev && prev.showInWorks) nextEntry.showInWorks = true;
+    if (prev && prev.category) nextEntry.category = prev.category;
+    if (prev && prev.desc) nextEntry.desc = prev.desc;
     if (preserveBooks) nextEntry.books = prev.books;
     draftSlots[targetKey] = nextEntry;
 
@@ -945,6 +984,32 @@
 
   if (clearSlotBtn) clearSlotBtn.addEventListener('click', () => clearSlot(selectedKey));
 
+  function updateWorksHintState() {
+    if (!draftSlots) return;
+    const cfg = draftSlots[selectedKey];
+    const isStaticWork = Boolean(cfg && desk.isStaticWorkSlot && desk.isStaticWorkSlot(cfg));
+    if (inWorksInput) {
+      inWorksInput.checked = Boolean(cfg && (cfg.showInWorks || isStaticWork));
+      inWorksInput.disabled = !cfg || isStaticWork;
+    }
+    if (worksFieldsEl) {
+      worksFieldsEl.hidden = !cfg || isStaticWork || !cfg.showInWorks;
+    }
+    if (worksHintEl) {
+      if (!cfg) {
+        worksHintEl.hidden = true;
+      } else if (isStaticWork) {
+        worksHintEl.textContent = '기본 Works에 이미 등록된 프로젝트입니다';
+        worksHintEl.hidden = false;
+      } else if (cfg.showInWorks && (!String(cfg.name || '').trim() || !String(cfg.href || '').trim())) {
+        worksHintEl.textContent = '이름표와 링크 URL을 입력하면 Works 카드에 나타납니다';
+        worksHintEl.hidden = false;
+      } else {
+        worksHintEl.hidden = true;
+      }
+    }
+  }
+
   function bindPropField(el, field) {
     if (!el) return;
     el.addEventListener('input', () => {
@@ -952,11 +1017,25 @@
       draftSlots[selectedKey][field] = el.value;
       dirty = true;
       desk.applySlots(draftSlots);
+      if (field === 'name' || field === 'href') updateWorksHintState();
     });
   }
   bindPropField(nameInput, 'name');
   bindPropField(hrefInput, 'href');
   bindPropField(noteInput, 'note');
+  bindPropField(categoryInput, 'category');
+  bindPropField(descInput, 'desc');
+
+  if (inWorksInput) {
+    inWorksInput.addEventListener('change', () => {
+      if (!draftSlots || !draftSlots[selectedKey]) return;
+      if (inWorksInput.checked) draftSlots[selectedKey].showInWorks = true;
+      else delete draftSlots[selectedKey].showInWorks;
+      dirty = true;
+      desk.applySlots(draftSlots);
+      renderSelectedProps();
+    });
+  }
 
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {

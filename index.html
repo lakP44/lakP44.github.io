@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261224al">
+<link rel="stylesheet" href="style.css?v=20261224am">
 </head>
 <body>
 <header class="site-header">
@@ -459,6 +459,17 @@
           <input type="text" id="sdItemName" class="gb-input sd-compact-input" maxlength="28" placeholder="이름표 (비우면 명판 없는 장식)">
           <input type="url" id="sdItemHref" class="gb-input sd-compact-input" maxlength="300" placeholder="링크 URL (예: /orbital_english/ 또는 https://...)">
         </div>
+        <div class="sd-works-bar">
+          <label class="sd-works-check">
+            <input type="checkbox" id="sdItemInWorks">
+            <span>Selected Works에도 표시</span>
+          </label>
+          <span class="sd-works-hint" id="sdWorksHint" hidden></span>
+        </div>
+        <div class="sd-works-fields" id="sdWorksFields" hidden>
+          <input type="text" id="sdItemCategory" class="gb-input sd-compact-input" maxlength="28" placeholder="카테고리 (예: Web App, Tool)">
+          <input type="text" id="sdItemDesc" class="gb-input sd-compact-input" maxlength="140" placeholder="Works 카드 한 줄 설명 (비우면 클릭 메모 사용)">
+        </div>
       </div>
       <textarea id="sdItemNote" class="gb-textarea sd-compact-note" rows="2" maxlength="400" placeholder="클릭 메모 (선택 · 링크를 비우고 적으면 '요즘 읽는 책' 같은 팝업으로 열립니다)"></textarea>
     </div>
@@ -471,12 +482,12 @@
   <span class="sd-drag-label" id="sdDragLabel"></span>
 </div>
 
-<script src="studio-auth.js?v=20261224al"></script>
-<script src="motion.js?v=20261224al"></script>
-<script src="studio-objects.js?v=20261224al"></script>
-<script src="desk.js?v=20261224al"></script>
-<script src="guestbook.js?v=20261224al"></script>
-<script src="studio-editor.js?v=20261224al"></script>
-<script src="studio-audio.js?v=20261224al"></script>
+<script src="studio-auth.js?v=20261224am"></script>
+<script src="motion.js?v=20261224am"></script>
+<script src="studio-objects.js?v=20261224am"></script>
+<script src="desk.js?v=20261224am"></script>
+<script src="guestbook.js?v=20261224am"></script>
+<script src="studio-editor.js?v=20261224am"></script>
+<script src="studio-audio.js?v=20261224am"></script>
 </body>
 </html>

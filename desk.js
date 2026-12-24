@@ -232,6 +232,11 @@
           note: String(v.note || '').trim().slice(0, 400),
           accent: /^#[0-9a-fA-F]{3,8}$/.test(String(v.accent || '')) ? v.accent : ''
         };
+        if (v.showInWorks) entry.showInWorks = true;
+        const cat = String(v.category || '').trim().slice(0, 28);
+        if (cat) entry.category = cat;
+        const desc = String(v.desc || '').trim().slice(0, 140);
+        if (desc) entry.desc = desc;
         const books = normalizeBooks(v.books);
         if (books.length) entry.books = books;
         out[m.key] = entry;
@@ -280,17 +285,29 @@
     updateGuestbookBadge();
   };
 
-  /* ── 하단 Selected Works 실시간 검색 + 카테고리 필터 ────────────────── */
+  /* ── 하단 Selected Works 실시간 검색 + 카테고리 필터 + 커스텀 슬롯 동기화 ── */
+  const normHref = h => String(h || '').trim().replace(/\/+$/, '').toLowerCase();
+  const staticSiteIds = new Set(siteList.map(s => s.id));
+  const staticSiteHrefs = new Set(siteList.map(s => normHref(s.href)).filter(Boolean));
+  let allWorksList = [...siteList];
+
+  function isStaticWorkSlot(cfg) {
+    if (!cfg || typeof cfg !== 'object') return false;
+    if (cfg.id && staticSiteIds.has(cfg.id)) return true;
+    const h = normHref(cfg.href);
+    return Boolean(h && staticSiteHrefs.has(h));
+  }
+
+  let worksArchiveApi = null;
+
   function initWorksArchive() {
-    const categories = [...new Set(siteList.map(item => item.category).filter(Boolean))];
-    const allCats = categories.length >= 2 ? ['All', ...categories] : [];
     let activeCat = 'All';
     let query = '';
 
     const applyFilter = () => {
       const q = query.trim().toLowerCase();
       let visible = 0;
-      for (const item of siteList) {
+      for (const item of allWorksList) {
         const catOk = activeCat === 'All' || item.category === activeCat;
         const hay = `${item.name} ${item.category} ${item.desc} ${item.id}`.toLowerCase();
         const qOk = !q || hay.includes(q);
@@ -299,17 +316,21 @@
         if (show) visible++;
       }
       if (worksCountEl) {
-        worksCountEl.textContent = visible === siteList.length
-          ? `${String(siteList.length).padStart(2, '0')} WORKS`
-          : `${visible} / ${siteList.length}`;
+        worksCountEl.textContent = visible === allWorksList.length
+          ? `${String(allWorksList.length).padStart(2, '0')} WORKS`
+          : `${visible} / ${allWorksList.length}`;
       }
       if (worksEmptyEl) worksEmptyEl.hidden = visible > 0;
       if (searchClearEl) searchClearEl.hidden = !query;
     };
 
     const renderFilters = () => {
-      if (!filtersEl || !allCats.length) return;
+      if (!filtersEl) return;
+      const categories = [...new Set(allWorksList.map(item => item.category).filter(Boolean))];
+      const allCats = categories.length >= 2 ? ['All', ...categories] : [];
+      if (activeCat !== 'All' && !categories.includes(activeCat)) activeCat = 'All';
       filtersEl.innerHTML = '';
+      if (!allCats.length) return;
       for (const cat of allCats) {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -369,8 +390,86 @@
       });
     }
 
-    renderFilters();
-    applyFilter();
+    worksArchiveApi = {
+      refresh() {
+        renderFilters();
+        applyFilter();
+      }
+    };
+    worksArchiveApi.refresh();
+  }
+
+  function syncWorksFromSlots() {
+    if (!mainEl) return;
+    for (const old of mainEl.querySelectorAll('a[data-custom-work="1"]')) {
+      old.remove();
+    }
+    const slots = customSlots || buildDefaultSlots();
+    const added = [];
+    const seenHref = new Set(staticSiteHrefs);
+    let seq = siteList.length;
+
+    for (const m of STUDIO_SLOT_META) {
+      const cfg = slots[m.key];
+      if (!cfg || !cfg.showInWorks) continue;
+      const name = String(cfg.name || '').trim();
+      const rawHref = String(cfg.href || '').trim();
+      if (!name || !rawHref) continue;
+      if (!/^(https?:\/\/|\/)/i.test(rawHref)) continue;
+      if (isStaticWorkSlot(cfg)) continue;
+      const nh = normHref(rawHref);
+      if (seenHref.has(nh)) continue;
+      seenHref.add(nh);
+
+      seq += 1;
+      const num = String(seq).padStart(2, '0');
+      const category = String(cfg.category || '').trim() || 'Project';
+      const desc = String(cfg.desc || '').trim() || String(cfg.note || '').trim();
+      const isExternal = /^https?:\/\//i.test(rawHref);
+
+      const a = document.createElement('a');
+      a.id = cfg.id || `work-slot-${m.key}`;
+      a.className = 'work-card';
+      a.dataset.customWork = '1';
+      a.dataset.category = category;
+      a.href = rawHref;
+      if (isExternal) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.setAttribute('aria-label', `${name} (새 창)`);
+      }
+      a.innerHTML = `
+        <span class="work-num">${esc(num)}</span>
+        <span class="work-meta">${esc(category)}</span>
+        <strong class="work-name">${esc(name)}</strong>
+        <span class="work-desc">${esc(desc)}</span>
+        <span class="work-cta">${isExternal ? 'Visit Site' : 'Open Project'} <span aria-hidden="true">↗</span></span>`;
+      if (!hasHangul(name)) {
+        const wn = a.querySelector('.work-name');
+        if (wn) wn.style.fontFamily = 'var(--sans)';
+      }
+      mainEl.append(a);
+      added.push({
+        el: a,
+        index: seq - 1,
+        id: a.id,
+        href: rawHref,
+        target: isExternal ? '_blank' : '',
+        rel: isExternal ? 'noopener noreferrer' : '',
+        ariaLabel: isExternal ? `${name} (새 창)` : name,
+        name,
+        num,
+        category,
+        desc,
+        slot: m.key,
+        objectType: cfg.object,
+        span: 1,
+        accent: cfg.accent || ''
+      });
+    }
+
+    allWorksList = [...siteList, ...added];
+    if (worksArchiveApi) worksArchiveApi.refresh();
   }
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -523,9 +622,9 @@
       const explore = document.createElement('a');
       explore.className = 'dock-item dock-explore';
       explore.href = '#works';
-      explore.setAttribute('aria-label', `Selected Works 전체 ${siteList.length}개 작품 보기`);
+      explore.setAttribute('aria-label', `Selected Works 전체 ${allWorksList.length}개 작품 보기`);
       explore.innerHTML = `<span class="dock-explore-label">Selected Works</span>` +
-        `<span class="dock-badge">${String(siteList.length).padStart(2, '0')}</span>` +
+        `<span class="dock-badge">${String(allWorksList.length).padStart(2, '0')}</span>` +
         `<span class="dock-down" aria-hidden="true">↓</span>`;
       dockEl.append(explore);
     } else {
@@ -1373,7 +1472,7 @@
         stepRatio = 0.98;
         fs = Math.max(minFs, availH / (totalWgt * stepRatio));
       }
-      if (totalWgt * fs * stepRatio > availH) {
+      if (totalWgt * fs * stepRatio > availH + 0.5) {
         const maxWgt = availH / (fs * stepRatio);
         const kept = [];
         let acc = 0;
@@ -2370,7 +2469,7 @@
 
     const bayHit = bay => `<rect x="${f(bay.x)}" y="${f(bay.y)}" width="${f(bay.w)}" height="${f(bay.h + bay.plankH)}" rx="4" fill="transparent"/>`;
     const baySpot = (bay, clipId) => `<g clip-path="url(#clip-${clipId})" pointer-events="none">
-      <ellipse class="bay-spot" cx="${f(bay.cx)}" cy="${f(bay.y + bay.h * .36)}" rx="${f(bay.w * .54)}" ry="${f(bay.h * .52)}" fill="url(#shelfSpot)"/>
+      <ellipse class="bay-spot" cx="${f(bay.cx)}" cy="${f(bay.y + bay.h * .26)}" rx="${f(bay.w * .50)}" ry="${f(bay.h * .46)}" fill="url(#shelfSpot)"/>
     </g>`;
     const bayRing = bay => `<rect class="ring" x="${f(bay.x + 2)}" y="${f(bay.y + 2)}" width="${f(bay.w - 4)}" height="${f(bay.h + bay.plankH - 4)}" rx="6"/>`;
 
@@ -2384,6 +2483,9 @@
       const objSvg = OBJECT_BUILDERS[type](subBay, item, { seconds });
       const extraClass = type === 'phone' ? ' instagram-phone' : '';
       const plateMarkup = item.name ? shelfPlate(subBay, item) : '';
+      // 책상 위 슬롯(desk-*)은 상부 선반이 없으므로 허공에 뜨는 선반 스포트라이트(baySpot)를 생략
+      const isDeskBay = Boolean(parentBay && String(parentBay.id || '').startsWith('desk-'));
+      const spotMarkup = isDeskBay ? '' : baySpot(subBay, parentBay.id);
 
       if (isDecor) {
         return `<g class="shelf-decor-item" pointer-events="none">
@@ -2394,20 +2496,20 @@
       if (item.hasBooksPopup || (item.isBookshelf && item.books.length > 0)) {
         noteItemsById.set(item.id, item);
         return `<g class="shelf-item shelf-note-item shelf-books-item${extraClass}" role="button" tabindex="0" data-site="${esc(item.id)}" data-note-id="${esc(item.id)}" aria-label="${esc(item.ariaLabel)} 책 리스트 보기">
-          ${bayHit(subBay)}${baySpot(subBay, parentBay.id)}${objSvg}${plateMarkup}${bayRing(subBay)}
+          ${bayHit(subBay)}${spotMarkup}${objSvg}${plateMarkup}${bayRing(subBay)}
         </g>`;
       }
       if (item.href) {
         const targetAttr = item.target ? ` target="${esc(item.target)}"` : '';
         const relAttr = item.rel ? ` rel="${esc(item.rel)}"` : '';
         return `<a class="shelf-item${extraClass}" data-site="${esc(item.id)}" href="${esc(item.href)}"${targetAttr}${relAttr} aria-label="${esc(item.ariaLabel)}">
-          ${bayHit(subBay)}${baySpot(subBay, parentBay.id)}${objSvg}${plateMarkup}${bayRing(subBay)}
+          ${bayHit(subBay)}${spotMarkup}${objSvg}${plateMarkup}${bayRing(subBay)}
         </a>`;
       }
       if (item.note) {
         noteItemsById.set(item.id, item);
         return `<g class="shelf-item shelf-note-item${extraClass}" role="button" tabindex="0" data-site="${esc(item.id)}" data-note-id="${esc(item.id)}" aria-label="${esc(item.ariaLabel)} 메모 보기">
-          ${bayHit(subBay)}${baySpot(subBay, parentBay.id)}${objSvg}${plateMarkup}${bayRing(subBay)}
+          ${bayHit(subBay)}${spotMarkup}${objSvg}${plateMarkup}${bayRing(subBay)}
         </g>`;
       }
       const AUDIO_PROPS = new Set(['turntable', 'radio', 'musicbox']);
@@ -2419,7 +2521,7 @@
           ? Boolean(window.studioAudio && window.studioAudio.isLpPlaying && window.studioAudio.isLpPlaying())
           : Boolean(window.studioAudio && window.studioAudio.isPlaying && window.studioAudio.isPlaying());
         return `<g class="shelf-item shelf-audio-item${extraClass}" role="button" tabindex="0" data-audio-toggle="1" data-audio-prop="${esc(type)}" aria-pressed="${isPressed}" aria-label="${esc(audioLabel)}">
-          ${bayHit(subBay)}${baySpot(subBay, parentBay.id)}${objSvg}${plateMarkup}${bayRing(subBay)}
+          ${bayHit(subBay)}${spotMarkup}${objSvg}${plateMarkup}${bayRing(subBay)}
         </g>`;
       }
       return `<g class="shelf-decor-item" pointer-events="none">
@@ -2774,7 +2876,7 @@
         <g transform="translate(46 -236) rotate(-36)">
           <path class="glow beam" d="M-50 42H50L164 340H-152Z" fill="url(#beam)" filter="url(#beamBlur)"/>
           <circle class="glow" cy="43" r="54" fill="url(#lampHalo)"/>
-          <circle class="bulb-glow" cy="44" r="38" fill="#ffd88c"/>
+          <ellipse class="bulb-glow" cy="44" rx="46" ry="26" fill="url(#lampHalo)" filter="url(#softBlur)"/>
           <path d="M-36-9Q0-25 36-9L56 42H-56Z" fill="url(#shadeGreen)"/>
           <path d="M-29-8Q0-20 29-8" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
           <ellipse cy="42" rx="56" ry="8.5" fill="#203a33"/>
@@ -2831,7 +2933,7 @@
         <g transform="translate(46 -236) rotate(-36)">
           <path class="glow beam" d="M-50 42H50L164 340H-152Z" fill="url(#beam)" filter="url(#beamBlur)"/>
           <circle class="glow" cy="43" r="54" fill="url(#lampHalo)"/>
-          <circle class="bulb-glow" cy="44" r="38" fill="#ffd88c"/>
+          <ellipse class="bulb-glow" cy="44" rx="46" ry="26" fill="url(#lampHalo)" filter="url(#softBlur)"/>
           <path d="M-36-9Q0-25 36-9L56 42H-56Z" fill="url(#shadeGreen)"/>
           <path d="M-29-8Q0-20 29-8" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
           <ellipse cy="42" rx="56" ry="8.5" fill="#203a33"/>
@@ -2903,7 +3005,7 @@
       <linearGradient id="corkGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ba8b5e"/><stop offset=".55" stop-color="#9e6f46"/><stop offset="1" stop-color="#875c37"/></linearGradient>
       <linearGradient id="shelfBack" x2="0" y2="1"><stop offset="0" stop-color="#261c17"/><stop offset=".55" stop-color="#31241d"/><stop offset="1" stop-color="#3b2b22"/></linearGradient>
       <linearGradient id="shelfLip" x2="0" y2="1"><stop offset="0" stop-color="#75563f"/><stop offset=".45" stop-color="#5f4432"/><stop offset="1" stop-color="#3b281e"/></linearGradient>
-      <radialGradient id="shelfSpot" cx="50%" cy="22%" r="72%"><stop offset="0" stop-color="#ffe7b3" stop-opacity=".28"/><stop offset=".55" stop-color="#d49e6a" stop-opacity=".09"/><stop offset="1" stop-color="#8b5b3b" stop-opacity="0"/></radialGradient>
+      <radialGradient id="shelfSpot" cx="50%" cy="18%" r="72%"><stop offset="0" stop-color="#ffe7b3" stop-opacity=".20"/><stop offset=".55" stop-color="#d49e6a" stop-opacity=".06"/><stop offset="1" stop-color="#8b5b3b" stop-opacity="0"/></radialGradient>
       <radialGradient id="planetFill" cx="32%" cy="25%" r="82%"><stop offset="0" stop-color="#ffe3a8"/><stop offset=".27" stop-color="#f5a25c"/><stop offset=".58" stop-color="#d96750"/><stop offset=".82" stop-color="#893b65"/><stop offset="1" stop-color="#302143"/></radialGradient>
       <radialGradient id="planetShade" cx="72%" cy="76%" r="72%"><stop offset=".34" stop-color="#080b22" stop-opacity="0"/><stop offset="1" stop-color="#080b22" stop-opacity=".72"/></radialGradient>
       <radialGradient id="planetHalo"><stop offset="0" stop-color="#ffc276" stop-opacity=".27"/><stop offset=".48" stop-color="#a983ff" stop-opacity=".1"/><stop offset="1" stop-color="#7589ff" stop-opacity="0"/></radialGradient>
@@ -3178,10 +3280,12 @@
     WIDE_ROW_OBJECTS,
     isWide: () => lastWide,
     getSvg: () => svg,
+    isStaticWorkSlot,
     getDefaultSlots: () => JSON.parse(JSON.stringify(buildDefaultSlots())),
     getSlots: () => JSON.parse(JSON.stringify(customSlots || buildDefaultSlots())),
     applySlots(nextSlots) {
       customSlots = nextSlots ? normalizeSlots(nextSlots) : null;
+      syncWorksFromSlots();
       draw();
     },
     setDecoratorState(patch) {
@@ -3205,6 +3309,7 @@
   mountEl.append(svg);
   root.classList.add('drawn');
   initWorksArchive();
+  syncWorksFromSlots();
   draw();
   requestAnimationFrame(() => root.classList.add('ready'));
 
@@ -3214,6 +3319,7 @@
       .then(rows => {
         if (Array.isArray(rows) && rows[0] && rows[0].slots && Object.keys(rows[0].slots).length > 0) {
           customSlots = normalizeSlots(rows[0].slots);
+          syncWorksFromSlots();
           draw();
         }
       })

@@ -771,7 +771,7 @@ html.is-lp-playing #desk .shelf-audio-item[data-audio-prop="turntable"] .bay-spo
 #desk .glow{opacity:0;transition:opacity .65s ease;pointer-events:none}
 #desk.lit .glow{opacity:1}
 #desk .bulb-glow{opacity:0;transition:opacity .65s ease;pointer-events:none}
-#desk.lit .bulb-glow{opacity:.38}
+#desk.lit .bulb-glow{opacity:.65}
 #desk .lamp .bulb{transition:fill .55s ease}
 #desk.lit .lamp .bulb{fill:#fff1ba;filter:drop-shadow(0 0 8px rgba(255,214,126,.72))}
 
@@ -2608,6 +2608,43 @@ body.is-decorating .site-footer{
   user-select:text;
   -webkit-user-select:text
 }
+.sd-works-bar{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  min-height:24px
+}
+.sd-works-check{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font:600 12px/1.2 var(--sans);
+  color:var(--ink);
+  cursor:pointer;
+  user-select:none
+}
+.sd-works-check input[type="checkbox"]{
+  width:15px;
+  height:15px;
+  margin:0;
+  accent-color:var(--accent);
+  cursor:pointer
+}
+.sd-works-check input[type="checkbox"]:disabled{
+  opacity:.55;
+  cursor:default
+}
+.sd-works-hint{
+  font:500 11.5px/1.2 var(--sans);
+  color:var(--ink-muted)
+}
+.sd-works-fields{
+  display:grid;
+  grid-template-columns:.85fr 1.6fr;
+  gap:8px
+}
+.sd-works-fields[hidden]{display:none}
 
 /* 드래그 고스트 미리보기 */
 .sd-drag-ghost{
@@ -3121,6 +3158,7 @@ body.is-decorating .site-footer{
   .sd-item-thumb,
   .sd-item-thumb svg{width:54px;height:42px}
   .sd-props-inputs{grid-template-columns:1fr}
+  .sd-works-fields{grid-template-columns:1fr}
   .sd-compact-note{min-height:54px}
   .sb-intro{padding:8px 16px 0}
   .sb-shelf-box{margin:12px 16px 0}
