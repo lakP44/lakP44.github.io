@@ -1478,22 +1478,21 @@
       wy = winTop + winFrame;
 
       const boardX = winOuterLeft + winOuterW + curtainBand + wallGap;
-      const clockW = clamp(boardW * .74, 102, 138);
-      const clockH = clamp(clockW * .31, 34, 44);
-      const clockGap = clamp(winOuterH * .165, 52, 72);
+      const clockW = clamp(boardW * .70, 98, 130);
+      const clockH = clamp(clockW * .31, 32, 42);
       const boardH = clamp(winOuterH * .58, 168, 226);
-      const clockY = Math.max(stageTop + 10, winTop - 6);
-      const clockX = Math.min(centerR - clockW - 4, boardX + boardW - clockW + 14);
+      const clockY = winTop;
+      const boardY = Math.max(clockY + clockH + 46, winTop + winOuterH - boardH - 18);
 
       clockBox = {
-        x: clockX,
+        x: boardX + (boardW - clockW) / 2,
         y: clockY,
         w: clockW,
         h: clockH
       };
       boardBox = {
         x: boardX,
-        y: clockY + clockH + clockGap,
+        y: boardY,
         w: boardW,
         h: boardH
       };
@@ -1517,13 +1516,13 @@
       wy = winTop + winFrame;
 
       const boardX = shelfX + shelfW - boardW;
-      const clockW = clamp(boardW * .78, 80, 122);
-      const clockH = clamp(clockW * .33, 27, 37);
+      const clockW = clamp(boardW * .76, 78, 118);
+      const clockH = clamp(clockW * .33, 26, 36);
       const clockGap = 28;
       const boardH = clamp(winOuterH - clockH - clockGap - 4, 132, 176);
       clockBox = {
-        x: boardX + boardW - clockW,
-        y: winTop - 3,
+        x: boardX + (boardW - clockW) / 2,
+        y: winTop,
         w: clockW,
         h: clockH
       };
