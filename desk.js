@@ -250,12 +250,16 @@
   let timeModeIndex = 0;
   let lampByHand = null;
 
+  const realHour = () => {
+    const d = new Date();
+    return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  };
+
   const currentHour = () => {
     const mode = TIME_MODES[timeModeIndex];
     if (mode.hour !== null) return mode.hour;
     if (hasUrlHour) return ((+urlHourParam % 24) + 24) % 24;
-    const d = new Date();
-    return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+    return realHour();
   };
 
   const formatClock = h => {
@@ -311,13 +315,7 @@
       timeLabelEl.textContent = mode.label;
     }
 
-    const hhStr = String(Math.floor(h) % 24).padStart(2, '0');
-    const mmStr = String(Math.floor((h - Math.floor(h)) * 60)).padStart(2, '0');
-    for (const el of svg.querySelectorAll('.led-hh')) el.textContent = hhStr;
-    for (const el of svg.querySelectorAll('.led-mm')) el.textContent = mmStr;
-    const ledDot = svg.querySelector('.led-mode-dot');
-    if (ledDot) ledDot.setAttribute('fill', mode.key === 'auto' ? '#fffaf0' : '#f3c16d');
-
+    updateWallClockDisplay(realHour());
     deskMotion.hour(h);
   }
 
@@ -1158,49 +1156,130 @@
     </g>`;
   }
 
-  /* ── 벽면 월넛 우드 화이트 LED 디지털 시계 ─────────────────────────────── */
+  /* ── 벽면 월넛 원목 프레임 + 다크 스모크 글래스 7-세그먼트 화이트 LED 시계 ── */
+  const SEG_PATHS = [
+    'M3.2 0H18.8L20.5 1.8L18.3 3.6H3.7L1.5 1.8Z',          // a (top)
+    'M20.9 2.5L22 3.6V16.8L20.5 18.2L18.4 16.3V4.6Z',      // b (top-right)
+    'M20.5 19.8L22 21.2V34.4L20.9 35.5L18.4 33.4V21.7Z',   // c (bot-right)
+    'M3.7 34.4H18.3L20.5 36.2L18.8 38H3.2L1.5 36.2Z',      // d (bottom)
+    'M1.5 19.8L3.6 21.7V33.4L1.1 35.5L0 34.4V21.2Z',       // e (bot-left)
+    'M1.1 2.5L3.6 4.6V16.3L1.5 18.2L0 16.8V3.6Z',          // f (top-left)
+    'M3.6 17.2H18.4L20.2 19L18.4 20.8H3.6L1.8 19Z'         // g (middle)
+  ];
+  const DIGIT_MASKS = {
+    ' ': [0, 0, 0, 0, 0, 0, 0],
+    '0': [1, 1, 1, 1, 1, 1, 0],
+    '1': [0, 1, 1, 0, 0, 0, 0],
+    '2': [1, 1, 0, 1, 1, 0, 1],
+    '3': [1, 1, 1, 1, 0, 0, 1],
+    '4': [0, 1, 1, 0, 0, 1, 1],
+    '5': [1, 0, 1, 1, 0, 1, 1],
+    '6': [1, 0, 1, 1, 1, 1, 1],
+    '7': [1, 1, 1, 0, 0, 0, 0],
+    '8': [1, 1, 1, 1, 1, 1, 1],
+    '9': [1, 1, 1, 1, 0, 1, 1]
+  };
+
+  function getClockDigits12(h) {
+    const h24 = Math.floor(h) % 24;
+    const mm = Math.floor((h - Math.floor(h)) * 60);
+    const isPm = h24 >= 12;
+    const h12 = h24 % 12 || 12;
+    const hh = String(h12).padStart(2, ' ');
+    const ms = String(mm).padStart(2, '0');
+    return { chars: [hh[0], hh[1], ms[0], ms[1]], isPm };
+  }
+
+  function updateWallClockDisplay(h) {
+    const rootClock = svg.querySelector('.wall-clock');
+    if (!rootClock) return;
+    const { chars, isPm } = getClockDigits12(h);
+    for (const seg of rootClock.querySelectorAll('.seg-live')) {
+      const d = Number(seg.dataset.d);
+      const s = Number(seg.dataset.s);
+      const mask = DIGIT_MASKS[chars[d]] || DIGIT_MASKS[' '];
+      seg.setAttribute('visibility', mask[s] ? 'visible' : 'hidden');
+    }
+    const amEl = rootClock.querySelector('.led-am');
+    const pmEl = rootClock.querySelector('.led-pm');
+    if (amEl) amEl.classList.toggle('is-on', !isPm);
+    if (pmEl) pmEl.classList.toggle('is-on', isPm);
+  }
+
   function buildWallClock(c, compact) {
     const { x, y, w, h } = c;
-    const cx = x + w / 2;
-    const cy = y + h / 2;
-    const rx = compact ? 6.5 : 8;
-    const fs = compact ? clamp(h * .50, 15.5, 20) : clamp(h * .49, 20, 27);
-    const baseline = cy + fs * .35;
-    const digitOffset = fs * .32;
+    const frameW = compact ? 5.5 : 7.5;
+    const rx = compact ? 7 : 8.5;
+    const gx = x + frameW, gy = y + frameW;
+    const gw = Math.max(40, w - frameW * 2);
+    const gh = Math.max(18, h - frameW * 2);
+    const grx = compact ? 3 : 4;
 
-    const hNow = currentHour();
-    const hhStr = String(Math.floor(hNow) % 24).padStart(2, '0');
-    const mmStr = String(Math.floor((hNow - Math.floor(hNow)) * 60)).padStart(2, '0');
+    // 148 x 46 정규화 LED 디스플레이 좌표계
+    const dispW = 148, dispH = 46;
+    const padX = Math.max(4, gw * .055);
+    const padY = Math.max(3, gh * .11);
+    const sc = Math.min((gw - padX * 2) / dispW, (gh - padY * 2) / dispH);
+    const ox = gx + (gw - dispW * sc) / 2;
+    const oy = gy + (gh - dispH * sc) / 2;
 
-    // 미세한 가로 월넛 나뭇결 라인
-    const grains = [
-      `M${f(x + 8)} ${f(y + h * .24)} Q${f(cx)} ${f(y + h * .20)} ${f(x + w - 8)} ${f(y + h * .26)}`,
-      `M${f(x + 6)} ${f(y + h * .54)} Q${f(cx - w * .12)} ${f(y + h * .58)} ${f(x + w - 6)} ${f(y + h * .51)}`,
-      `M${f(x + 10)} ${f(y + h * .80)} Q${f(cx + w * .1)} ${f(y + h * .76)} ${f(x + w - 10)} ${f(y + h * .82)}`
-    ].map(d => `<path d="${d}"/>`).join('');
+    const digitXs = [26, 54, 92, 120];
+    const { chars, isPm } = getClockDigits12(realHour());
+
+    const renderDigitsLayer = (isGhost) => digitXs.map((dx, di) => {
+      const mask = DIGIT_MASKS[chars[di]] || DIGIT_MASKS[' '];
+      const paths = SEG_PATHS.map((d, si) => isGhost
+        ? `<path d="${d}"/>`
+        : `<path class="seg-live" data-d="${di}" data-s="${si}" d="${d}" visibility="${mask[si] ? 'visible' : 'hidden'}"/>`
+      ).join('');
+      return `<g transform="translate(${dx} 4) skewX(-4)">${paths}</g>`;
+    }).join('');
+
+    const colonMarkup = `
+      <rect x="81.6" y="13.2" width="3.8" height="3.8" rx="1" transform="skewX(-4)"/>
+      <rect x="81.6" y="28.6" width="3.8" height="3.8" rx="1" transform="skewX(-4)"/>`;
 
     return `<g class="wall-clock" pointer-events="none" aria-hidden="true">
-      <!-- 벽면 그림자 -->
-      <rect x="${f(x + 3)}" y="${f(y + 6)}" width="${f(w)}" height="${f(h)}" rx="${f(rx)}" fill="#050a0c" opacity=".34" filter="url(#softBlur)"/>
-      <!-- 월넛 우드 바디 (입체 베벨) -->
-      <rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(rx)}" fill="url(#clockWood)"/>
-      <rect x="${f(x + .6)}" y="${f(y + .6)}" width="${f(w - 1.2)}" height="${f(h - 1.2)}" rx="${f(rx - .5)}" fill="none" stroke="#fff4df" stroke-opacity=".18" stroke-width="1"/>
-      <rect x="${f(x + 2)}" y="${f(y + 2)}" width="${f(w - 4)}" height="${f(h - 4)}" rx="${f(rx - 1.5)}" fill="none" stroke="#180d07" stroke-opacity=".35" stroke-width="1"/>
-      <!-- 나뭇결 텍스처 -->
-      <g fill="none" stroke="#1b0e08" stroke-opacity=".2" stroke-width="1.1" stroke-linecap="round">${grains}</g>
-      <!-- 우드 전면으로 은은히 비치는 화이트 LED 확산 글로우 -->
-      <ellipse class="led-bloom" cx="${f(cx)}" cy="${f(cy)}" rx="${f(w * .36)}" ry="${f(h * .38)}" fill="url(#ledHalo)"/>
-      <!-- 화이트 LED 숫자 (글로우 레이어 + 선명 코어 레이어) -->
-      <g class="led-glow-layer" filter="url(#ledBlur)">
-        <text class="led-digit led-hh" x="${f(cx - digitOffset)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="end">${hhStr}</text>
-        <text class="led-digit led-colon" x="${f(cx)}" y="${f(baseline - fs * .05)}" font-size="${f(fs * .92)}" text-anchor="middle">:</text>
-        <text class="led-digit led-mm" x="${f(cx + digitOffset)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="start">${mmStr}</text>
+      <!-- 벽면 입체 그림자 -->
+      <rect x="${f(x + 3.5)}" y="${f(y + 6.5)}" width="${f(w)}" height="${f(h)}" rx="${f(rx)}" fill="#050a0c" opacity=".36" filter="url(#softBlur)"/>
+      <!-- 월넛 원목 외곽 프레임 -->
+      <rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(rx)}" fill="url(#shelfFrame)"/>
+      <rect x="${f(x + .6)}" y="${f(y + .6)}" width="${f(w - 1.2)}" height="${f(h - 1.2)}" rx="${f(rx - .5)}" fill="none" stroke="#fff4df" stroke-opacity=".22" stroke-width="1"/>
+      <!-- 프레임 안쪽 어두운 우드 베벨 -->
+      <rect x="${f(gx - 1)}" y="${f(gy - 1)}" width="${f(gw + 2)}" height="${f(gh + 2)}" rx="${f(grx + 1)}" fill="#1b110b" opacity=".75"/>
+      <!-- 다크 스모크 글래스 패널 -->
+      <rect x="${f(gx)}" y="${f(gy)}" width="${f(gw)}" height="${f(gh)}" rx="${f(grx)}" fill="url(#smokedGlass)"/>
+      <!-- 유리 안쪽 미세 음영 -->
+      <rect x="${f(gx)}" y="${f(gy)}" width="${f(gw)}" height="${f(Math.min(7, gh * .22))}" rx="${f(grx)}" fill="#04070a" opacity=".55"/>
+      <!-- 7-세그먼트 LED 디스플레이 -->
+      <g clip-path="url(#clockGlassClip)">
+        <ellipse class="led-bloom" cx="${f(gx + gw * .55)}" cy="${f(gy + gh * .52)}" rx="${f(gw * .42)}" ry="${f(gh * .48)}" fill="url(#ledHalo)"/>
+        <g transform="translate(${f(ox)} ${f(oy)}) scale(${f(sc)})">
+          <!-- 꺼진 88:88 세그먼트 잔상 -->
+          <g class="led-ghost" fill="#eef4ff" opacity=".065">
+            ${renderDigitsLayer(true)}
+            ${colonMarkup}
+          </g>
+          <!-- AM / PM 미니 인디케이터 -->
+          <text class="led-meridiem led-am${!isPm ? ' is-on' : ''}" x="11" y="18.5" font-size="10.2" text-anchor="middle">AM</text>
+          <text class="led-meridiem led-pm${isPm ? ' is-on' : ''}" x="11" y="34.5" font-size="10.2" text-anchor="middle">PM</text>
+          <!-- 켜진 화이트 LED 글로우 레이어 -->
+          <g class="led-glow-layer" fill="#ffffff" filter="url(#ledBlur)">
+            ${renderDigitsLayer(false)}
+            <g class="led-colon">${colonMarkup}</g>
+          </g>
+          <!-- 켜진 화이트 LED 선명 코어 레이어 -->
+          <g class="led-core-layer" fill="#fffdf8">
+            ${renderDigitsLayer(false)}
+            <g class="led-colon">${colonMarkup}</g>
+          </g>
+        </g>
+        <!-- 스모크 글래스 사선 빛 반사 광택 -->
+        <path d="M${f(gx + gw * .06)} ${f(gy)} H${f(gx + gw * .25)} L${f(gx + gw * .09)} ${f(gy + gh)} H${f(gx - gw * .04)} Z" fill="#ffffff" opacity=".055"/>
+        <path d="M${f(gx + gw * .30)} ${f(gy)} H${f(gx + gw * .34)} L${f(gx + gw * .18)} ${f(gy + gh)} H${f(gx + gw * .14)} Z" fill="#ffffff" opacity=".035"/>
       </g>
-      <g class="led-core-layer">
-        <text class="led-digit led-hh" x="${f(cx - digitOffset)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="end">${hhStr}</text>
-        <text class="led-digit led-colon" x="${f(cx)}" y="${f(baseline - fs * .05)}" font-size="${f(fs * .92)}" text-anchor="middle">:</text>
-        <text class="led-digit led-mm" x="${f(cx + digitOffset)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="start">${mmStr}</text>
-      </g>
+      <!-- 스모크 글래스 하단 미세 림 반사 -->
+      <rect x="${f(gx)}" y="${f(gy)}" width="${f(gw)}" height="${f(gh)}" rx="${f(grx)}" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width=".9"/>
     </g>`;
   }
 
@@ -1892,8 +1971,8 @@
       <linearGradient id="rodGrad" x2="0" y2="1"><stop offset="0" stop-color="#b58d5c"/><stop offset="1" stop-color="#684b31"/></linearGradient>
       <linearGradient id="latchGrad" x1="0" x2="1"><stop offset="0" stop-color="#d2b27c"/><stop offset=".5" stop-color="#f3dbae"/><stop offset="1" stop-color="#a78555"/></linearGradient>
       <linearGradient id="shelfFrame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#866246"/><stop offset=".52" stop-color="#634632"/><stop offset="1" stop-color="#473022"/></linearGradient>
-      <linearGradient id="clockWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4b36"/><stop offset=".48" stop-color="#513626"/><stop offset="1" stop-color="#392418"/></linearGradient>
-      <radialGradient id="ledHalo"><stop offset="0" stop-color="#fffdf8" stop-opacity=".24"/><stop offset=".6" stop-color="#fff5e4" stop-opacity=".07"/><stop offset="1" stop-color="#fff5e4" stop-opacity="0"/></radialGradient>
+      <linearGradient id="smokedGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171d24"/><stop offset=".42" stop-color="#0f141a"/><stop offset="1" stop-color="#090c11"/></linearGradient>
+      <radialGradient id="ledHalo"><stop offset="0" stop-color="#f7fbff" stop-opacity=".18"/><stop offset=".6" stop-color="#e8f2ff" stop-opacity=".05"/><stop offset="1" stop-color="#e8f2ff" stop-opacity="0"/></radialGradient>
       <linearGradient id="corkGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ba8b5e"/><stop offset=".55" stop-color="#9e6f46"/><stop offset="1" stop-color="#875c37"/></linearGradient>
       <linearGradient id="shelfBack" x2="0" y2="1"><stop offset="0" stop-color="#261c17"/><stop offset=".55" stop-color="#31241d"/><stop offset="1" stop-color="#3b2b22"/></linearGradient>
       <linearGradient id="shelfLip" x2="0" y2="1"><stop offset="0" stop-color="#75563f"/><stop offset=".45" stop-color="#5f4432"/><stop offset="1" stop-color="#3b281e"/></linearGradient>
@@ -1908,6 +1987,7 @@
       <clipPath id="pane"><rect width="${f(ww)}" height="${f(wh)}" rx="2"/></clipPath>
       <clipPath id="deskPhoneScreenClip"><rect x="-58" y="-22" width="116" height="56" rx="9"/></clipPath>
       <clipPath id="shelfPhoneScreenClip"><rect x="-41" y="-179" width="82" height="172" rx="11"/></clipPath>
+      ${clockBox ? `<clipPath id="clockGlassClip"><rect x="${f(clockBox.x + (compact ? 5.5 : 7.5))}" y="${f(clockBox.y + (compact ? 5.5 : 7.5))}" width="${f(Math.max(40, clockBox.w - (compact ? 11 : 15)))}" height="${f(Math.max(18, clockBox.h - (compact ? 11 : 15)))}" rx="${compact ? 3 : 4}"/></clipPath>` : ''}
       ${boardBox ? `<clipPath id="corkClip"><rect x="${f(boardBox.x + (compact ? 7 : 9))}" y="${f(boardBox.y + (compact ? 7 : 9))}" width="${f(Math.max(40, boardBox.w - (compact ? 14 : 18)))}" height="${f(Math.max(48, boardBox.h - (compact ? 30 : 36)))}" rx="2.5"/></clipPath>` : ''}
       ${clipDefs}
       <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#bcd4ff" stop-opacity=".08"/><stop offset=".48" stop-color="#fff3d9" stop-opacity=".64"/><stop offset="1" stop-color="#fff8e7" stop-opacity=".26"/></linearGradient>

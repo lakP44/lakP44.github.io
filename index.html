@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261224c">
+<link rel="stylesheet" href="style.css?v=20261224d">
 </head>
 <body>
 <header class="site-header">
@@ -198,6 +198,14 @@
 
       <p class="gb-status" id="gbStatus" role="status" aria-live="polite"></p>
 
+      <div class="gb-nopass-confirm" id="gbNoPassConfirm" hidden>
+        <p class="gb-nopass-text">비밀번호 없이 남기면 나중에 수정·삭제할 수 없어요. 그대로 올릴까요?</p>
+        <div class="gb-nopass-actions">
+          <button type="button" class="gb-btn-ghost" id="gbEnterPassBtn">비밀번호 입력</button>
+          <button type="button" class="gb-btn-secondary" id="gbPostAnywayBtn">그대로 올리기</button>
+        </div>
+      </div>
+
       <div class="gb-form-foot">
         <div class="gb-foot-left">
           <div class="gb-colors" role="radiogroup" aria-label="메모지 색상">
@@ -218,8 +226,8 @@
   </div>
 </div>
 
-<script src="motion.js?v=20261224c"></script>
-<script src="desk.js?v=20261224c"></script>
-<script src="guestbook.js?v=20261224c"></script>
+<script src="motion.js?v=20261224d"></script>
+<script src="desk.js?v=20261224d"></script>
+<script src="guestbook.js?v=20261224d"></script>
 </body>
 </html>

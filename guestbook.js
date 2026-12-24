@@ -38,6 +38,9 @@
   const counterEl = document.getElementById('gbCounter');
   const statusEl = document.getElementById('gbStatus');
   const submitBtn = document.getElementById('gbSubmitBtn');
+  const noPassBox = document.getElementById('gbNoPassConfirm');
+  const enterPassBtn = document.getElementById('gbEnterPassBtn');
+  const postAnywayBtn = document.getElementById('gbPostAnywayBtn');
   const footerLink = document.getElementById('footerGuestbookLink');
   const swatches = [...form.querySelectorAll('.gb-swatch')];
 
@@ -352,6 +355,7 @@
       editPassInput.hidden = active;
       if (active) editPassInput.value = '';
     }
+    if (noPassBox) noPassBox.hidden = true;
     if (active && nickInput && !nickInput.value.trim()) {
       nickInput.value = OWNER_DEFAULT_NAME;
     }
@@ -892,12 +896,24 @@
     });
   }
 
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
+  if (editPassInput) {
+    editPassInput.addEventListener('input', () => {
+      if (noPassBox && editPassInput.value.trim()) noPassBox.hidden = true;
+    });
+  }
+
+  if (enterPassBtn) {
+    enterPassBtn.addEventListener('click', () => {
+      if (noPassBox) noPassBox.hidden = true;
+      if (editPassInput) editPassInput.focus();
+    });
+  }
+
+  async function submitGuestbookForm(allowNoPass) {
     setStatus('');
 
     if (hpInput && hpInput.value.trim()) return;
-    if (Date.now() - lastSubmitAt < 1500) return; // 실수 연타 방지
+    if (Date.now() - lastSubmitAt < 1500) return;
 
     const nickname = nickInput.value.trim();
     const message = msgInput.value.trim();
@@ -914,8 +930,15 @@
       return;
     }
 
+    if (!isOwnerMode && !editPass && !allowNoPass && noPassBox) {
+      noPassBox.hidden = false;
+      return;
+    }
+
+    if (noPassBox) noPassBox.hidden = true;
     lastSubmitAt = Date.now();
     submitBtn.disabled = true;
+    if (postAnywayBtn) postAnywayBtn.disabled = true;
     const prevLabel = submitBtn.textContent;
     submitBtn.textContent = '붙이는 중...';
 
@@ -937,8 +960,18 @@
       setStatus(err.message || '등록에 실패했습니다.', true);
     } finally {
       submitBtn.disabled = false;
+      if (postAnywayBtn) postAnywayBtn.disabled = false;
       submitBtn.textContent = prevLabel;
     }
+  }
+
+  if (postAnywayBtn) {
+    postAnywayBtn.addEventListener('click', () => submitGuestbookForm(true));
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    submitGuestbookForm(false);
   });
 
   // 초기 로드: 세션 주인장 복원 + 벽면 코르크보드 배지 숫자 갱신

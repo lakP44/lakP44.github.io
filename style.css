@@ -396,34 +396,36 @@ body::after{
 
 /* ── SVG Interactive States ─────────────────────────────────────────── */
 #desk a,#desk .lamp,#desk .guestbook-board{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
-#desk .wall-clock .led-digit{
-  font-family:var(--sans);
-  font-weight:600;
-  font-variant-numeric:tabular-nums;
-  letter-spacing:.04em
-}
-#desk .wall-clock .led-core-layer .led-digit{
-  fill:#fffdf8;
-  opacity:calc(.88 + var(--star) * .12);
+#desk .wall-clock .led-core-layer{
+  opacity:calc(.92 + var(--star) * .08);
   transition:opacity .35s ease
 }
 #desk .wall-clock .led-glow-layer{
-  opacity:calc(.16 + var(--star) * .68);
+  opacity:calc(.18 + var(--star) * .72);
   transition:opacity .45s ease
-}
-#desk .wall-clock .led-glow-layer .led-digit{
-  fill:#ffffff
 }
 #desk .wall-clock .led-bloom{
-  opacity:calc(.14 + var(--star) * .76);
+  opacity:calc(.22 + var(--star) * .72);
   transition:opacity .45s ease
+}
+#desk .wall-clock .led-meridiem{
+  font-family:var(--sans);
+  font-weight:700;
+  letter-spacing:.06em;
+  fill:#eef4ff;
+  opacity:.13;
+  transition:opacity .35s ease,fill .35s ease
+}
+#desk .wall-clock .led-meridiem.is-on{
+  fill:#fffdf8;
+  opacity:calc(.85 + var(--star) * .15)
 }
 #desk .wall-clock .led-colon{
   animation:ledBlink 2s ease-in-out infinite
 }
 @keyframes ledBlink{
   0%,45%,100%{opacity:1}
-  55%,90%{opacity:.28}
+  55%,90%{opacity:.22}
 }
 #desk .guestbook-board:focus-visible .ring{opacity:1}
 #desk .guestbook-board:hover .plate-bg,
@@ -1169,6 +1171,41 @@ body.gb-open{overflow:hidden}
 }
 .gb-status:empty{display:none}
 .gb-status.is-error{color:var(--danger)}
+.gb-nopass-confirm{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:10px 12px;
+  border-radius:11px;
+  border:1px solid color-mix(in srgb,var(--accent) 44%,transparent);
+  background:color-mix(in srgb,var(--accent) 11%,transparent)
+}
+.gb-nopass-confirm[hidden]{display:none}
+.gb-nopass-text{
+  margin:0;
+  font:500 12.5px/1.45 var(--sans);
+  color:var(--ink)
+}
+.gb-nopass-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:6px
+}
+.gb-btn-ghost{
+  height:34px;
+  padding:0 12px;
+  border-radius:9px;
+  border:1px solid var(--card-border);
+  background:var(--card-bg);
+  color:var(--ink);
+  font:600 12px/1 var(--sans);
+  cursor:pointer;
+  white-space:nowrap
+}
+.gb-btn-ghost:hover{
+  background:var(--glass-hover)
+}
 .gb-submit{
   height:36px;
   padding:0 16px;
