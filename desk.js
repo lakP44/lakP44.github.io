@@ -1208,12 +1208,12 @@
 
   function buildWallClock(c, compact) {
     const { x, y, w, h } = c;
-    const frameW = compact ? 5.5 : 7.5;
-    const rx = compact ? 7 : 8.5;
+    const frameW = compact ? 4.5 : 6;
+    const rx = compact ? 6 : 7.5;
     const gx = x + frameW, gy = y + frameW;
-    const gw = Math.max(40, w - frameW * 2);
-    const gh = Math.max(18, h - frameW * 2);
-    const grx = compact ? 3 : 4;
+    const gw = Math.max(36, w - frameW * 2);
+    const gh = Math.max(15, h - frameW * 2);
+    const grx = compact ? 2.5 : 3.5;
 
     // 148 x 46 정규화 LED 디스플레이 좌표계
     const dispW = 148, dispH = 46;
@@ -1487,16 +1487,17 @@
       wy = winTop + winFrame;
 
       const boardX = winOuterLeft + winOuterW + curtainBand + wallGap;
-      const clockH = clamp(boardW * .32, 46, 58);
-      const clockGap = clamp(winOuterH * .058, 18, 26);
-      const boardH = clamp(winOuterH * .61, 172, 236);
+      const clockW = clamp(boardW * .78, 108, 146);
+      const clockH = clamp(clockW * .30, 34, 44);
+      const clockGap = clamp(winOuterH * .055, 18, 24);
+      const boardH = clamp(winOuterH * .63, 176, 242);
       const rightColH = clockH + clockGap + boardH;
-      const rightColTop = winTop + Math.max(4, (winOuterH - rightColH) * .38);
+      const rightColTop = winTop + Math.max(6, (winOuterH - rightColH) * .40);
 
       clockBox = {
-        x: boardX,
+        x: boardX + (boardW - clockW) / 2,
         y: rightColTop,
-        w: boardW,
+        w: clockW,
         h: clockH
       };
       boardBox = {
@@ -1525,13 +1526,14 @@
       wy = winTop + winFrame;
 
       const boardX = shelfX + shelfW - boardW;
-      const clockH = clamp(boardW * .34, 34, 46);
-      const clockGap = 16;
-      const boardH = clamp(winOuterH - clockH - clockGap - 14, 134, 180);
+      const clockW = clamp(boardW * .84, 86, 132);
+      const clockH = clamp(clockW * .32, 28, 38);
+      const clockGap = 15;
+      const boardH = clamp(winOuterH - clockH - clockGap - 14, 140, 186);
       clockBox = {
-        x: boardX,
-        y: winTop + 2,
-        w: boardW,
+        x: boardX + (boardW - clockW) / 2,
+        y: winTop + 4,
+        w: clockW,
         h: clockH
       };
       boardBox = {
@@ -1987,7 +1989,7 @@
       <clipPath id="pane"><rect width="${f(ww)}" height="${f(wh)}" rx="2"/></clipPath>
       <clipPath id="deskPhoneScreenClip"><rect x="-58" y="-22" width="116" height="56" rx="9"/></clipPath>
       <clipPath id="shelfPhoneScreenClip"><rect x="-41" y="-179" width="82" height="172" rx="11"/></clipPath>
-      ${clockBox ? `<clipPath id="clockGlassClip"><rect x="${f(clockBox.x + (compact ? 5.5 : 7.5))}" y="${f(clockBox.y + (compact ? 5.5 : 7.5))}" width="${f(Math.max(40, clockBox.w - (compact ? 11 : 15)))}" height="${f(Math.max(18, clockBox.h - (compact ? 11 : 15)))}" rx="${compact ? 3 : 4}"/></clipPath>` : ''}
+      ${clockBox ? `<clipPath id="clockGlassClip"><rect x="${f(clockBox.x + (compact ? 4.5 : 6))}" y="${f(clockBox.y + (compact ? 4.5 : 6))}" width="${f(Math.max(36, clockBox.w - (compact ? 9 : 12)))}" height="${f(Math.max(15, clockBox.h - (compact ? 9 : 12)))}" rx="${compact ? 2.5 : 3.5}"/></clipPath>` : ''}
       ${boardBox ? `<clipPath id="corkClip"><rect x="${f(boardBox.x + (compact ? 7 : 9))}" y="${f(boardBox.y + (compact ? 7 : 9))}" width="${f(Math.max(40, boardBox.w - (compact ? 14 : 18)))}" height="${f(Math.max(48, boardBox.h - (compact ? 30 : 36)))}" rx="2.5"/></clipPath>` : ''}
       ${clipDefs}
       <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#bcd4ff" stop-opacity=".08"/><stop offset=".48" stop-color="#fff3d9" stop-opacity=".64"/><stop offset="1" stop-color="#fff8e7" stop-opacity=".26"/></linearGradient>
