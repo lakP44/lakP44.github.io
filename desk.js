@@ -1498,57 +1498,28 @@
         h: boardH
       };
     } else {
-      const sidePad = clamp(vw * .042, 14, 32);
-      const shelfW = Math.min(vw - sidePad * 2, 620);
+      const sidePad = clamp(vw * .045, 16, 34);
+      const shelfW = Math.min(vw - sidePad * 2, 600);
       const shelfX = (vw - shelfW) / 2;
-      const stageTop = headerH + 20;
+      const stageTop = headerH + 18;
 
-      // 상단 벽면: [커튼 창문(좌)] + [월넛 LED 벽시계 + 방명록 코르크보드(우)] — 외곽선을 하단 책장과 수직 정렬
-      curtainBand = clamp(vw * .03, 11, 17);
-      const wallGap = clamp(shelfW * .03, 10, 18);
-      const boardW = clamp(shelfW * .305, 102, 162);
-      winOuterW = Math.max(166, shelfW - curtainBand * 2 - wallGap - boardW);
-      winOuterLeft = shelfX + curtainBand;
+      // 1) 상단: 커튼 창문(ORBITAL) 단독 배치 — 시계/보드를 빼서 넓은 하늘과 여유로운 여백 회복
+      curtainBand = clamp(vw * .046, 15, 24);
+      winOuterW = Math.min(shelfW - curtainBand * 2, 520);
+      winOuterLeft = (vw - winOuterW) / 2;
       winTop = stageTop;
-      wh = clamp(Math.min(winOuterW * .92, vh * .24), 166, 232);
+      wh = clamp(Math.min(winOuterW * .60, vh * .235), 168, 244);
       ww = winOuterW - winFrame * 2;
       winOuterH = wh + winFrame * 2;
       wx = winOuterLeft + winFrame;
       wy = winTop + winFrame;
 
-      const boardX = shelfX + shelfW - boardW;
-      const clockW = clamp(boardW * .76, 78, 118);
-      const clockH = clamp(clockW * .33, 26, 36);
-      const clockGap = 28;
-      const boardH = clamp(winOuterH - clockH - clockGap - 4, 132, 176);
-      clockBox = {
-        x: boardX + (boardW - clockW) / 2,
-        y: winTop,
-        w: clockW,
-        h: clockH
-      };
-      boardBox = {
-        x: boardX,
-        y: clockBox.y + clockH + clockGap,
-        w: boardW,
-        h: boardH
-      };
-
-      // 창문 바로 아래 풀폭 월넛 책상 (태블릿에서는 책장보다 양옆 여유 오버행)
-      deskLeft = vw <= 640 ? 0 : Math.max(0, shelfX - 20);
-      deskRight = vw <= 640 ? vw : Math.min(vw, shelfX + shelfW + 20);
-      deskTop = winTop + winOuterH + 12;
-      deskPlaneH = clamp(vw * .085, 32, 38);
-      const apronH = deskItem ? 42 : 28;
-      deskH = deskPlaneH + apronH;
-      centerMid = vw / 2;
-
-      // 책상 바로 아래 일체형 2단 빌트인 책장 (실물 비율 2슬롯 패킹 지원)
-      const shelfTop = deskTop + deskH - 2;
+      // 2) 중단: 책상 위쪽 벽걸이 2단 월넛 책장 (책상 밑 수납장 느낌 해소)
+      const shelfTop = winTop + winOuterH + 22;
       const innerX = shelfX + FRAME;
       const innerW = shelfW - FRAME * 2;
-      const bayH = clamp(shelfW * .41, 138, 178);
-      const plankH = clamp(bayH * .185, 25, 30);
+      const bayH = clamp(shelfW * .38, 128, 168);
+      const plankH = clamp(bayH * .185, 24, 29);
       const rowH = bayH + plankH;
       const shelfH = rowH * 2 + FRAME * 2;
 
@@ -1573,7 +1544,29 @@
         baysById[id] = bay;
       }
       cabinets = [{ key: 'mob', x: shelfX, y: shelfTop, w: shelfW, h: shelfH, frame: FRAME, cols: 1, dividerW: 0, bays }];
-      sceneH = Math.ceil(shelfTop + shelfH + 14);
+
+      // 3) 책장 아래 책상 벽면 공간: 좌측 빈 벽(스탠드 빛) + 우측 방명록 코르크보드 (모바일 벽시계 생략으로 여백 확보)
+      const alcoveH = clamp(shelfW * .50, 174, 212);
+      deskTop = shelfTop + shelfH + alcoveH;
+      deskLeft = vw <= 640 ? 0 : Math.max(0, shelfX - 20);
+      deskRight = vw <= 640 ? vw : Math.min(vw, shelfX + shelfW + 20);
+      deskPlaneH = clamp(vw * .085, 32, 38);
+      const apronH = deskItem ? 44 : 30;
+      deskH = deskPlaneH + apronH;
+      centerMid = vw / 2;
+
+      const boardW = clamp(shelfW * .38, 122, 168);
+      const boardH = clamp(alcoveH - 42, 130, 166);
+      clockBox = null;
+      boardBox = {
+        x: shelfX + shelfW - boardW,
+        y: shelfTop + shelfH + Math.max(20, (alcoveH - boardH) * .42),
+        w: boardW,
+        h: boardH
+      };
+
+      // 4) 맨 아래 풀폭 월넛 책상이 방 전체를 묵직하게 마감
+      sceneH = Math.ceil(deskTop + deskH);
     }
 
     /* ── 자동 칸 배정 & 2슬롯 패킹 + 페이지 분할 ──────────────────────── */
@@ -1693,13 +1686,13 @@
     ).join('');
 
     /* ── 창문 안 우주 (windowItem) ── */
-    const titlePx = wide ? clamp(ww * .072, 20, 30) : clamp(ww * .096, 16, 24);
-    const pr = wide ? clamp(ww * .062, 18, 28) : clamp(ww * .082, 14, 23);
+    const titlePx = wide ? clamp(ww * .072, 20, 30) : clamp(ww * .074, 19, 27);
+    const pr = wide ? clamp(ww * .062, 18, 28) : clamp(ww * .066, 16, 25);
     const sx = ww * .77, sy = wh * .27;
-    const rx = wide ? ww * .37 : ww * .35, ry = wide ? wh * .62 : wh * .59;
-    const orbitalX = compact ? 10 : 20;
+    const rx = wide ? ww * .37 : ww * .37, ry = wide ? wh * .62 : wh * .62;
+    const orbitalX = compact ? 15 : 20;
     const orbitalY = orbitalX + titlePx * .95;
-    const paneLeftW = Math.max(62, (ww / 2 - winFrame * .45) - orbitalX - 7);
+    const paneLeftW = Math.max(76, (ww / 2 - winFrame * .45) - orbitalX - 9);
 
     const winTitle = windowItem ? windowItem.name : 'ORBITAL';
     const winSub = windowItem ? `${windowItem.num} · ${windowItem.category.toUpperCase()}` : '01 · INTERACTIVE';
@@ -1749,7 +1742,7 @@
     const curtainMarkup = (() => {
       const cw = Math.max(10, curtainBand - (wide ? 4 : 2));
       const cTop = winTop - 6;
-      const cBottom = Math.min(winTop + winOuterH + (wide ? 4 : 5), deskTop - (wide ? 10 : 5));
+      const cBottom = wide ? Math.min(winTop + winOuterH + 4, deskTop - 10) : (winTop + winOuterH + 6);
       const cH = Math.max(80, cBottom - cTop);
       const sxScale = cw / 54;
       const rodPad = wide ? 5 : 4;
@@ -1881,8 +1874,6 @@
       const rxCorner = deskLeft === 0 ? 0 : 4;
 
       deskMarkup = `<g class="built-in-desk mobile-desk" pointer-events="none">
-        <!-- 하부 책장 위로 떨어지는 책상 오버행 그림자 -->
-        <rect x="${f(deskLeft)}" y="${f(deskTop + deskH - 2)}" width="${f(dw)}" height="12" fill="#050a0c" opacity=".34" filter="url(#softBlur)"/>
         <rect x="${f(deskLeft)}" y="${f(deskTop)}" width="${f(dw)}" height="${f(deskPlaneH)}" rx="${rxCorner}" fill="url(#deskTopGrad)"/>
         <rect x="${f(deskLeft)}" y="${f(deskTop)}" width="${f(dw)}" height="1.8" fill="#fff4df" opacity=".24"/>
         <rect x="${f(deskLeft)}" y="${f(apronY)}" width="${f(dw)}" height="${f(apronH)}" rx="${rxCorner}" fill="url(#deskGrad)"/>
@@ -1894,10 +1885,10 @@
         </g>
       </g>`;
 
-      const lampScale = clamp(Math.min(dw / 880, (deskTop - winTop) * .50 / 250), .36, .52);
-      const lampX = deskLeft + clamp(dw * .088, 30, 68);
-      const mugScale = clamp(dw / 720, .46, .66);
-      const mugX = deskRight - clamp(dw * .125, 42, 82);
+      const lampScale = clamp(dw / 680, .50, .66);
+      const lampX = deskLeft + clamp(dw * .14, 46, 86);
+      const mugScale = clamp(dw / 700, .48, .66);
+      const mugX = deskRight - clamp(dw * .13, 44, 84);
 
       glowMarkup = `
         <ellipse class="glow" cx="${f(lampX + 92 * lampScale)}" cy="${f(deskSurfaceY + 3)}" rx="${f(Math.min(180, dw * .36) * lampScale)}" ry="${f(15 * lampScale)}" fill="#ffdc98" opacity=".22" filter="url(#poolBlur)"/>
@@ -2133,7 +2124,7 @@
       updateGuestbookBadge();
     }
 
-    const shipScale = wide ? clamp(ww * .00162, .60, .92) : clamp(ww * .00205, .38, .62);
+    const shipScale = wide ? clamp(ww * .00162, .60, .92) : clamp(ww * .0019, .54, .82);
     deskMotion.start(svg, {
       rx, ry, sx, sy, ww, wh, shipScale,
       playBook,

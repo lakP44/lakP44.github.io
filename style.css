@@ -236,7 +236,7 @@ body::after{
   transform:none;
   width:100%;
   max-width:none;
-  padding:2px 16px 22px;
+  padding:14px 16px 22px;
   margin-top:0;
   display:flex;
   justify-content:center;
