@@ -2072,9 +2072,12 @@
           <circle class="candle-halo" cx="-10" cy="-126" r="48" fill="url(#lampHalo)"/>
           <!-- 촛불 불꽃 -->
           <g transform="translate(-10 -104)">
-            <path d="M0 0 V-10" stroke="#362820" stroke-width="2.4" stroke-linecap="round"/>
-            <path class="flame" d="M0 -8 C-11 -20 -9 -36 0 -46 C9 -36 11 -20 0 -8 Z" fill="#f7a44a"/>
-            <path class="flame" d="M0 -12 C-5 -20 -4 -30 0 -36 C4 -30 5 -20 0 -12 Z" fill="#fff6cc"/>
+            <path d="M0 0 Q-.8 -5 -1 -9" fill="none" stroke="#2c1a12" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse cx="0" cy="-10" rx="4.2" ry="2.6" fill="#73a6ff" opacity=".7"/>
+            <path class="flame" d="M-1 -9 C-10 -17 -9 -29 -2 -36 C-9 -42 0 -49 2 -53 C10 -43 10 -28 6 -19 C4 -14 2 -11 -1 -9 Z" fill="#f28a26"/>
+            <path class="flame" d="M-.5 -11 C-6 -18 -5 -27 0 -33 C-1 -38 1 -42 2 -45 C7 -37 6 -23 3 -16 C2 -13 1 -11 -.5 -11 Z" fill="#ffc852" style="animation-delay:-.1s"/>
+            <path d="M0 -13 C-2.8 -18 -2.5 -24 0 -29 C2.6 -24 2.8 -18 0 -13 Z" fill="#fff9d6"/>
+            <circle cx="-7" cy="-22" r="1.2" fill="#ffd77b" opacity=".75"/>
           </g>
           <!-- 앰버 유리 아포테카리 캔들 자 (입체 하이라이트 + 왁스 풀) -->
           <rect x="-48" y="-102" width="76" height="94" rx="12" fill="${esc(accent)}"/>
@@ -2109,22 +2112,43 @@
 
   function buildHourglassInBay(bay, item) {
     const accent = item.accent || '#d9a45b';
-    const s = fitInBay(bay, 160, 186, .11, .11);
+    const s = fitInBay(bay, 164, 190, .11, .10);
     return `<g clip-path="url(#clip-${bay.id})">
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <ellipse cy="-1" rx="54" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
         <g class="lift">
-          <!-- 황동 기둥 & 상하판 -->
-          <rect x="-46" y="-14" width="92" height="14" rx="4" fill="url(#brass)"/>
-          <rect x="-46" y="-168" width="92" height="14" rx="4" fill="url(#brass)"/>
-          <rect x="-40" y="-154" width="5" height="140" fill="url(#brass)"/>
-          <rect x="35" y="-154" width="5" height="140" fill="url(#brass)"/>
-          <!-- 유리 벌브 -->
-          <path d="M-30 -154 H30 C30 -116 8 -96 4 -84 C8 -72 30 -52 30 -14 H-30 C-30 -52 -8 -72 -4 -84 C-8 -96 -30 -116 -30 -154 Z" fill="#e8f3f8" fill-opacity=".18" stroke="#fff6e6" stroke-opacity=".42" stroke-width="2"/>
-          <!-- 모래 (상부 + 떨어지는 줄기 + 하부 산) -->
-          <path d="M-21 -126 H21 C18 -106 6 -94 0 -86 C-6 -94 -18 -106 -21 -126 Z" fill="${esc(accent)}" opacity=".92"/>
-          <path d="M0 -84 V-32" stroke="${esc(accent)}" stroke-width="2.4" stroke-dasharray="3 3"/>
-          <path d="M-25 -16 C-16 -40 -6 -48 0 -48 C6 -48 16 -40 25 -16 Z" fill="${esc(accent)}"/>
+          <!-- 2단 황동 원형 받침: 무게감과 바닥 접촉 그림자 -->
+          <ellipse cx="0" cy="-4" rx="54" ry="7" fill="#6c4b26"/>
+          <ellipse cx="0" cy="-12" rx="53" ry="9" fill="#b68a47"/>
+          <path d="M-53 -12 V-17 Q0 -5 53 -17 V-12 Q0 2 -53 -12 Z" fill="#8c6633"/>
+          <ellipse cx="0" cy="-18" rx="49" ry="8" fill="#e0bd79"/>
+          <ellipse cx="0" cy="-18" rx="43" ry="6" fill="#9b7540" opacity=".64"/>
+          <!-- 기둥 4개: 앞쪽 2개는 밝게, 뒤쪽 2개는 어둡게 -->
+          <rect x="-40" y="-166" width="5" height="148" rx="2.5" fill="#7c5b31"/>
+          <rect x="35" y="-166" width="5" height="148" rx="2.5" fill="#7c5b31"/>
+          <rect x="-44" y="-166" width="6" height="148" rx="3" fill="#c09856"/>
+          <rect x="38" y="-166" width="6" height="148" rx="3" fill="#c09856"/>
+          <path d="M-41 -160 V-24 M41 -160 V-24" stroke="#f7dfa4" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+          <!-- 위쪽 황동 캡 -->
+          <rect x="-48" y="-181" width="96" height="12" rx="5" fill="#a77d40"/>
+          <rect x="-48" y="-184" width="96" height="8" rx="4" fill="#d8b56f"/>
+          <path d="M-40 -181 H40" stroke="#fff1c9" stroke-opacity=".44" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="0" cy="-189" r="6" fill="#b78d4b"/>
+          <circle cx="-2" cy="-191" r="2" fill="#ffe4a9" opacity=".6"/>
+          <!-- 유리 상·하 벌브와 잘록한 허리 -->
+          <path d="M-35 -168 H35 C35 -130 12 -104 5 -91 C6 -82 35 -56 35 -16 H-35 C-35 -56 -6 -82 -5 -91 C-12 -104 -35 -130 -35 -168 Z" fill="#dceff5" fill-opacity=".24" stroke="#fff8eb" stroke-opacity=".52" stroke-width="2.2"/>
+          <path d="M-30 -163 C-30 -132 -8 -108 -2 -92 C-8 -76 -30 -54 -30 -22" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M29 -160 C29 -132 9 -108 4 -92 C10 -76 30 -54 30 -24" fill="none" stroke="#8bbecb" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>
+          <!-- 흐르며 줄어드는 모래 -->
+          <path class="hourglass-sand-top" d="M-29 -162 H29 C28 -138 10 -113 1 -99 L1 -92 H-1 L-1 -99 C-10 -113 -28 -138 -29 -162 Z" fill="${esc(accent)}" opacity=".94"/>
+          <path d="M-25 -17 C-17 -43 -7 -62 0 -64 C7 -62 17 -43 25 -17 Z" fill="${esc(accent)}" opacity=".86"/>
+          <path class="hourglass-sand-bottom" d="M-22 -17 C-15 -33 -7 -45 0 -46 C7 -45 15 -33 22 -17 Z" fill="${esc(accent)}"/>
+          <path class="hourglass-stream" d="M0 -95 V-38" fill="none" stroke="${esc(accent)}" stroke-width="2.5" stroke-linecap="round"/>
+          <circle class="hourglass-grain" cx="-1.5" cy="-84" r="1.8" fill="#f8dfa5"/>
+          <circle class="hourglass-grain" cx="1.5" cy="-70" r="1.5" fill="#f8dfa5" style="animation-delay:-.55s"/>
+          <!-- 유리 허리 하이라이트 & 바닥 황동 테 -->
+          <ellipse cx="0" cy="-20" rx="39" ry="5" fill="none" stroke="#fff8eb" stroke-opacity=".52" stroke-width="1.6"/>
+          <ellipse cx="0" cy="-92" rx="5" ry="8" fill="#fff" opacity=".22"/>
         </g>
       </g>
     </g>`;

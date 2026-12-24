@@ -814,6 +814,90 @@ html.is-lp-playing #desk .shelf-audio-item[data-audio-prop="turntable"] .bay-spo
 #desk .steam path:nth-child(2){animation-delay:-2.1s}
 #desk .steam path:nth-child(3){animation-delay:-4.2s}
 
+/* Hourglass: sand slowly drains while grains fall through the neck */
+#desk .hourglass-sand-top,
+#desk .hourglass-sand-bottom,
+#desk .hourglass-grain{transform-box:fill-box}
+#desk .hourglass-sand-top{
+  transform-origin:50% 100%;
+  animation:hgSandTop 12s linear infinite
+}
+#desk .hourglass-sand-bottom{
+  transform-origin:50% 100%;
+  animation:hgSandBottom 12s linear infinite
+}
+#desk .hourglass-stream{
+  stroke-dasharray:2.2 4.6;
+  animation:hgSandStream .72s linear infinite
+}
+#desk .hourglass-grain{animation:hgSandGrain 1.7s linear infinite}
+@keyframes hgSandTop{
+  0%{transform:scaleY(1)}
+  100%{transform:scaleY(.42)}
+}
+@keyframes hgSandBottom{
+  0%{transform:scaleY(.58)}
+  100%{transform:scaleY(1)}
+}
+@keyframes hgSandStream{to{stroke-dashoffset:-13.6}}
+@keyframes hgSandGrain{
+  0%{opacity:0;transform:translateY(-3px)}
+  18%{opacity:1}
+  100%{opacity:0;transform:translateY(34px)}
+}
+
+/* ── Snowglobe snow ───────────────────────────────────────────────────────── */
+@keyframes snowglobe-fall{
+  0%{transform:translateY(0);opacity:0}
+  7%{opacity:var(--flake-opacity,.95)}
+  88%{opacity:var(--flake-opacity,.95)}
+  100%{transform:translateY(var(--flake-fall,28px));opacity:0}
+}
+@keyframes snowglobe-sway{
+  from{transform:translateX(calc(0px - var(--flake-drift,4px)))}
+  to{transform:translateX(var(--flake-drift,4px))}
+}
+.snowglobe-flake{
+  animation:snowglobe-fall var(--flake-duration,7s) linear var(--flake-delay,0s) infinite;
+  will-change:transform,opacity
+}
+.snowglobe-flake-sway{
+  animation:snowglobe-sway var(--flake-sway-duration,2.8s) ease-in-out var(--flake-sway-delay,0s) infinite alternate;
+  will-change:transform
+}
+
+/* ── Candle flame ─────────────────────────────────────────────────────────── */
+@keyframes candle-flame-flicker-outer{
+  0%,100%{transform:scale(1,1) skewX(0deg);opacity:1}
+  24%{transform:scale(.965,1.035) skewX(1.5deg);opacity:.98}
+  48%{transform:scale(1.025,.98) skewX(-1deg);opacity:1}
+  72%{transform:scale(.98,1.05) skewX(.8deg);opacity:.97}
+  86%{transform:scale(1.01,.99) skewX(-.4deg);opacity:1}
+}
+@keyframes candle-flame-flicker-inner{
+  0%,100%{transform:scale(1,1) skewX(0deg);opacity:.98}
+  30%{transform:scale(.96,1.04) skewX(-1.2deg);opacity:1}
+  56%{transform:scale(1.03,.97) skewX(1deg);opacity:.95}
+  80%{transform:scale(.98,1.03) skewX(-.5deg);opacity:1}
+}
+.candle-flame-outer,
+.candle-flame-inner,
+.candle-flame-core{
+  transform-box:fill-box;
+  transform-origin:50% 92%;
+  will-change:transform
+}
+.candle-flame-outer{animation:candle-flame-flicker-outer 3.4s ease-in-out infinite}
+.candle-flame-inner{animation:candle-flame-flicker-inner 2.35s ease-in-out -.55s infinite}
+.candle-flame-core{animation:candle-flame-flicker-inner 1.9s ease-in-out -.85s infinite reverse}
+@media (prefers-reduced-motion:reduce){
+  .snowglobe-flake,
+  .snowglobe-flake-sway,
+  .candle-flame-outer,
+  .candle-flame-inner,
+  .candle-flame-core{animation:none!important}
+}
+
 /* LP Turntable Animation (침 들림/내려앉음 + LP판 회전 + 음표) */
 .lp-turntable .lp-arm{
   transform-origin:0 0;
