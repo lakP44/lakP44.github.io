@@ -646,23 +646,23 @@ body::after{
 #desk .shelf-audio-item[data-audio-prop="turntable"]:focus-visible .lift{transform:translateY(-4px)}
 #desk .shelf-audio-item[data-audio-prop="turntable"]:active .lift{transform:translateY(-1px)}
 #desk .shelf-books-item:hover .lift,
-#desk .shelf-books-item:focus-visible .lift{transform:translateY(-3px)}
+#desk .shelf-books-item:focus-visible .lift{transform:translateY(-2px)}
 #desk .shelf-book-lift{
   transition:transform .26s var(--ease);
   will-change:transform
 }
 #desk .shelf-books-item .shelf-book-spine:hover .shelf-book-lift{
-  transform:translateY(-7px)
+  transform:translateY(-5px)
 }
 #desk .book-spine-char,
 #desk .book-spine-en{
-  font-family:var(--serif);
+  font-family:var(--sans);
   font-weight:700;
   pointer-events:none;
   user-select:none
 }
 #desk .book-spine-en{
-  letter-spacing:.03em
+  letter-spacing:.02em
 }
 
 #desk .bay-spot{
@@ -2734,7 +2734,7 @@ body.is-decorating .site-footer{
 .sb-spine{
   position:relative;
   flex:none;
-  width:38px;
+  width:44px;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -2769,8 +2769,8 @@ body.is-decorating .site-footer{
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
-  font:700 11.5px/1.15 var(--serif);
-  letter-spacing:.04em
+  font:700 13.5px/1.15 var(--sans);
+  letter-spacing:.03em
 }
 
 .sb-body{

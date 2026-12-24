@@ -1288,12 +1288,15 @@
   function renderDynamicBooksInBay(bay, item, isWideObj) {
     const accent = item.accent || '#9c4f3d';
     const userBooks = Array.isArray(item.books) ? item.books : [];
+    const hasUserBooks = userBooks.length > 0;
     const aspect = bay.w / Math.max(1, bay.h);
     const wideCanvas = isWideObj && aspect > 1.32;
 
-    const virtualW = wideCanvas ? 378 : (isWideObj ? 232 : 212);
-    const virtualH = 162;
-    const maxVis = wideCanvas ? 14 : (isWideObj ? 10 : 7);
+    const virtualW = hasUserBooks
+      ? (wideCanvas ? 312 : (isWideObj ? 204 : 174))
+      : (wideCanvas ? 378 : (isWideObj ? 232 : 212));
+    const virtualH = hasUserBooks ? 166 : 162;
+    const maxVis = wideCanvas ? 12 : (isWideObj ? 9 : 6);
 
     const defaultsWide = [
       { color: '#8f3d32', title: '1' }, { color: '#2f495e', title: '2' },
@@ -1308,18 +1311,19 @@
       { color: '#d9cbb3', title: '5' }
     ];
 
-    const hasUserBooks = userBooks.length > 0;
     const list = hasUserBooks
       ? userBooks.slice(0, maxVis)
       : (isWideObj ? defaultsWide.slice(0, maxVis) : defaultsMini);
 
-    const innerSpan = wideCanvas ? 336 : (isWideObj ? 216 : 164);
-    const baseHalfW = innerSpan / 2 + 10;
+    const innerSpan = hasUserBooks
+      ? (wideCanvas ? 292 : (isWideObj ? 190 : 158))
+      : (wideCanvas ? 336 : (isWideObj ? 216 : 164));
+    const baseHalfW = innerSpan / 2 + (hasUserBooks ? 7 : 10);
     const count = list.length;
-    const gap = count >= 11 ? 1.5 : 2.2;
-    const minCols = hasUserBooks ? (isWideObj ? 6 : 4) : (isWideObj ? 8 : 5);
-    const maxThick = hasUserBooks ? 34 : 25;
-    const minThick = hasUserBooks ? 17 : 15;
+    const gap = hasUserBooks ? (count >= 9 ? 1.6 : 2.2) : (count >= 11 ? 1.5 : 2.2);
+    const minCols = hasUserBooks ? (wideCanvas ? 6 : (isWideObj ? 5 : 4)) : (isWideObj ? 8 : 5);
+    const maxThick = hasUserBooks ? 42 : 25;
+    const minThick = hasUserBooks ? 21 : 15;
     const baseThick = Math.min(maxThick, Math.max(minThick, (innerSpan - gap * Math.max(0, count - 1)) / Math.max(count, minCols)));
 
     const hashStr = s => {
@@ -1333,37 +1337,37 @@
       const full = /^#[0-9a-fA-F]{3}$/.test(clean)
         ? '#' + clean[1] + clean[1] + clean[2] + clean[2] + clean[3] + clean[3]
         : (/^#[0-9a-fA-F]{6}$/.test(clean) ? clean : '#8f3d32');
-      return luminance(full) > 0.36 ? '#1f1712' : '#fff7e8';
+      return luminance(full) > 0.36 ? '#1b130e' : '#fffaf0';
     };
 
     const renderSpineTitle = (title, w, h, inkCol) => {
       const clean = String(title || '').trim();
       if (!clean) return '';
-      const topPad = 14;
-      const botPad = 14;
-      const availH = Math.max(40, h - topPad - botPad);
+      const topPad = 9;
+      const botPad = 9;
+      const availH = Math.max(54, h - topPad - botPad);
 
       if (!hasHangul(clean)) {
-        const display = clean.length > 22 ? clean.slice(0, 21).trimEnd() + '…' : clean;
-        const fs = clamp(w * 0.50, 8.2, 13.2);
+        const display = clean.length > 18 ? clean.slice(0, 17).trimEnd() + '…' : clean;
+        const fs = clamp(w * 0.62, 11.0, 17.0);
         return `<g transform="translate(${f(w / 2)} ${f(-h / 2)}) rotate(90)">
           <text class="book-spine-en" data-maxw="${f(availH)}" x="0" y="0" font-size="${f(fs)}" fill="${inkCol}" text-anchor="middle" dominant-baseline="central">${esc(display)}</text>
         </g>`;
       }
 
       const rawChars = [...clean];
-      const weightOf = ch => (/\s/.test(ch) ? 0.38 : (/[.,·'":;!?-]/.test(ch) ? 0.62 : 1));
-      let fs = clamp(w * 0.56, 8.8, 14.0);
-      let stepRatio = 1.10;
-      const minFs = 8.0;
+      const weightOf = ch => (/\s/.test(ch) ? 0.34 : (/[.,·'":;!?-]/.test(ch) ? 0.58 : 1));
+      let fs = clamp(w * 0.72, 12.2, 19.5);
+      let stepRatio = 1.05;
+      const minFs = Math.min(fs, Math.max(11.0, w * 0.48));
 
       const calcWeight = arr => arr.reduce((sum, ch) => sum + weightOf(ch), 0);
       let chars = rawChars;
       let totalWgt = calcWeight(chars);
 
       if (totalWgt * fs * stepRatio > availH) {
-        fs = Math.max(minFs, availH / (totalWgt * 1.04));
-        stepRatio = 1.04;
+        fs = Math.max(minFs, availH / (totalWgt * 1.01));
+        stepRatio = 1.01;
       }
       if (totalWgt * fs * stepRatio > availH) {
         const maxWgt = availH / (fs * stepRatio);
@@ -1371,7 +1375,7 @@
         let acc = 0;
         for (const ch of rawChars) {
           const cw = weightOf(ch);
-          if (acc + cw + 0.9 > maxWgt) break;
+          if (acc + cw + 0.88 > maxWgt) break;
           kept.push(ch);
           acc += cw;
         }
@@ -1398,19 +1402,20 @@
     const specs = list.map((b, i) => {
       const seed = (hashStr(b.title || String(i)) + i * 29) % 100;
       const bw = hasUserBooks
-        ? clamp(baseThick * (0.93 + (seed % 14) * 0.01), 16.5, 36)
+        ? clamp(baseThick * (0.95 + (seed % 10) * 0.01), 21, 44)
         : clamp(baseThick * (0.88 + (seed % 24) * 0.01), 13.5, 27);
-      const bh = hasUserBooks ? (124 + (seed % 22)) : (104 + (seed % 32));
+      const bh = hasUserBooks ? (138 + (seed % 14)) : (104 + (seed % 32));
       return { book: b, w: bw, h: bh, idx: i };
     });
 
     const totalW = specs.reduce((s, sp) => s + sp.w, 0) + gap * Math.max(0, count - 1);
     const shrink = totalW > innerSpan ? innerSpan / totalW : 1;
     const fittedW = totalW * shrink;
-    const canTiltLast = count >= 3 && (innerSpan - fittedW) > (hasUserBooks ? 26 : 16);
+    const canTiltLast = count >= 3 && (innerSpan - fittedW) > (hasUserBooks ? 32 : 16);
 
     let curX = -fittedW / 2 - (canTiltLast ? 6 : 0);
     let booksMarkup = '';
+    const baseY = hasUserBooks ? -8 : -10;
 
     specs.forEach((sp, i) => {
       const w = sp.w * shrink;
@@ -1423,9 +1428,9 @@
       let detail = '';
       if (hasUserBooks) {
         const inkCol = spineInkColor(rawCol);
-        const bandCol = inkCol === '#1f1712' ? '#1f1712' : '#f5dfa8';
-        detail = `<rect x="2.2" y="${f(-h + 6)}" width="${f(Math.max(4, w - 4.4))}" height="2" rx="1" fill="${bandCol}" opacity=".36"/>
-          <rect x="2.2" y="-9.5" width="${f(Math.max(4, w - 4.4))}" height="2" rx="1" fill="${bandCol}" opacity=".32"/>
+        const bandCol = inkCol === '#1b130e' ? '#1b130e' : '#f5dfa8';
+        detail = `<rect x="2.2" y="${f(-h + 3.5)}" width="${f(Math.max(4, w - 4.4))}" height="1.6" rx=".8" fill="${bandCol}" opacity=".36"/>
+          <rect x="2.2" y="-5.5" width="${f(Math.max(4, w - 4.4))}" height="1.6" rx=".8" fill="${bandCol}" opacity=".32"/>
           ${renderSpineTitle(sp.book.title, w, h, inkCol)}`;
       } else if (bandStyle === 0) {
         detail = `<rect x="0" y="${f(-h + 14)}" width="${f(w)}" height="5" fill="#f0d599" opacity=".82"/>
@@ -1452,36 +1457,37 @@
       const spineBody = `
         <g class="shelf-book-lift">
           <rect x="0" y="${f(-h)}" width="${f(w)}" height="${f(h)}" rx="2.6" fill="${col}"/>
-          <rect x="0" y="${f(-h)}" width="${f(Math.min(2.6, w * .15))}" height="${f(h)}" rx="1" fill="#fff8eb" opacity=".18"/>
-          <rect x="${f(w - Math.min(2.8, w * .16))}" y="${f(-h)}" width="${f(Math.min(2.8, w * .16))}" height="${f(h)}" rx="1" fill="#0d0704" opacity=".22"/>
+          <rect x="0" y="${f(-h)}" width="${f(Math.min(2.2, w * .12))}" height="${f(h)}" rx="1" fill="#fff8eb" opacity=".16"/>
+          <rect x="${f(w - Math.min(2.4, w * .13))}" y="${f(-h)}" width="${f(Math.min(2.4, w * .13))}" height="${f(h)}" rx="1" fill="#0d0704" opacity=".2"/>
           ${detail}
         </g>`;
 
       const spineAttr = hasUserBooks ? ` class="shelf-book-spine" data-book-idx="${i}"` : '';
       if (isLastTilt) {
-        booksMarkup += `<g${spineAttr} transform="translate(${f(curX + 7)} -10) rotate(-11)">${tip}${spineBody}</g>`;
+        booksMarkup += `<g${spineAttr} transform="translate(${f(curX + 7)} ${baseY}) rotate(-11)">${tip}${spineBody}</g>`;
       } else {
-        booksMarkup += `<g${spineAttr} transform="translate(${f(curX)} -10)">${tip}${spineBody}</g>`;
+        booksMarkup += `<g${spineAttr} transform="translate(${f(curX)} ${baseY})">${tip}${spineBody}</g>`;
       }
       curX += w + gap * shrink;
     });
 
     const leftEndX = -fittedW / 2 - (canTiltLast ? 6 : 0) - 9;
     const rightEndX = curX + (canTiltLast ? 14 : 2);
-    const padX = isWideObj ? .04 : .07;
-    const s = fitInBay(bay, virtualW, virtualH, padX, .12);
+    const padX = hasUserBooks ? (isWideObj ? .02 : .03) : (isWideObj ? .04 : .07);
+    const padTop = hasUserBooks ? .05 : .12;
+    const s = fitInBay(bay, virtualW, virtualH, padX, padTop);
 
     return `<g clip-path="url(#clip-${bay.id})">
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <ellipse cy="-1" rx="${f(baseHalfW)}" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
         <g class="lift">
           <!-- 원목 북엔드 베이스 -->
-          <rect x="${f(-baseHalfW)}" y="-10" width="${f(baseHalfW * 2)}" height="10" rx="3" fill="#4f3727"/>
-          <rect x="${f(-baseHalfW)}" y="-10" width="${f(baseHalfW * 2)}" height="1.8" fill="#fff3dd" opacity=".18"/>
+          <rect x="${f(-baseHalfW)}" y="${baseY}" width="${f(baseHalfW * 2)}" height="${-baseY}" rx="3" fill="#4f3727"/>
+          <rect x="${f(-baseHalfW)}" y="${baseY}" width="${f(baseHalfW * 2)}" height="1.8" fill="#fff3dd" opacity=".18"/>
           ${booksMarkup}
           <!-- 좌·우 황동 L-북엔드 -->
-          <path d="M${f(Math.max(-baseHalfW + 3, leftEndX))} -10 V-56 Q${f(Math.max(-baseHalfW + 3, leftEndX))} -62 ${f(Math.max(-baseHalfW + 3, leftEndX) + 5)} -62 H${f(Math.max(-baseHalfW + 3, leftEndX) + 9)} V-10 Z" fill="url(#brass)" opacity=".92"/>
-          <path d="M${f(Math.min(baseHalfW - 12, rightEndX))} -10 V-60 Q${f(Math.min(baseHalfW - 12, rightEndX))} -66 ${f(Math.min(baseHalfW - 12, rightEndX) + 5)} -66 H${f(Math.min(baseHalfW - 12, rightEndX) + 9)} V-14 H${f(Math.min(baseHalfW - 2, rightEndX + 16))} V-10 Z" fill="url(#brass)" opacity=".92"/>
+          <path d="M${f(Math.max(-baseHalfW + 2, leftEndX))} ${baseY} V-56 Q${f(Math.max(-baseHalfW + 2, leftEndX))} -62 ${f(Math.max(-baseHalfW + 2, leftEndX) + 5)} -62 H${f(Math.max(-baseHalfW + 2, leftEndX) + 8)} V${baseY} Z" fill="url(#brass)" opacity=".92"/>
+          <path d="M${f(Math.min(baseHalfW - 10, rightEndX))} ${baseY} V-60 Q${f(Math.min(baseHalfW - 10, rightEndX))} -66 ${f(Math.min(baseHalfW - 10, rightEndX) + 5)} -66 H${f(Math.min(baseHalfW - 10, rightEndX) + 8)} V${baseY - 4} H${f(Math.min(baseHalfW - 2, rightEndX + 14))} V${baseY} Z" fill="url(#brass)" opacity=".92"/>
         </g>
       </g>
     </g>`;
