@@ -59,7 +59,11 @@
   const sbShelfBoxEl = document.getElementById('sbShelfBox');
   const sbShelfVisualEl = document.getElementById('sbShelfVisual');
   const sbBookListEl = document.getElementById('sbBookList');
+  const sbOrderHintEl = document.getElementById('sbOrderHint');
   let activeBookshelfItem = null;
+  let libraryOrderSaving = false;
+  let libraryDragState = null;
+  let libraryDragEndedAt = 0;
 
   function spineInkColor(hex) {
     const clean = String(hex || '#8f3d32').replace('#', '');
@@ -77,11 +81,128 @@
     return '';
   }
 
+  function setLibraryOrderHint(text, isError = false) {
+    if (!sbOrderHintEl) return;
+    sbOrderHintEl.textContent = text || '';
+    sbOrderHintEl.hidden = !text;
+    sbOrderHintEl.classList.toggle('is-error', Boolean(isError));
+  }
+
+  function reorderLibraryBooks(slotsObj, slotKey, fromIndex, toIndex) {
+    const cfg = slotsObj && slotsObj[slotKey];
+    if (!cfg) return false;
+    const hasIds = Array.isArray(cfg.bookIds) && cfg.bookIds.length > 0;
+    const list = hasIds ? cfg.bookIds : cfg.books;
+    if (!Array.isArray(list) || fromIndex < 0 || toIndex < 0 || fromIndex >= list.length || toIndex >= list.length || fromIndex === toIndex) return false;
+    const [moved] = list.splice(fromIndex, 1);
+    list.splice(toIndex, 0, moved);
+    if (hasIds) {
+      cfg.bookIds = list;
+      syncMasterBooksToSlots(slotsObj);
+    } else {
+      cfg.books = list;
+    }
+    return true;
+  }
+
+  function clearLibraryDragStyles() {
+    for (const el of document.querySelectorAll('#studioBooksModal .is-dragging, #studioBooksModal .is-book-drag-over')) {
+      el.classList.remove('is-dragging', 'is-book-drag-over');
+    }
+  }
+
+  function attachBookDragSource(el, index, onMove) {
+    el.draggable = true;
+    el.classList.add('is-book-sortable');
+    el.addEventListener('dragstart', e => {
+      if (libraryOrderSaving) {
+        e.preventDefault();
+        return;
+      }
+      libraryDragState = { fromIndex: index, el };
+      try {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(index));
+      } catch (_) {}
+      setTimeout(() => {
+        if (libraryDragState && libraryDragState.el === el) el.classList.add('is-dragging');
+      }, 0);
+    });
+    el.addEventListener('dragend', () => {
+      libraryDragState = null;
+      libraryDragEndedAt = Date.now();
+      clearLibraryDragStyles();
+    });
+    el.addEventListener('dragover', e => {
+      if (!libraryDragState) return;
+      e.preventDefault();
+      try { e.dataTransfer.dropEffect = 'move'; } catch (_) {}
+      if (libraryDragState.fromIndex !== index) el.classList.add('is-book-drag-over');
+    });
+    el.addEventListener('dragleave', () => el.classList.remove('is-book-drag-over'));
+    el.addEventListener('drop', e => {
+      if (!libraryDragState) return;
+      e.preventDefault();
+      const fromIndex = libraryDragState.fromIndex;
+      libraryDragState = null;
+      libraryDragEndedAt = Date.now();
+      clearLibraryDragStyles();
+      if (fromIndex !== index) onMove(fromIndex, index);
+    });
+  }
+
+  async function saveLibraryBookOrder(fromIndex, toIndex) {
+    if (libraryOrderSaving || !activeBookshelfItem || !auth || !auth.isOwner()) return;
+    const slotKey = activeBookshelfItem.slotKey;
+    if (!slotKey) return;
+    const previousSlots = desk.getSlots();
+    if (!previousSlots[slotKey]) return;
+    const liveSlots = JSON.parse(JSON.stringify(previousSlots));
+    if (!reorderLibraryBooks(liveSlots, slotKey, fromIndex, toIndex)) return;
+
+    libraryOrderSaving = true;
+    const targetId = activeBookshelfItem.id;
+    desk.applySlots(liveSlots);
+    const liveCfg = liveSlots[slotKey];
+    activeBookshelfItem = {
+      ...activeBookshelfItem,
+      books: Array.isArray(liveCfg.books) ? liveCfg.books.slice() : []
+    };
+    openStudioBookshelf(activeBookshelfItem, toIndex);
+    setLibraryOrderHint('책 순서를 저장하는 중...');
+    try {
+      await auth.sbFetch('rpc/studio_save_shelf', {
+        method: 'POST',
+        body: JSON.stringify({ p_slots: liveSlots })
+      }, true);
+      if (!booksModal.hidden && activeBookshelfItem && activeBookshelfItem.id === targetId) {
+        setLibraryOrderHint('책 순서가 저장되었습니다. 모든 방문객에게 바로 반영됩니다.');
+      }
+    } catch (err) {
+      desk.applySlots(previousSlots);
+      if (activeBookshelfItem && activeBookshelfItem.id === targetId) {
+        const restoredCfg = previousSlots[slotKey];
+        activeBookshelfItem = {
+          ...activeBookshelfItem,
+          books: Array.isArray(restoredCfg && restoredCfg.books) ? restoredCfg.books.slice() : []
+        };
+        if (!booksModal.hidden) {
+          openStudioBookshelf(activeBookshelfItem, fromIndex);
+          setLibraryOrderHint(`순서 저장 실패: ${err.message}`, true);
+        }
+      }
+    } finally {
+      libraryOrderSaving = false;
+    }
+  }
+
   function openStudioBookshelf(item, initialIdx = null) {
     if (!booksModal || !item) return;
     activeBookshelfItem = item;
     if (sbEditBtn) sbEditBtn.hidden = !(auth && auth.isOwner());
     const books = Array.isArray(item.books) ? item.books : [];
+    const canSortBooks = books.length > 1 && Boolean(auth && auth.isOwner());
+    setLibraryOrderHint(canSortBooks ? '책을 드래그해서 순서를 바꿔보세요 · 순서는 자동 저장됩니다' : '');
     if (sbTitleEl) sbTitleEl.textContent = item.name || '내 서재 책꽂이';
     if (sbCountEl) sbCountEl.textContent = `${books.length}권`;
     if (sbIntroEl) {
@@ -136,7 +257,14 @@
           st.textContent = b.title;
           sp.append(st);
 
-          sp.addEventListener('click', () => highlightBook(idx, true));
+          sp.addEventListener('click', () => {
+            if (Date.now() - libraryDragEndedAt < 300) return;
+            highlightBook(idx, true);
+          });
+          if (canSortBooks) {
+            sp.title = `${sp.title} — 드래그해서 순서 변경`;
+            attachBookDragSource(sp, idx, saveLibraryBookOrder);
+          }
           spines.push(sp);
           sbShelfVisualEl.append(sp);
         }
@@ -149,6 +277,12 @@
           const bar = document.createElement('span');
           bar.className = 'sb-card-bar';
           bar.style.background = b.color || '#8f3d32';
+
+          const dragHandle = document.createElement('span');
+          dragHandle.className = 'sb-drag-handle';
+          dragHandle.textContent = '⋮⋮';
+          dragHandle.title = '드래그해서 순서 변경';
+          dragHandle.setAttribute('aria-hidden', 'true');
 
           const main = document.createElement('div');
           main.className = 'sb-card-main';
@@ -183,13 +317,19 @@
             a.href = href;
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
+            a.draggable = false;
             a.textContent = '관련 링크 보기 ↗';
             a.addEventListener('click', e => e.stopPropagation());
             main.append(a);
           }
 
-          card.append(bar, main);
-          card.addEventListener('click', () => highlightBook(idx, false));
+          if (canSortBooks) card.append(dragHandle, bar, main);
+          else card.append(bar, main);
+          card.addEventListener('click', () => {
+            if (Date.now() - libraryDragEndedAt < 300) return;
+            highlightBook(idx, false);
+          });
+          if (canSortBooks) attachBookDragSource(card, idx, saveLibraryBookOrder);
           cards.push(card);
           sbBookListEl.append(card);
         }
@@ -526,6 +666,18 @@
       baseKey = grp.slots[0];
     }
     return desk.pageSlotKey(pageIndex, baseKey);
+  }
+
+  function getAllSlotEntries(slotsObj) {
+    const entries = desk.SLOT_META.map(m => ({ key: m.key, label: m.label }));
+    const pageCount = desk.getPageCount(slotsObj);
+    for (let page = 1; page < pageCount; page++) {
+      for (const baseKey of desk.SHELF_SLOT_KEYS) {
+        const meta = desk.SLOT_META.find(m => m.key === baseKey);
+        entries.push({ key: desk.pageSlotKey(page, baseKey), label: meta ? meta.label : baseKey });
+      }
+    }
+    return entries;
   }
 
   /* ── 2단계 인증 모달 열기 / 닫기 ────────────────────────────────────── */
@@ -1458,8 +1610,8 @@
     if (!slotsObj) return;
     const master = ensureMasterBooks(slotsObj);
     const byId = new Map(master.map(b => [b.id, b]));
-    for (const m of desk.SLOT_META) {
-      const s = slotsObj[m.key];
+    for (const { key } of getAllSlotEntries(slotsObj)) {
+      const s = slotsObj[key];
       if (!s || !desk.BOOKSHELF_OBJECTS || !desk.BOOKSHELF_OBJECTS.has(s.object)) continue;
       if (Array.isArray(s.bookIds)) {
         const cleanIds = [];
@@ -1569,6 +1721,21 @@
     renderShelfPickerUI();
   }
 
+  function movePickedBook(fromIdx, toIdx) {
+    const cfg = draftSlots && draftSlots[selectedKey];
+    if (!cfg || !Array.isArray(cfg.bookIds)) return;
+    const ids = cfg.bookIds;
+    if (fromIdx < 0 || toIdx < 0 || fromIdx >= ids.length || toIdx >= ids.length || fromIdx === toIdx) return;
+    pushDecorHistory();
+    const [moved] = ids.splice(fromIdx, 1);
+    ids.splice(toIdx, 0, moved);
+    dirty = true;
+    syncMasterBooksToSlots(draftSlots);
+    desk.applySlots(draftSlots);
+    renderSelectedProps();
+    renderShelfPickerUI();
+  }
+
   function renderShelfPickerUI() {
     const cfg = draftSlots && draftSlots[selectedKey];
     const master = ensureMasterBooks(draftSlots);
@@ -1593,6 +1760,12 @@
           if (!b) return;
           const row = document.createElement('div');
           row.className = 'sbe-row';
+
+          const dragHandle = document.createElement('span');
+          dragHandle.className = 'sbe-drag-handle';
+          dragHandle.textContent = '⋮⋮';
+          dragHandle.title = '드래그해서 순서 변경';
+          dragHandle.setAttribute('aria-hidden', 'true');
 
           const sw = document.createElement('span');
           sw.className = 'sbe-swatch';
@@ -1623,15 +1796,7 @@
           upBtn.textContent = '↑';
           upBtn.disabled = idx === 0;
           upBtn.title = '위로 이동';
-          upBtn.addEventListener('click', () => {
-            pushDecorHistory();
-            [cfg.bookIds[idx - 1], cfg.bookIds[idx]] = [cfg.bookIds[idx], cfg.bookIds[idx - 1]];
-            dirty = true;
-            syncMasterBooksToSlots(draftSlots);
-            desk.applySlots(draftSlots);
-            renderSelectedProps();
-            renderShelfPickerUI();
-          });
+          upBtn.addEventListener('click', () => movePickedBook(idx, idx - 1));
 
           const dnBtn = document.createElement('button');
           dnBtn.type = 'button';
@@ -1639,15 +1804,7 @@
           dnBtn.textContent = '↓';
           dnBtn.disabled = idx === pickedIds.length - 1;
           dnBtn.title = '아래로 이동';
-          dnBtn.addEventListener('click', () => {
-            pushDecorHistory();
-            [cfg.bookIds[idx + 1], cfg.bookIds[idx]] = [cfg.bookIds[idx], cfg.bookIds[idx + 1]];
-            dirty = true;
-            syncMasterBooksToSlots(draftSlots);
-            desk.applySlots(draftSlots);
-            renderSelectedProps();
-            renderShelfPickerUI();
-          });
+          dnBtn.addEventListener('click', () => movePickedBook(idx, idx + 1));
 
           const rmBtn = document.createElement('button');
           rmBtn.type = 'button';
@@ -1657,7 +1814,8 @@
           rmBtn.addEventListener('click', () => toggleBookInSelectedShelf(bid));
 
           acts.append(upBtn, dnBtn, rmBtn);
-          row.append(sw, info, acts);
+          row.append(dragHandle, sw, info, acts);
+          attachBookDragSource(row, idx, movePickedBook);
           sbeListEl.append(row);
         });
       }
@@ -2000,14 +2158,14 @@
     if (!Array.isArray(hubDraftSlots._works)) {
       const seeded = desk.getDefaultWorks ? desk.getDefaultWorks() : [];
       const seen = new Set(seeded.map(w => String(w.href || '').trim().replace(/\/+$/, '').toLowerCase()));
-      for (const m of desk.SLOT_META) {
-        const s = hubDraftSlots[m.key];
+      for (const { key } of getAllSlotEntries(hubDraftSlots)) {
+        const s = hubDraftSlots[key];
         if (!s || !s.showInWorks || !s.name || !s.href) continue;
         const nh = String(s.href).trim().replace(/\/+$/, '').toLowerCase();
         if (seen.has(nh)) continue;
         seen.add(nh);
         seeded.push({
-          id: s.id || `wk-${m.key}`,
+          id: s.id || `wk-${key}`,
           name: s.name,
           href: s.href,
           category: s.category || 'Project',
@@ -2024,8 +2182,8 @@
     if (!hubDecorStatsEl || !hubDraftSlots) return;
     let placedCount = 0;
     let shelfCount = 0;
-    for (const m of desk.SLOT_META) {
-      const s = hubDraftSlots[m.key];
+    for (const { key } of getAllSlotEntries(hubDraftSlots)) {
+      const s = hubDraftSlots[key];
       if (!s) continue;
       placedCount++;
       if (desk.BOOKSHELF_OBJECTS && desk.BOOKSHELF_OBJECTS.has(s.object)) shelfCount++;
@@ -2213,11 +2371,11 @@
   function findShelvesContainingBook(slotsObj, bookId) {
     const names = [];
     if (!slotsObj) return names;
-    for (const m of desk.SLOT_META) {
-      const s = slotsObj[m.key];
+    for (const { key, label } of getAllSlotEntries(slotsObj)) {
+      const s = slotsObj[key];
       if (!s || !Array.isArray(s.bookIds)) continue;
       if (s.bookIds.includes(bookId)) {
-        names.push(s.name || m.label);
+        names.push(s.name || label);
       }
     }
     return names;

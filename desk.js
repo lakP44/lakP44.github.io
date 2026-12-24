@@ -1786,10 +1786,16 @@
     const totalW = specs.reduce((s, sp) => s + sp.w, 0) + gap * Math.max(0, count - 1);
     const shrink = totalW > innerSpan ? innerSpan / totalW : 1;
     const fittedW = totalW * shrink;
-    const canTiltLast = count >= 3 && (innerSpan - fittedW) > (hasUserBooks ? 32 : 16);
+    const tiltAngle = 11 * Math.PI / 180;
+    const lastSpec = specs[count - 1];
+    const tiltExtra = lastSpec ? lastSpec.h * Math.sin(tiltAngle) : 0;
+    const rightRoom = (innerSpan - fittedW) / 2;
+    // 마지막 책은 오른쪽 여유 공간으로만 기울인다. 앞 책 쪽으로 기울이면 책등이 겹친다.
+    const canTiltLast = count >= 3 && rightRoom > tiltExtra + (hasUserBooks ? 10 : 6);
 
-    let curX = -fittedW / 2 - (canTiltLast ? 6 : 0);
+    let curX = -fittedW / 2;
     let booksMarkup = '';
+    let tiltedRightX = null;
     const baseY = hasUserBooks ? -8 : -10;
 
     specs.forEach((sp, i) => {
@@ -1839,15 +1845,17 @@
 
       const spineAttr = hasUserBooks ? ` class="shelf-book-spine" data-book-idx="${i}"` : '';
       if (isLastTilt) {
-        booksMarkup += `<g${spineAttr} transform="translate(${f(curX + 7)} ${baseY}) rotate(-11)">${tip}${spineBody}</g>`;
+        const anchorX = curX + w;
+        booksMarkup += `<g${spineAttr} transform="translate(${f(anchorX)} ${baseY}) rotate(11) translate(${f(-w)} 0)">${tip}${spineBody}</g>`;
+        tiltedRightX = anchorX + sp.h * Math.sin(tiltAngle);
       } else {
         booksMarkup += `<g${spineAttr} transform="translate(${f(curX)} ${baseY})">${tip}${spineBody}</g>`;
       }
       curX += w + gap * shrink;
     });
 
-    const leftEndX = -fittedW / 2 - (canTiltLast ? 6 : 0) - 9;
-    const rightEndX = curX + (canTiltLast ? 14 : 2);
+    const leftEndX = -fittedW / 2 - 9;
+    const rightEndX = canTiltLast && tiltedRightX !== null ? tiltedRightX + 8 : curX + 2;
     const padX = hasUserBooks ? (isWideObj ? .02 : .03) : (isWideObj ? .04 : .07);
     const padTop = hasUserBooks ? .05 : .12;
     const s = fitInBay(bay, virtualW, virtualH, padX, padTop);
