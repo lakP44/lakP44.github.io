@@ -1308,7 +1308,8 @@
       { color: '#d9cbb3', title: '5' }
     ];
 
-    const list = userBooks.length
+    const hasUserBooks = userBooks.length > 0;
+    const list = hasUserBooks
       ? userBooks.slice(0, maxVis)
       : (isWideObj ? defaultsWide.slice(0, maxVis) : defaultsMini);
 
@@ -1316,7 +1317,10 @@
     const baseHalfW = innerSpan / 2 + 10;
     const count = list.length;
     const gap = count >= 11 ? 1.5 : 2.2;
-    const baseThick = Math.min(25, Math.max(15, (innerSpan - gap * Math.max(0, count - 1)) / Math.max(count, isWideObj ? 8 : 5)));
+    const minCols = hasUserBooks ? (isWideObj ? 6 : 4) : (isWideObj ? 8 : 5);
+    const maxThick = hasUserBooks ? 34 : 25;
+    const minThick = hasUserBooks ? 17 : 15;
+    const baseThick = Math.min(maxThick, Math.max(minThick, (innerSpan - gap * Math.max(0, count - 1)) / Math.max(count, minCols)));
 
     const hashStr = s => {
       let h = 2166136261;
@@ -1324,17 +1328,86 @@
       return (h >>> 0) % 100;
     };
 
+    const spineInkColor = hex => {
+      const clean = String(hex || '#8f3d32').trim();
+      const full = /^#[0-9a-fA-F]{3}$/.test(clean)
+        ? '#' + clean[1] + clean[1] + clean[2] + clean[2] + clean[3] + clean[3]
+        : (/^#[0-9a-fA-F]{6}$/.test(clean) ? clean : '#8f3d32');
+      return luminance(full) > 0.36 ? '#1f1712' : '#fff7e8';
+    };
+
+    const renderSpineTitle = (title, w, h, inkCol) => {
+      const clean = String(title || '').trim();
+      if (!clean) return '';
+      const topPad = 14;
+      const botPad = 14;
+      const availH = Math.max(40, h - topPad - botPad);
+
+      if (!hasHangul(clean)) {
+        const display = clean.length > 22 ? clean.slice(0, 21).trimEnd() + '…' : clean;
+        const fs = clamp(w * 0.50, 8.2, 13.2);
+        return `<g transform="translate(${f(w / 2)} ${f(-h / 2)}) rotate(90)">
+          <text class="book-spine-en" data-maxw="${f(availH)}" x="0" y="0" font-size="${f(fs)}" fill="${inkCol}" text-anchor="middle" dominant-baseline="central">${esc(display)}</text>
+        </g>`;
+      }
+
+      const rawChars = [...clean];
+      const weightOf = ch => (/\s/.test(ch) ? 0.38 : (/[.,·'":;!?-]/.test(ch) ? 0.62 : 1));
+      let fs = clamp(w * 0.56, 8.8, 14.0);
+      let stepRatio = 1.10;
+      const minFs = 8.0;
+
+      const calcWeight = arr => arr.reduce((sum, ch) => sum + weightOf(ch), 0);
+      let chars = rawChars;
+      let totalWgt = calcWeight(chars);
+
+      if (totalWgt * fs * stepRatio > availH) {
+        fs = Math.max(minFs, availH / (totalWgt * 1.04));
+        stepRatio = 1.04;
+      }
+      if (totalWgt * fs * stepRatio > availH) {
+        const maxWgt = availH / (fs * stepRatio);
+        const kept = [];
+        let acc = 0;
+        for (const ch of rawChars) {
+          const cw = weightOf(ch);
+          if (acc + cw + 0.9 > maxWgt) break;
+          kept.push(ch);
+          acc += cw;
+        }
+        while (kept.length && /\s/.test(kept[kept.length - 1])) kept.pop();
+        chars = kept.length ? [...kept, '…'] : [rawChars[0], '…'];
+        totalWgt = calcWeight(chars);
+      }
+
+      const step = fs * stepRatio;
+      const usedH = totalWgt * step;
+      let yCursor = -h + topPad + (availH - usedH) / 2;
+      let out = '';
+      for (const ch of chars) {
+        const cw = weightOf(ch);
+        const cy = yCursor + (cw * step) / 2;
+        if (!/\s/.test(ch)) {
+          out += `<text class="book-spine-char" x="${f(w / 2)}" y="${f(cy)}" font-size="${f(fs)}" fill="${inkCol}" text-anchor="middle" dominant-baseline="central">${esc(ch)}</text>`;
+        }
+        yCursor += cw * step;
+      }
+      return out;
+    };
+
     const specs = list.map((b, i) => {
       const seed = (hashStr(b.title || String(i)) + i * 29) % 100;
-      const bw = clamp(baseThick * (0.88 + (seed % 24) * 0.01), 13.5, 27);
-      const bh = 104 + (seed % 32); // 104..135
+      const bw = hasUserBooks
+        ? clamp(baseThick * (0.93 + (seed % 14) * 0.01), 16.5, 36)
+        : clamp(baseThick * (0.88 + (seed % 24) * 0.01), 13.5, 27);
+      const bh = hasUserBooks ? (124 + (seed % 22)) : (104 + (seed % 32));
       return { book: b, w: bw, h: bh, idx: i };
     });
 
     const totalW = specs.reduce((s, sp) => s + sp.w, 0) + gap * Math.max(0, count - 1);
     const shrink = totalW > innerSpan ? innerSpan / totalW : 1;
     const fittedW = totalW * shrink;
-    const canTiltLast = count >= 3 && (innerSpan - fittedW) > 16;
+    const canTiltLast = count >= 3 && (innerSpan - fittedW) > (hasUserBooks ? 26 : 16);
 
     let curX = -fittedW / 2 - (canTiltLast ? 6 : 0);
     let booksMarkup = '';
@@ -1342,12 +1415,19 @@
     specs.forEach((sp, i) => {
       const w = sp.w * shrink;
       const h = sp.h;
-      const col = esc(sp.book.color || accent);
+      const rawCol = sp.book.color || accent;
+      const col = esc(rawCol);
       const isLastTilt = canTiltLast && i === count - 1;
       const bandStyle = i % 4;
 
       let detail = '';
-      if (bandStyle === 0) {
+      if (hasUserBooks) {
+        const inkCol = spineInkColor(rawCol);
+        const bandCol = inkCol === '#1f1712' ? '#1f1712' : '#f5dfa8';
+        detail = `<rect x="2.2" y="${f(-h + 6)}" width="${f(Math.max(4, w - 4.4))}" height="2" rx="1" fill="${bandCol}" opacity=".36"/>
+          <rect x="2.2" y="-9.5" width="${f(Math.max(4, w - 4.4))}" height="2" rx="1" fill="${bandCol}" opacity=".32"/>
+          ${renderSpineTitle(sp.book.title, w, h, inkCol)}`;
+      } else if (bandStyle === 0) {
         detail = `<rect x="0" y="${f(-h + 14)}" width="${f(w)}" height="5" fill="#f0d599" opacity=".82"/>
           <rect x="0" y="-22" width="${f(w)}" height="3" fill="#fff4df" opacity=".36"/>`;
       } else if (bandStyle === 1) {
@@ -1365,16 +1445,23 @@
           <rect x="2.5" y="-20" width="${f(Math.max(3, w - 5))}" height="2.2" rx="1" fill="#fff3dd" opacity=".35"/>`;
       }
 
-      const spineBody = `
-        <rect x="0" y="${f(-h)}" width="${f(w)}" height="${f(h)}" rx="2.6" fill="${col}"/>
-        <rect x="0" y="${f(-h)}" width="${f(Math.min(2.6, w * .15))}" height="${f(h)}" rx="1" fill="#fff8eb" opacity=".18"/>
-        <rect x="${f(w - Math.min(2.8, w * .16))}" y="${f(-h)}" width="${f(Math.min(2.8, w * .16))}" height="${f(h)}" rx="1" fill="#0d0704" opacity=".22"/>
-        ${detail}`;
+      const tip = hasUserBooks
+        ? `<title>${esc(sp.book.author ? `${sp.book.title} — ${sp.book.author}` : sp.book.title)}</title>`
+        : '';
 
+      const spineBody = `
+        <g class="shelf-book-lift">
+          <rect x="0" y="${f(-h)}" width="${f(w)}" height="${f(h)}" rx="2.6" fill="${col}"/>
+          <rect x="0" y="${f(-h)}" width="${f(Math.min(2.6, w * .15))}" height="${f(h)}" rx="1" fill="#fff8eb" opacity=".18"/>
+          <rect x="${f(w - Math.min(2.8, w * .16))}" y="${f(-h)}" width="${f(Math.min(2.8, w * .16))}" height="${f(h)}" rx="1" fill="#0d0704" opacity=".22"/>
+          ${detail}
+        </g>`;
+
+      const spineAttr = hasUserBooks ? ` class="shelf-book-spine" data-book-idx="${i}"` : '';
       if (isLastTilt) {
-        booksMarkup += `<g transform="translate(${f(curX + 7)} -10) rotate(-11)">${spineBody}</g>`;
+        booksMarkup += `<g${spineAttr} transform="translate(${f(curX + 7)} -10) rotate(-11)">${tip}${spineBody}</g>`;
       } else {
-        booksMarkup += `<g transform="translate(${f(curX)} -10)">${spineBody}</g>`;
+        booksMarkup += `<g${spineAttr} transform="translate(${f(curX)} -10)">${tip}${spineBody}</g>`;
       }
       curX += w + gap * shrink;
     });
@@ -2910,7 +2997,7 @@
       const scale = Math.min(1, maxW / Math.max(1, box.width), maxH / Math.max(1, box.height));
       if (scale < 1) label.setAttribute('font-size', f(fs * scale));
     }
-    for (const skyTxt of svg.querySelectorAll('.sky-name, .sky-sub')) {
+    for (const skyTxt of svg.querySelectorAll('.sky-name, .sky-sub, .book-spine-en')) {
       const maxW = parseFloat(skyTxt.dataset.maxw || '140');
       const fs = parseFloat(skyTxt.getAttribute('font-size'));
       const box = skyTxt.getBBox();
@@ -2941,9 +3028,13 @@
     for (const noteNode of svg.querySelectorAll('g[data-note-id]')) {
       const noteItem = noteItemsById.get(noteNode.dataset.noteId);
       if (!noteItem) continue;
-      const openItem = () => {
+      const openItem = e => {
         if (noteItem.isBookshelf && typeof window.openStudioBookshelf === 'function') {
-          window.openStudioBookshelf(noteItem);
+          const spineEl = e && e.target && typeof e.target.closest === 'function'
+            ? e.target.closest('.shelf-book-spine')
+            : null;
+          const idx = spineEl ? Number(spineEl.dataset.bookIdx) : -1;
+          window.openStudioBookshelf(noteItem, Number.isInteger(idx) && idx >= 0 ? idx : null);
         } else if (typeof window.openStudioNote === 'function') {
           window.openStudioNote(noteItem);
         }

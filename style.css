@@ -645,6 +645,25 @@ body::after{
 #desk .shelf-audio-item[data-audio-prop="turntable"]:hover .lift,
 #desk .shelf-audio-item[data-audio-prop="turntable"]:focus-visible .lift{transform:translateY(-4px)}
 #desk .shelf-audio-item[data-audio-prop="turntable"]:active .lift{transform:translateY(-1px)}
+#desk .shelf-books-item:hover .lift,
+#desk .shelf-books-item:focus-visible .lift{transform:translateY(-3px)}
+#desk .shelf-book-lift{
+  transition:transform .26s var(--ease);
+  will-change:transform
+}
+#desk .shelf-books-item .shelf-book-spine:hover .shelf-book-lift{
+  transform:translateY(-7px)
+}
+#desk .book-spine-char,
+#desk .book-spine-en{
+  font-family:var(--serif);
+  font-weight:700;
+  pointer-events:none;
+  user-select:none
+}
+#desk .book-spine-en{
+  letter-spacing:.03em
+}
 
 #desk .bay-spot{
   opacity:.42;

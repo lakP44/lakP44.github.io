@@ -75,7 +75,7 @@
     return '';
   }
 
-  function openStudioBookshelf(item) {
+  function openStudioBookshelf(item, initialIdx = null) {
     if (!booksModal || !item) return;
     const books = Array.isArray(item.books) ? item.books : [];
     if (sbTitleEl) sbTitleEl.textContent = item.name || '내 서재 책꽂이';
@@ -195,6 +195,9 @@
     booksModal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('gb-open');
     requestAnimationFrame(() => booksModal.classList.add('is-open'));
+    if (typeof initialIdx === 'number' && initialIdx >= 0 && initialIdx < books.length) {
+      setTimeout(() => highlightBook(initialIdx, true), 90);
+    }
     setTimeout(() => { if (sbCloseBtn) sbCloseBtn.focus(); }, 60);
   }
 
