@@ -1655,9 +1655,9 @@
       if (compact && count === 2) parentBay.hasDivider = true;
 
       row.items.forEach((item, subIdx) => {
-        // 한 행에 2개면 좌/우 반씩(모바일은 중앙 칸막이 고려), 1개인데 compact(span=1)면 과대 확대되지 않도록 적정 폭으로 중앙 배치
+        // PC의 1슬롯 오브젝트는 1개만 있어도 크기를 키우지 않고 좌측 슬롯 크기로 고정해 우측 칸을 비워 둔다.
         let subBay;
-        if (count === 2) {
+        if (count === 2 || (wide && item.span === 1)) {
           const divW = parentBay.hasDivider ? (parentBay.dividerW || 8) : 0;
           const halfW = (parentBay.w - divW) / 2;
           const sxPos = parentBay.x + subIdx * (halfW + divW);
@@ -1667,15 +1667,6 @@
             x: sxPos,
             w: halfW,
             cx: sxPos + halfW / 2
-          };
-        } else if (wide && item.span === 1) {
-          const singleW = parentBay.w * .62;
-          subBay = {
-            ...parentBay,
-            id: parentBay.id,
-            x: parentBay.cx - singleW / 2,
-            w: singleW,
-            cx: parentBay.cx
           };
         } else {
           subBay = parentBay;
