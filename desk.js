@@ -103,6 +103,8 @@
     mobileGroup: 0
   };
 
+  const DESK_SLOT_KEYS = ['desk-0', 'desk-1', 'desk-2'];
+
   const STUDIO_SLOT_META = [
     { key: 'left-0-0',  bayId: 'left-0',  subIdx: 0, label: '좌 상단 · 좌' },
     { key: 'left-0-1',  bayId: 'left-0',  subIdx: 1, label: '좌 상단 · 우' },
@@ -115,7 +117,10 @@
     { key: 'right-1-0', bayId: 'right-1', subIdx: 0, label: '우 중단 · 좌' },
     { key: 'right-1-1', bayId: 'right-1', subIdx: 1, label: '우 중단 · 우' },
     { key: 'right-2-0', bayId: 'right-2', subIdx: 0, label: '우 하단 · 좌' },
-    { key: 'right-2-1', bayId: 'right-2', subIdx: 1, label: '우 하단 · 우' }
+    { key: 'right-2-1', bayId: 'right-2', subIdx: 1, label: '우 하단 · 우' },
+    { key: 'desk-0',    bayId: 'desk-0',  subIdx: 0, label: '책상 · 좌',   isDesk: true },
+    { key: 'desk-1',    bayId: 'desk-1',  subIdx: 1, label: '책상 · 중앙', isDesk: true },
+    { key: 'desk-2',    bayId: 'desk-2',  subIdx: 2, label: '책상 · 우',   isDesk: true }
   ];
 
   const STUDIO_DISPLAY_ORDER = [
@@ -154,6 +159,23 @@
   const EXTRA_OBJECTS = window.STUDIO_EXTRA_OBJECTS || { BUILDERS: {}, CATALOG: [] };
   const OBJECT_CATALOG = [...BASE_OBJECT_CATALOG, ...EXTRA_OBJECTS.CATALOG];
 
+  function buildDefaultDeskSlots() {
+    return {
+      'desk-0': null,
+      'desk-1': deskItem ? {
+        id: deskItem.id,
+        object: 'phone',
+        name: deskItem.name,
+        href: deskItem.href,
+        note: '',
+        accent: deskItem.accent || '#ef6657'
+      } : null,
+      'desk-2': OBJECT_BUILDERS.mug
+        ? { id: 'slot-desk-2', object: 'mug', name: '', href: '', note: '', accent: '#e8dcc8' }
+        : null
+    };
+  }
+
   function buildDefaultSlots() {
     const out = {};
     for (const m of STUDIO_SLOT_META) out[m.key] = null;
@@ -174,6 +196,7 @@
     if (!out['left-2-0']) out['left-2-0'] = { object: 'archive', name: '', href: '', note: '', accent: '#a55742' };
     if (!out['right-0-1']) out['right-0-1'] = { object: 'plant', name: '', href: '', note: '', accent: '#688c75' };
     if (!out['right-2-1']) out['right-2-1'] = { object: 'speaker', name: '', href: '', note: '', accent: '#e5ba68' };
+    Object.assign(out, buildDefaultDeskSlots());
     return out;
   }
 
@@ -225,6 +248,17 @@
       } else if (out[k1] && WIDE_ROW_OBJECTS.has(out[k1].object)) {
         out[k0] = { ...out[k1], id: out[k1].id || `slot-${k0}` };
         out[k1] = null;
+      }
+    }
+    // 기존 저장 데이터에 책상 키가 전혀 없는 경우 기본 책상 배치(@parallax.note 폰 + 머그컵) 자동 유지
+    const hasAnyDeskKey = raw && typeof raw === 'object' && DESK_SLOT_KEYS.some(k => Object.prototype.hasOwnProperty.call(raw, k));
+    if (!hasAnyDeskKey) {
+      Object.assign(out, buildDefaultDeskSlots());
+    } else {
+      for (const dk of DESK_SLOT_KEYS) {
+        if (out[dk] && WIDE_ROW_OBJECTS.has(out[dk].object)) {
+          out[dk] = null;
+        }
       }
     }
     return out;
@@ -1001,19 +1035,25 @@
   }
 
   // 책상 상판 위에 자연스럽게 살짝 비스듬히 눕혀 둔 2.5D 스마트폰 (거치대 없이 일상적인 구도)
-  function buildDeskPhoneAnchor(item, cx, surfaceY, scale, plateY, plateH) {
+  function buildDeskPhoneAnchor(item, cx, surfaceY, scale, plateY, plateH, isDecorMode = false) {
     const s = clamp(scale, .64, 1.05);
-    const hitW = Math.max(132, 148 * s);
+    const hitW = Math.max(122, 148 * s);
     const hitTop = surfaceY - 38 * s;
     const hitH = (plateY + plateH + 4) - hitTop;
-    const plateW = Math.max(114, Math.min(144, hitW));
+    const plateW = Math.max(106, Math.min(144, hitW));
     const plateX = cx - plateW / 2;
     const fs = clamp(plateH * .54, 10.5, 12.5);
     const baseline = plateY + plateH * .71;
     const targetAttr = item.target ? ` target="${esc(item.target)}"` : '';
     const relAttr = item.rel ? ` rel="${esc(item.rel)}"` : '';
 
-    return `<a class="desk-phone instagram-phone" data-site="${esc(item.id)}" href="${esc(item.href)}"${targetAttr}${relAttr} aria-label="${esc(item.ariaLabel)}">
+    const plateNode = item.name ? `
+      <g class="shelf-plate" pointer-events="none">
+        <rect class="plate-bg" x="${f(plateX)}" y="${f(plateY)}" width="${f(plateW)}" height="${f(plateH)}" rx="${f(plateH / 2)}" fill="#140c08" fill-opacity=".34" stroke="#f5deb3" stroke-opacity=".34" stroke-width="1"/>
+        <text class="name shelf-name shelf-name--sans" data-label="${esc(item.id)}" data-maxw="${f(plateW - 18)}" data-maxh="${f(plateH - 4)}" x="${f(cx)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="middle">${esc(item.name)}</text>
+      </g>` : '';
+
+    const phoneInner = `
       <rect x="${f(cx - hitW / 2)}" y="${f(hitTop)}" width="${f(hitW)}" height="${f(hitH)}" rx="12" fill="transparent"/>
       <!-- 화면 빛이 월넛 책상 위로 은은히 번지는 글로우 -->
       <ellipse class="phone-halo" cx="${f(cx)}" cy="${f(surfaceY - 4 * s)}" rx="${f(84 * s)}" ry="${f(26 * s)}" fill="url(#phoneHalo)"/>
@@ -1059,13 +1099,19 @@
             </g>
           </g>
         </g>
-      </g>
-      <g class="shelf-plate" pointer-events="none">
-        <rect class="plate-bg" x="${f(plateX)}" y="${f(plateY)}" width="${f(plateW)}" height="${f(plateH)}" rx="${f(plateH / 2)}" fill="#140c08" fill-opacity=".34" stroke="#f5deb3" stroke-opacity=".34" stroke-width="1"/>
-        <text class="name shelf-name shelf-name--sans" data-label="${esc(item.id)}" data-maxw="${f(plateW - 18)}" data-maxh="${f(plateH - 4)}" x="${f(cx)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="middle">${esc(item.name)}</text>
-      </g>
-      <rect class="ring" x="${f(cx - hitW / 2)}" y="${f(hitTop)}" width="${f(hitW)}" height="${f(hitH)}" rx="12"/>
-    </a>`;
+      </g>${plateNode}
+      <rect class="ring" x="${f(cx - hitW / 2)}" y="${f(hitTop)}" width="${f(hitW)}" height="${f(hitH)}" rx="12"/>`;
+
+    if (isDecorMode) {
+      return `<g class="desk-phone shelf-decor-item" pointer-events="none">${phoneInner}</g>`;
+    }
+    if (item.href) {
+      return `<a class="desk-phone instagram-phone" data-site="${esc(item.id)}" href="${esc(item.href)}"${targetAttr}${relAttr} aria-label="${esc(item.ariaLabel)}">${phoneInner}</a>`;
+    }
+    if (item.note) {
+      return `<g class="desk-phone shelf-note-item instagram-phone" role="button" tabindex="0" data-site="${esc(item.id)}" data-note-id="${esc(item.id)}" aria-label="${esc(item.ariaLabel)} 메모 보기">${phoneInner}</g>`;
+    }
+    return `<g class="desk-phone shelf-decor-item" pointer-events="none">${phoneInner}</g>`;
   }
 
   function buildLaptopInBay(bay, item) {
@@ -2531,29 +2577,72 @@
       </g>`;
     }
 
-    /* ── 책상 위 스탠드 · 중앙 SNS 스마트폰 · 머그 ── */
+    /* ── 책상 위 스탠드(고정) · 커스텀 책상 3칸 (desk-0 / desk-1 / desk-2) ── */
     let lampMarkup = '', mugMarkup = '', glowMarkup = '', deskItemMarkup = '';
+    let deskClipDefs = '';
+    let deskDecorOverlayMarkup = '';
+
+    const renderDeskSlotItem = (deskBay, slotKey, cfg, phoneScale, plateY, plateH) => {
+      if (!cfg) return '';
+      const item = makeSlotItem(slotKey, cfg, 90);
+      if (item.objectType === 'phone') {
+        if (!motionIds.phone) motionIds.phone = item.id;
+        if (!isDecor && item.note && !item.href) noteItemsById.set(item.id, item);
+        return buildDeskPhoneAnchor(item, deskBay.cx, deskBay.surfaceY - 4, phoneScale, plateY, plateH, isDecor);
+      }
+      if (item.interactive && item.href) pageItems.push(item);
+      return renderShelfEntry(deskBay, deskBay, item);
+    };
+
     if (wide) {
-      const deskSurfaceY = deskTop + deskPlaneH * .62;
+      const deskSurfaceY = deskTop + deskPlaneH * .64;
       const maxLampH = Math.min(250, (deskTop - winTop) * .68);
       const lampScale = clamp(Math.min(centerW / 760, maxLampH / 270), .56, .88);
-      const lampX = centerL + clamp(centerW * .135, 58, 108);
-      const mugScale = clamp(centerW / 780, .66, .90);
-      const mugX = centerR - clamp(centerW * .11, 48, 92);
+      const lampX = centerL + clamp(centerW * .115, 48, 88);
 
       glowMarkup = `
         <ellipse class="glow" cx="${f(lampX + 95 * lampScale)}" cy="${f(deskSurfaceY + 4)}" rx="${f(Math.min(210, centerW * .28) * lampScale)}" ry="${f(16 * lampScale)}" fill="#ffdc98" opacity=".2" filter="url(#poolBlur)"/>
         <circle class="glow" cx="${f(lampX + 92 * lampScale)}" cy="${f(deskSurfaceY - 220 * lampScale)}" r="${f(300 * lampScale)}" fill="url(#lampHalo)"/>`;
 
-      if (deskItem) {
-        const phoneScale = clamp(centerW / 720, .70, .96);
-        const apronY = deskTop + deskPlaneH;
-        const availApron = Math.max(22, sceneH - 58 - apronY);
-        const plateH = clamp(availApron - 6, 17, 21);
-        const plateY = apronY + Math.max(2, (availApron - plateH) / 2);
-        deskItemMarkup = buildDeskPhoneAnchor(deskItem, centerMid, deskTop + deskPlaneH * .54, phoneScale, plateY, plateH);
-        if (!motionIds.phone) motionIds.phone = deskItem.id;
-      }
+      const deskZoneL = lampX + clamp(52 * lampScale, 36, 56);
+      const deskZoneR = centerR - 6;
+      const deskZoneW = Math.max(240, deskZoneR - deskZoneL);
+      const dSlotW = deskZoneW / 3;
+      const dBayH = clamp((deskTop - (boardBox ? boardBox.y + boardBox.h : winTop + winOuterH)) + 52, 76, 108);
+      const apronY = deskTop + deskPlaneH;
+      const availApron = Math.max(20, (isDecor ? sceneH : sceneH - 68) - apronY);
+      const plateH = clamp(availApron - 6, 17, 20);
+      const plateY = apronY + Math.max(2, (availApron - plateH) * .35);
+      const phoneScale = clamp(dSlotW / 185, .64, .92);
+
+      DESK_SLOT_KEYS.forEach((dk, idx) => {
+        const dx = deskZoneL + idx * dSlotW;
+        const deskBay = {
+          id: dk,
+          x: dx,
+          y: deskSurfaceY - dBayH,
+          w: dSlotW,
+          h: dBayH,
+          cx: dx + dSlotW / 2,
+          surfaceY: deskSurfaceY,
+          plankY: plateY - 2,
+          plankH: plateH + 4
+        };
+        deskClipDefs += `<clipPath id="clip-${dk}"><rect x="${f(deskBay.x - 16)}" y="${f(deskBay.y - 46)}" width="${f(deskBay.w + 32)}" height="${f(deskBay.h + 74)}"/></clipPath>`;
+        const cfg = activeSlots[dk];
+        if (cfg) {
+          deskItemMarkup += renderDeskSlotItem(deskBay, dk, cfg, phoneScale, plateY, plateH);
+        }
+        if (isDecor) {
+          const dropBay = {
+            ...deskBay,
+            y: deskSurfaceY - Math.min(dBayH, 86),
+            h: Math.min(dBayH, 86),
+            plankH: Math.max(22, deskPlaneH * .7)
+          };
+          deskDecorOverlayMarkup += buildDecorSlotOverlay(dk, dropBay, Boolean(cfg));
+        }
+      });
 
       lampMarkup = `<g class="lamp" role="button" tabindex="0" aria-label="스탠드 켜고 끄기" aria-pressed="false" transform="translate(${f(lampX)} ${f(deskSurfaceY)}) scale(${f(lampScale)})">
         <rect x="-66" y="-26" width="136" height="36" rx="16" fill="transparent"/>
@@ -2579,29 +2668,14 @@
         <rect class="ring" x="-96" y="-304" width="236" height="314" rx="18"/>
       </g>`;
 
-      mugMarkup = `<g pointer-events="none" transform="translate(${f(mugX)} ${f(deskSurfaceY)}) scale(${f(mugScale)})">
-        <g transform="translate(-82 2)">
-          <ellipse cy="2" rx="44" ry="4" fill="#070403" opacity=".25" filter="url(#softBlur)"/>
-          <rect x="-42" y="-5" width="84" height="7" rx="3.5" fill="url(#brass)"/>
-          <rect x="-32" y="-9.5" width="56" height="4.5" rx="2.2" fill="#1d2c3a"/>
-          <path d="M24 -9.5 L34 -7.25 L24 -5 Z" fill="#e2c082"/>
-        </g>
-        <ellipse class="object-shadow" cy="2" rx="42" ry="5.5" filter="url(#softBlur)"/>
-        <g class="steam" fill="none" stroke="#fffaf0" stroke-width="4" stroke-linecap="round">
-          <path d="M-10-66Q-19-79-10-90T-10-112"/><path d="M10-66Q1-79 10-90T10-112"/><path d="M0-66Q-8-77 0-87T0-104" opacity=".55"/>
-        </g>
-        <path d="M30-42Q54-42 50-26T28-14" fill="none" stroke="#f5efe3" stroke-width="7.2"/>
-        <path d="M-29-55H29V-12Q29 0 17 0H-17Q-29 0-29-12Z" fill="url(#mugGrad)"/>
-        <path d="M-29-55H-16V0H-17Q-29 0-29-12Z" fill="#000" opacity=".07"/>
-        <ellipse cy="-55" rx="29" ry="6.2" fill="#fffdf5"/><ellipse cy="-55" rx="23.5" ry="4.2" fill="#5a3829"/>
-      </g>`;
+      mugMarkup = '';
     } else {
-      // 모바일 코너 작업실: 좌측 스탠드 + 중앙-우측 스마트폰(@parallax.note) + 오른쪽엔 3단 책장이 책상 위에 직립
+      // 모바일 코너 작업실: 좌측 스탠드(고정) + 중앙-우측 커스텀 책상 슬롯 (기본 desk-1) + 오른쪽엔 3단 책장이 책상 위에 직립
       const dw = deskRight - deskLeft;
       const apronY = deskTop + deskPlaneH;
       const apronH = deskH - deskPlaneH;
       const deskSurfaceY = deskTop + deskPlaneH * .54;
-      const phoneX = mobLeftL + mobLeftW * .70;
+      const phoneX = mobLeftL + mobLeftW * .69;
       const drawerW = clamp(mobLeftW * .70, 128, 178);
       const drawerH = Math.max(24, apronH - 10);
       const drawerX = phoneX - drawerW / 2;
@@ -2653,13 +2727,41 @@
 
       mugMarkup = '';
 
-      if (deskItem) {
-        const phoneScale = clamp(mobLeftW / 270, .66, .84);
-        const phoneSurfaceY = deskTop + deskPlaneH * .44;
-        const plateH = clamp(drawerH - 9, 19, 22);
-        const plateY = drawerY + (drawerH - plateH) / 2;
-        deskItemMarkup = buildDeskPhoneAnchor(deskItem, phoneX, phoneSurfaceY, phoneScale, plateY, plateH);
-        if (!motionIds.phone) motionIds.phone = deskItem.id;
+      // 모바일 책상 표시 슬롯: 꾸미기 중 책상 좌/중/우 선택 시 해당 슬롯 미리보기, 평소엔 중앙(desk-1) 우선
+      const mobDeskKey = (isDecor && DESK_SLOT_KEYS.includes(decoratorState.selectedKey))
+        ? decoratorState.selectedKey
+        : (activeSlots['desk-1'] ? 'desk-1' : (activeSlots['desk-0'] ? 'desk-0' : (activeSlots['desk-2'] ? 'desk-2' : 'desk-1')));
+
+      const mobDeskW = clamp(mobLeftW * .60, 102, 146);
+      const mobDeskH = clamp(mobDeskW * .66, 62, 86);
+      const plateH = clamp(drawerH - 9, 19, 22);
+      const plateY = drawerY + (drawerH - plateH) / 2;
+      const phoneScale = clamp(mobLeftW / 270, .66, .84);
+      const mobDeskBay = {
+        id: 'desk-mob',
+        x: phoneX - mobDeskW / 2,
+        y: deskSurfaceY - mobDeskH,
+        w: mobDeskW,
+        h: mobDeskH,
+        cx: phoneX,
+        surfaceY: deskSurfaceY + 2,
+        plankY: plateY - 2,
+        plankH: plateH + 4
+      };
+      deskClipDefs += `<clipPath id="clip-desk-mob"><rect x="${f(mobDeskBay.x - 16)}" y="${f(mobDeskBay.y - 38)}" width="${f(mobDeskBay.w + 32)}" height="${f(mobDeskBay.h + 64)}"/></clipPath>`;
+
+      const mobDeskCfg = activeSlots[mobDeskKey];
+      if (mobDeskCfg) {
+        deskItemMarkup = renderDeskSlotItem(mobDeskBay, mobDeskKey, mobDeskCfg, phoneScale, plateY, plateH);
+      }
+      if (isDecor) {
+        const dropBay = {
+          ...mobDeskBay,
+          y: deskSurfaceY - Math.min(mobDeskH, 62),
+          h: Math.min(mobDeskH, 62),
+          plankH: Math.max(22, deskPlaneH * .72)
+        };
+        deskDecorOverlayMarkup += buildDecorSlotOverlay(mobDeskKey, dropBay, Boolean(mobDeskCfg));
       }
     }
 
@@ -2698,6 +2800,7 @@
       ${clockBox ? `<clipPath id="clockGlassClip"><rect x="${f(clockBox.x + (compact ? 4.5 : 6))}" y="${f(clockBox.y + (compact ? 4.5 : 6))}" width="${f(Math.max(36, clockBox.w - (compact ? 9 : 12)))}" height="${f(Math.max(15, clockBox.h - (compact ? 9 : 12)))}" rx="${compact ? 2.5 : 3.5}"/></clipPath>` : ''}
       ${boardBox ? `<clipPath id="corkClip"><rect x="${f(boardBox.x + (compact ? 7 : 9))}" y="${f(boardBox.y + (compact ? 7 : 9))}" width="${f(Math.max(40, boardBox.w - (compact ? 14 : 18)))}" height="${f(Math.max(48, boardBox.h - (compact ? 30 : 36)))}" rx="2.5"/></clipPath>` : ''}
       ${clipDefs}
+      ${deskClipDefs}
       <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#bcd4ff" stop-opacity=".08"/><stop offset=".48" stop-color="#fff3d9" stop-opacity=".64"/><stop offset="1" stop-color="#fff8e7" stop-opacity=".26"/></linearGradient>
       <linearGradient id="rocketHull" x1="0" x2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#f7ead6"/><stop offset="1" stop-color="#bdb8b0"/></linearGradient>
       <linearGradient id="beam" x1="0" y1="0" x2=".38" y2="1"><stop offset="0" stop-color="#ffe8ad" stop-opacity=".34"/><stop offset=".55" stop-color="#ffe3a0" stop-opacity=".13"/><stop offset="1" stop-color="#ffe3a0" stop-opacity=".01"/></linearGradient>
@@ -2789,6 +2892,7 @@
     ${mugMarkup}
     ${lampMarkup}
     ${deskItemMarkup}
+    ${deskDecorOverlayMarkup}
     <rect width="${f(vw)}" height="${f(sceneH)}" fill="url(#vignette)" pointer-events="none"/>`;
 
     // 실제 글꼴 폭/높이 측정 후 명판 및 창문 좌측 칸 안에 정확히 맞춤
@@ -2810,8 +2914,13 @@
     }
 
     // 현재 페이지 기준 하단 도크 및 페이지네이션 렌더링 (링크·메모 오브젝트 표시)
+    const seenDock = new Set();
     const dockItems = [windowItem, ...pageItems.filter(it => it.href), deskItem]
-      .filter(Boolean)
+      .filter(it => {
+        if (!it || seenDock.has(it.id)) return false;
+        seenDock.add(it.id);
+        return true;
+      })
       .map((it, idx) => ({ ...it, num: String(idx + 1).padStart(2, '0') }));
     renderDock(dockItems, shelfPage, totalPages, compact);
 
@@ -2926,6 +3035,7 @@
   window.studioDesk = {
     CATALOG: OBJECT_CATALOG,
     SLOT_META: STUDIO_SLOT_META,
+    DESK_SLOT_KEYS,
     MOBILE_GROUPS: MOBILE_DECOR_GROUPS,
     BOOKSHELF_OBJECTS,
     WIDE_ROW_OBJECTS,
@@ -2940,8 +3050,12 @@
     setDecoratorState(patch) {
       const prevActive = decoratorState.active;
       const prevGroup = decoratorState.mobileGroup;
+      const prevSel = decoratorState.selectedKey;
       decoratorState = { ...decoratorState, ...patch };
-      if (decoratorState.active !== prevActive || decoratorState.mobileGroup !== prevGroup) {
+      const mobileDeskChanged = !lastWide && decoratorState.active && (
+        DESK_SLOT_KEYS.includes(prevSel) || DESK_SLOT_KEYS.includes(decoratorState.selectedKey)
+      ) && prevSel !== decoratorState.selectedKey;
+      if (decoratorState.active !== prevActive || decoratorState.mobileGroup !== prevGroup || mobileDeskChanged) {
         draw();
       } else {
         syncDecorOverlayClasses();

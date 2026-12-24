@@ -2294,6 +2294,16 @@ body.is-decorating .site-footer{
   border:1px solid var(--card-border);
   background:var(--card-bg)
 }
+.sd-desk-switcher{
+  display:none;
+  align-items:center;
+  gap:2px;
+  padding:2px;
+  border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);
+  background:var(--card-bg)
+}
+.sd-desk-switcher[hidden]{display:none!important}
 .sd-page-btn{
   width:22px;
   height:22px;
@@ -2911,6 +2921,7 @@ body.is-decorating .site-footer{
 }
 @media (max-width:959px){
   .sd-mob-pager{display:inline-flex}
+  .sd-desk-switcher{display:inline-flex}
   .sd-slot-badge{display:none}
 }
 @media (max-width:860px){

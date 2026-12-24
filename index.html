@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261224v">
+<link rel="stylesheet" href="style.css?v=20261224w">
 </head>
 <body>
 <header class="site-header">
@@ -415,6 +415,11 @@
         <span class="sd-mob-label" id="sdMobGroupLabel">왼쪽 책장 · 좌</span>
         <button type="button" class="sd-page-btn" id="sdMobNext" aria-label="다음 책장 열">›</button>
       </div>
+      <div class="sd-desk-switcher" id="sdDeskSwitcher" hidden role="group" aria-label="책상 칸 선택">
+        <button type="button" class="sd-mode-tab" data-desk-key="desk-0">책상 좌</button>
+        <button type="button" class="sd-mode-tab is-active" data-desk-key="desk-1">중앙</button>
+        <button type="button" class="sd-mode-tab" data-desk-key="desk-2">우</button>
+      </div>
       <div class="sd-mode-tabs" role="tablist" aria-label="꾸미기 탭">
         <button type="button" class="sd-mode-tab is-active" id="sdTabItems" role="tab" aria-selected="true">소품 100</button>
         <button type="button" class="sd-mode-tab" id="sdTabProps" role="tab" aria-selected="false">이름 · 링크 · 메모</button>
@@ -460,12 +465,12 @@
   <span class="sd-drag-label" id="sdDragLabel"></span>
 </div>
 
-<script src="studio-auth.js?v=20261224v"></script>
-<script src="motion.js?v=20261224v"></script>
-<script src="studio-objects.js?v=20261224v"></script>
-<script src="desk.js?v=20261224v"></script>
-<script src="guestbook.js?v=20261224v"></script>
-<script src="studio-editor.js?v=20261224v"></script>
-<script src="studio-audio.js?v=20261224v"></script>
+<script src="studio-auth.js?v=20261224w"></script>
+<script src="motion.js?v=20261224w"></script>
+<script src="studio-objects.js?v=20261224w"></script>
+<script src="desk.js?v=20261224w"></script>
+<script src="guestbook.js?v=20261224w"></script>
+<script src="studio-editor.js?v=20261224w"></script>
+<script src="studio-audio.js?v=20261224w"></script>
 </body>
 </html>

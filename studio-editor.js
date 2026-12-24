@@ -237,6 +237,7 @@
   const mobPrevBtn = document.getElementById('sdMobPrev');
   const mobNextBtn = document.getElementById('sdMobNext');
   const mobGroupLabelEl = document.getElementById('sdMobGroupLabel');
+  const deskSwitcherEl = document.getElementById('sdDeskSwitcher');
   const tabItemsBtn = document.getElementById('sdTabItems');
   const tabPropsBtn = document.getElementById('sdTabProps');
   const editBooksBtn = document.getElementById('sdEditBooksBtn');
@@ -507,6 +508,16 @@
     }
     if (clearSlotBtn) clearSlotBtn.disabled = !cfg;
 
+    if (deskSwitcherEl) {
+      const isDeskSel = Boolean(desk.DESK_SLOT_KEYS && desk.DESK_SLOT_KEYS.includes(selectedKey));
+      deskSwitcherEl.hidden = !isDeskSel;
+      if (isDeskSel) {
+        for (const btn of deskSwitcherEl.querySelectorAll('[data-desk-key]')) {
+          btn.classList.toggle('is-active', btn.dataset.deskKey === selectedKey);
+        }
+      }
+    }
+
     const isBookSlot = Boolean(cfg && desk.BOOKSHELF_OBJECTS && desk.BOOKSHELF_OBJECTS.has(cfg.object));
     if (editBooksBtn) {
       editBooksBtn.hidden = !isBookSlot;
@@ -567,7 +578,12 @@
   function placeObjectInSlot(slotKey, obj) {
     if (!draftSlots || !slotKey || !obj) return;
     let targetKey = slotKey;
+    const isDeskSlot = Boolean(desk.DESK_SLOT_KEYS && desk.DESK_SLOT_KEYS.includes(slotKey));
     const isWideObj = Boolean(desk.WIDE_ROW_OBJECTS && desk.WIDE_ROW_OBJECTS.has(obj.id));
+    if (isWideObj && isDeskSlot) {
+      setHudStatus('와이드 책꽂이(2칸)는 책장 칸에만 배치할 수 있어요!', true);
+      return;
+    }
     if (isWideObj) {
       const bayPrefix = slotKey.slice(0, slotKey.lastIndexOf('-'));
       targetKey = `${bayPrefix}-0`;
@@ -615,7 +631,12 @@
     if (!draftSlots || !fromKey || !toKey || fromKey === toKey) return;
     const src = draftSlots[fromKey];
     let destKey = toKey;
+    const destIsDesk = Boolean(desk.DESK_SLOT_KEYS && desk.DESK_SLOT_KEYS.includes(toKey));
     if (src && desk.WIDE_ROW_OBJECTS && desk.WIDE_ROW_OBJECTS.has(src.object)) {
+      if (destIsDesk) {
+        setHudStatus('와이드 책꽂이(2칸)는 책장 칸에만 배치할 수 있어요!', true);
+        return;
+      }
       const bayPrefix = toKey.slice(0, toKey.lastIndexOf('-'));
       destKey = `${bayPrefix}-0`;
       if (destKey === fromKey) return;
@@ -874,6 +895,14 @@
   }
   if (mobPrevBtn) mobPrevBtn.addEventListener('click', () => shiftMobileGroup(-1));
   if (mobNextBtn) mobNextBtn.addEventListener('click', () => shiftMobileGroup(1));
+
+  if (deskSwitcherEl) {
+    deskSwitcherEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-desk-key]');
+      if (!btn) return;
+      selectSlot(btn.dataset.deskKey);
+    });
+  }
 
   if (clearSlotBtn) clearSlotBtn.addEventListener('click', () => clearSlot(selectedKey));
 
