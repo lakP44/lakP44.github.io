@@ -9,6 +9,7 @@
 
   let session = null;
   let ownerVerified = false;
+  let pendingEmail = '';
   const listeners = new Set();
 
   function emit() {
@@ -173,9 +174,36 @@
     return true;
   }
 
+  async function startTwoFactor(passcode) {
+    const cleanPass = String(passcode || '');
+    if (!cleanPass.trim()) {
+      throw new Error('주인장 비밀번호를 입력해 주세요.');
+    }
+    const res = await sbFetch('rpc/studio_start_2fa', {
+      method: 'POST',
+      body: JSON.stringify({ p_passcode: cleanPass })
+    });
+    if (!res || !res.email) {
+      throw new Error('1단계 인증 정보를 확인하지 못했습니다.');
+    }
+    pendingEmail = String(res.email).trim().toLowerCase();
+    await requestOtp(pendingEmail);
+    return { masked: res.masked || pendingEmail };
+  }
+
+  async function verifyPendingOtp(token) {
+    if (!pendingEmail) {
+      throw new Error('먼저 1단계 주인장 비밀번호를 확인해 주세요.');
+    }
+    const ok = await verifyOtp(pendingEmail, token);
+    if (ok) pendingEmail = '';
+    return ok;
+  }
+
   function logout() {
     saveSession(null);
     ownerVerified = false;
+    pendingEmail = '';
     emit();
   }
 
@@ -220,6 +248,8 @@
       fn({ isOwner: ownerVerified, email: (session && session.email) || '' });
       return () => listeners.delete(fn);
     },
+    startTwoFactor,
+    verifyPendingOtp,
     requestOtp,
     verifyOtp,
     logout,

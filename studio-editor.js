@@ -56,7 +56,7 @@
   const authGate = document.getElementById('ssAuthGate');
   const editorWrap = document.getElementById('ssEditorWrap');
 
-  const emailInput = document.getElementById('ssEmailInput');
+  const passInput = document.getElementById('ssPassInput');
   const sendOtpBtn = document.getElementById('ssSendOtpBtn');
   const otpRow = document.getElementById('ssOtpRow');
   const otpInput = document.getElementById('ssOtpInput');
@@ -120,6 +120,7 @@
 
   function syncAuthView() {
     const ok = auth.isOwner();
+    if (settingsBtn) settingsBtn.classList.toggle('is-owner', ok);
     if (authGate) authGate.hidden = ok;
     if (editorWrap) editorWrap.hidden = !ok;
     if (ownerEmailBadge) {
@@ -145,7 +146,7 @@
     document.body.classList.add('gb-open');
     requestAnimationFrame(() => modal.classList.add('is-open'));
     setTimeout(() => {
-      if (!auth.isOwner() && emailInput) emailInput.focus();
+      if (!auth.isOwner() && passInput) passInput.focus();
       else if (closeBtn) closeBtn.focus();
     }, 60);
   }
@@ -438,33 +439,40 @@
     });
   }
 
-  // 이메일 OTP 로그인 핸들러
-  if (sendOtpBtn && emailInput) {
-    sendOtpBtn.addEventListener('click', async () => {
-      setAuthMsg('');
-      sendOtpBtn.disabled = true;
-      const prev = sendOtpBtn.textContent;
-      sendOtpBtn.textContent = '전송 중...';
-      try {
-        await auth.requestOtp(emailInput.value);
-        if (otpRow) otpRow.hidden = false;
-        setAuthMsg('메일함으로 인증코드(또는 로그인 링크)를 보냈습니다!');
-        if (otpInput) otpInput.focus();
-      } catch (err) {
-        setAuthMsg(err.message, true);
-      } finally {
-        sendOtpBtn.disabled = false;
-        sendOtpBtn.textContent = prev;
-      }
+  // 1단계 비밀번호 → 2단계 이메일 OTP 로그인 핸들러
+  async function handleStart2FA() {
+    if (!passInput || !sendOtpBtn) return;
+    setAuthMsg('');
+    sendOtpBtn.disabled = true;
+    const prev = sendOtpBtn.textContent;
+    sendOtpBtn.textContent = '확인 중...';
+    try {
+      const { masked } = await auth.startTwoFactor(passInput.value);
+      passInput.value = '';
+      if (otpRow) otpRow.hidden = false;
+      setAuthMsg(`1단계 통과! ${masked} 메일함으로 보낸 인증코드를 입력해 주세요.`);
+      if (otpInput) otpInput.focus();
+    } catch (err) {
+      setAuthMsg(err.message, true);
+    } finally {
+      sendOtpBtn.disabled = false;
+      sendOtpBtn.textContent = prev;
+    }
+  }
+
+  if (sendOtpBtn) sendOtpBtn.addEventListener('click', handleStart2FA);
+  if (passInput) {
+    passInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); handleStart2FA(); }
     });
   }
 
   async function handleVerify() {
-    if (!emailInput || !otpInput) return;
+    if (!otpInput) return;
     setAuthMsg('');
     if (verifyOtpBtn) verifyOtpBtn.disabled = true;
     try {
-      await auth.verifyOtp(emailInput.value, otpInput.value);
+      await auth.verifyPendingOtp(otpInput.value);
       otpInput.value = '';
       if (otpRow) otpRow.hidden = true;
       setAuthMsg('');
@@ -502,7 +510,8 @@
     }
   });
 
-  auth.onChange(() => {
+  auth.onChange(({ isOwner }) => {
+    if (settingsBtn) settingsBtn.classList.toggle('is-owner', isOwner);
     if (!modal.hidden) syncAuthView();
   });
 })();

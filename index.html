@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261224o">
+<link rel="stylesheet" href="style.css?v=20261224p">
 </head>
 <body>
 <header class="site-header">
@@ -49,6 +49,12 @@
     </button>
     <a class="nav-link nav-works" href="#works">Works</a>
     <a class="nav-link nav-ext" href="https://github.com/lakP44" target="_blank" rel="noopener noreferrer" aria-label="lakP44의 GitHub 프로필 (새 창)">GitHub<span aria-hidden="true">↗</span></a>
+    <button type="button" class="ctrl-pill ctrl-settings" id="studioSettingsBtn" aria-label="아지트 설정 (주인장 전용)" title="아지트 설정 (책장 꾸미기)">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+      </svg>
+    </button>
   </nav>
 </header>
 
@@ -135,12 +141,6 @@
       <a href="#guestbook" id="footerGuestbookLink">방명록</a>
       <a href="https://github.com/lakP44" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       <a href="https://www.instagram.com/parallax.note/" target="_blank" rel="noopener noreferrer">@parallax.note ↗</a>
-      <button type="button" class="footer-gear-btn" id="studioSettingsBtn" aria-label="아지트 설정 (주인장 전용)" title="아지트 설정 (주인장 전용)">
-        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="10" cy="10" r="2.7"/>
-          <path d="M10 2.8v1.7M10 15.5v1.7M3.8 6.4l1.5.9M14.7 12.7l1.5.9M3.8 13.6l1.5-.9M14.7 7.3l1.5-.9"/>
-        </svg>
-      </button>
     </div>
   </div>
 </footer>
@@ -176,12 +176,12 @@
     <div class="gb-owner-panel" id="gbOwnerPanel" hidden>
       <div class="gb-owner-login-stack" id="gbOwnerLogin">
         <div class="gb-owner-login">
-          <input type="email" id="gbOwnerEmail" class="gb-input" placeholder="주인장 이메일 입력" autocomplete="email">
-          <button type="button" class="gb-btn-secondary" id="gbSendOtpBtn">코드 받기</button>
+          <input type="password" id="gbOwnerPass" class="gb-input" placeholder="1단계: 주인장 비밀번호 입력" autocomplete="current-password">
+          <button type="button" class="gb-btn-secondary" id="gbSendOtpBtn">다음 (이메일 인증)</button>
         </div>
         <div class="gb-owner-login" id="gbOtpRow" hidden>
-          <input type="text" id="gbOtpInput" class="gb-input" inputmode="numeric" placeholder="메일로 받은 인증코드 입력" autocomplete="one-time-code">
-          <button type="button" class="gb-btn-secondary" id="gbVerifyOtpBtn">인증 확인</button>
+          <input type="text" id="gbOtpInput" class="gb-input" inputmode="numeric" placeholder="2단계: 메일로 받은 인증코드 입력" autocomplete="one-time-code">
+          <button type="button" class="gb-btn-secondary" id="gbVerifyOtpBtn">인증 완료</button>
         </div>
       </div>
       <div class="gb-owner-active" id="gbOwnerActive" hidden>
@@ -280,15 +280,15 @@
     </header>
 
     <div class="ss-auth-gate" id="ssAuthGate">
-      <p class="ss-auth-desc">주인장 이메일 인증 후 책장 오브젝트를 자유롭게 배치·수정할 수 있습니다.</p>
+      <p class="ss-auth-desc">1단계 주인장 비밀번호 확인 후, 등록된 이메일로 2단계 인증코드를 보내드립니다.</p>
       <div class="gb-owner-login-stack">
         <div class="gb-owner-login">
-          <input type="email" id="ssEmailInput" class="gb-input" placeholder="주인장 이메일 입력" autocomplete="email">
-          <button type="button" class="gb-btn-secondary" id="ssSendOtpBtn">코드 받기</button>
+          <input type="password" id="ssPassInput" class="gb-input" placeholder="1단계: 주인장 비밀번호 입력" autocomplete="current-password">
+          <button type="button" class="gb-btn-secondary" id="ssSendOtpBtn">다음 (이메일 인증)</button>
         </div>
         <div class="gb-owner-login" id="ssOtpRow" hidden>
-          <input type="text" id="ssOtpInput" class="gb-input" inputmode="numeric" placeholder="메일로 받은 인증코드 입력" autocomplete="one-time-code">
-          <button type="button" class="gb-btn-secondary" id="ssVerifyOtpBtn">인증 확인</button>
+          <input type="text" id="ssOtpInput" class="gb-input" inputmode="numeric" placeholder="2단계: 메일로 받은 인증코드 입력" autocomplete="one-time-code">
+          <button type="button" class="gb-btn-secondary" id="ssVerifyOtpBtn">인증 완료</button>
         </div>
       </div>
       <p class="gb-owner-msg" id="ssAuthMsg" hidden></p>
@@ -362,11 +362,11 @@
   </div>
 </div>
 
-<script src="studio-auth.js?v=20261224o"></script>
-<script src="motion.js?v=20261224o"></script>
-<script src="studio-objects.js?v=20261224o"></script>
-<script src="desk.js?v=20261224o"></script>
-<script src="guestbook.js?v=20261224o"></script>
-<script src="studio-editor.js?v=20261224o"></script>
+<script src="studio-auth.js?v=20261224p"></script>
+<script src="motion.js?v=20261224p"></script>
+<script src="studio-objects.js?v=20261224p"></script>
+<script src="desk.js?v=20261224p"></script>
+<script src="guestbook.js?v=20261224p"></script>
+<script src="studio-editor.js?v=20261224p"></script>
 </body>
 </html>

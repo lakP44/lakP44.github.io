@@ -14,7 +14,7 @@
   const ownerLoginEl = document.getElementById('gbOwnerLogin');
   const ownerActiveEl = document.getElementById('gbOwnerActive');
   const ownerMsgEl = document.getElementById('gbOwnerMsg');
-  const emailInput = document.getElementById('gbOwnerEmail');
+  const passInput = document.getElementById('gbOwnerPass');
   const sendOtpBtn = document.getElementById('gbSendOtpBtn');
   const otpRow = document.getElementById('gbOtpRow');
   const otpInput = document.getElementById('gbOtpInput');
@@ -637,36 +637,43 @@
     ownerBtn.addEventListener('click', () => {
       ownerPanel.hidden = !ownerPanel.hidden;
       setOwnerMsg('');
-      if (!ownerPanel.hidden && !isOwnerMode && emailInput) emailInput.focus();
+      if (!ownerPanel.hidden && !isOwnerMode && passInput) passInput.focus();
     });
   }
 
-  if (sendOtpBtn && emailInput) {
-    sendOtpBtn.addEventListener('click', async () => {
-      setOwnerMsg('');
-      sendOtpBtn.disabled = true;
-      const prev = sendOtpBtn.textContent;
-      sendOtpBtn.textContent = '전송 중...';
-      try {
-        await auth.requestOtp(emailInput.value);
-        if (otpRow) otpRow.hidden = false;
-        setOwnerMsg('메일함으로 인증코드(또는 로그인 링크)를 보냈습니다!');
-        if (otpInput) otpInput.focus();
-      } catch (err) {
-        setOwnerMsg(err.message, true);
-      } finally {
-        sendOtpBtn.disabled = false;
-        sendOtpBtn.textContent = prev;
-      }
+  async function handleStart2FA() {
+    if (!passInput || !sendOtpBtn) return;
+    setOwnerMsg('');
+    sendOtpBtn.disabled = true;
+    const prev = sendOtpBtn.textContent;
+    sendOtpBtn.textContent = '확인 중...';
+    try {
+      const { masked } = await auth.startTwoFactor(passInput.value);
+      passInput.value = '';
+      if (otpRow) otpRow.hidden = false;
+      setOwnerMsg(`1단계 통과! ${masked} 메일함으로 보낸 인증코드를 입력해 주세요.`);
+      if (otpInput) otpInput.focus();
+    } catch (err) {
+      setOwnerMsg(err.message, true);
+    } finally {
+      sendOtpBtn.disabled = false;
+      sendOtpBtn.textContent = prev;
+    }
+  }
+
+  if (sendOtpBtn) sendOtpBtn.addEventListener('click', handleStart2FA);
+  if (passInput) {
+    passInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); handleStart2FA(); }
     });
   }
 
   async function handleVerifyOtp() {
-    if (!emailInput || !otpInput) return;
+    if (!otpInput) return;
     setOwnerMsg('');
     if (verifyOtpBtn) verifyOtpBtn.disabled = true;
     try {
-      await auth.verifyOtp(emailInput.value, otpInput.value);
+      await auth.verifyPendingOtp(otpInput.value);
       otpInput.value = '';
       if (otpRow) otpRow.hidden = true;
       setOwnerMsg('');

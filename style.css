@@ -116,7 +116,8 @@ body::after{
 .brand:hover .brand-mark{transform:rotate(-8deg) scale(1.06)}
 .brand-name{
   font:700 clamp(19px,1.65vw,23px)/1.15 Paperlogy,var(--sans);
-  letter-spacing:-.025em
+  letter-spacing:-.025em;
+  white-space:nowrap
 }
 .brand-role{
   display:inline-flex;
@@ -162,6 +163,34 @@ body::after{
   background:var(--glass-hover);
   border-color:color-mix(in srgb,var(--ink) 28%,transparent);
   transform:translateY(-1px)
+}
+.ctrl-settings{
+  position:relative;
+  width:34px;
+  height:34px;
+  padding:0;
+  justify-content:center;
+  flex:none
+}
+.ctrl-settings svg{
+  transition:transform .38s var(--ease)
+}
+.ctrl-settings:hover svg{
+  transform:rotate(40deg)
+}
+.ctrl-settings.is-owner{
+  border-color:color-mix(in srgb,var(--accent) 65%,transparent);
+  color:var(--accent)
+}
+.ctrl-settings.is-owner::after{
+  content:"";
+  position:absolute;
+  top:5px;
+  right:5px;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:var(--accent)
 }
 .ctrl-dot{
   width:7px;
@@ -1895,12 +1924,14 @@ body.gb-open{overflow:hidden}
 }
 @media (max-width:640px){
   .site-header{height:60px;padding:0 16px}
-  .brand-name{font-size:18px}
+  .brand-name{font-size:17.5px}
   .header-controls{gap:6px}
   .ctrl-pill{height:34px;padding:0 11px;font-size:10.5px}
   .ctrl-lamp{padding:0 10px}
   .ctrl-lamp .ctrl-text{display:none}
-  .nav-works{display:none}
+  .ctrl-settings{width:34px;padding:0}
+  .nav-works,
+  .nav-ext{display:none}
   .nav-link{height:34px;padding:0 8px;font-size:11px}
   .works-search-wrap{width:100%}
   .works-search{height:42px;font-size:14px}
