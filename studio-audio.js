@@ -61,7 +61,7 @@
         if (p && typeof p.catch === 'function') p.catch(() => {});
       }
     });
-    const entry = { el, fadeTimer: 0, gain: cfg.gain };
+    const entry = { el, fadeTimer: 0, gain: cfg.gain, playAttempt: 0 };
     tracks[key] = entry;
     return entry;
   }
@@ -95,9 +95,22 @@
       const entry = getTrack(key);
       const target = Math.min(1, Math.max(0, state.volume * entry.gain));
       if (entry.el.paused) {
+        clearInterval(entry.fadeTimer);
+        entry.fadeTimer = 0;
         entry.el.volume = instant ? target : 0;
+        const attempt = ++entry.playAttempt;
         const p = entry.el.play();
-        if (p && typeof p.catch === 'function') p.catch(() => {});
+        if (p && typeof p.catch === 'function') {
+          p.catch(err => {
+            // 탭 전환/bfcache 복원 중의 일시 중단은 다음 복원 이벤트에서 다시 재생한다.
+            if (attempt !== entry.playAttempt || document.hidden || !state.playing || !state[key]) return;
+            if (err && err.name === 'AbortError') return;
+            // 브라우저가 재생을 막았다면 LP만 돌고 소리가 나지 않는 상태를 남기지 않는다.
+            state.playing = false;
+            syncAudioLevels(true);
+            syncUi();
+          });
+        }
         if (!instant) fadeTrack(entry, target, 520);
       } else if (instant) {
         clearInterval(entry.fadeTimer);
@@ -275,6 +288,17 @@
 
   addEventListener('keydown', e => {
     if (e.key === 'Escape' && !popover.hidden) closePopover();
+  });
+
+  // bfcache에서 돌아오거나 백그라운드 탭이 다시 보일 때 브라우저가 멈춘 트랙을 이어서 재생한다.
+  function resumePlaybackIfNeeded() {
+    if (!state.playing || document.hidden) return;
+    syncAudioLevels(true);
+  }
+  addEventListener('pageshow', resumePlaybackIfNeeded);
+  addEventListener('focus', resumePlaybackIfNeeded);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) resumePlaybackIfNeeded();
   });
 
   syncUi();

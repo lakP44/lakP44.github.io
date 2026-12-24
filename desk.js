@@ -22,6 +22,7 @@
   const f = v => Number(v).toFixed(2);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const hasHangul = s => /[\uac00-\ud7af]/.test(s);
+  const isNewTabLink = href => /^(https?:\/\/|\/)/i.test(String(href || '').trim());
 
   /* ── index.html의 #sites를 단일 소스로 파싱 & 최소 마크업 자동 보강 ─── */
   const DEFAULT_OBJECTS = ['folio', 'laptop', 'camera', 'vinyl', 'globe'];
@@ -39,7 +40,12 @@
     const sizeAttr = a.dataset.size || '';
     const span = sizeAttr === 'wide' ? 2 : sizeAttr === 'compact' ? 1 : (WIDE_OBJECTS.has(objectType) ? 2 : 1);
     const accent = a.dataset.accent || '';
-    const isExternal = a.getAttribute('target') === '_blank';
+    const isExternal = /^https?:\/\//i.test(a.getAttribute('href') || '');
+    const newTab = isNewTabLink(a.getAttribute('href'));
+    if (newTab) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
 
     // 한 줄짜리 <a>만 추가해도 포트폴리오 카드 마크업 자동 완성
     a.classList.add('work-card');
@@ -65,8 +71,8 @@
       index: idx,
       id,
       href: a.getAttribute('href') || '#',
-      target: a.getAttribute('target') || '',
-      rel: a.getAttribute('rel') || '',
+      target: newTab ? '_blank' : (a.getAttribute('target') || ''),
+      rel: newTab ? 'noopener noreferrer' : (a.getAttribute('rel') || ''),
       ariaLabel: a.getAttribute('aria-label') || name,
       name,
       num,
@@ -84,7 +90,7 @@
   const shelfItems = siteList.filter(item => item !== windowItem && item !== deskItem);
 
   let shelfPage = 0;
-  let lastPageSize = 6;
+  let pendingShelfPage = null;
   let guestbookCount = null;
   let customSlots = null;
   let lastWide = true;
@@ -128,6 +134,25 @@
     'left-2-0', 'left-2-1', 'right-2-0', 'right-2-1',
     'left-0-0', 'left-0-1', 'right-0-0', 'right-0-1'
   ];
+  const MAX_SHELF_PAGES = 24;
+  // 1페이지는 기존 저장 데이터와 호환되도록 기본 키를 쓰고, 2페이지부터는 페이지 전용 키를 쓴다.
+  const pageSlotKey = (pageIndex, baseKey) => pageIndex > 0 ? `p${pageIndex + 1}:${baseKey}` : baseKey;
+  const baseSlotKey = key => {
+    const m = /^p(\d+):(.+)$/.exec(String(key || ''));
+    return m ? m[2] : String(key || '');
+  };
+  function getShelfPageCount(slots) {
+    const raw = slots && Number(slots._shelfPageCount);
+    return Number.isFinite(raw) ? clamp(Math.floor(raw), 1, MAX_SHELF_PAGES) : 1;
+  }
+  function getAllSlotKeys(slots) {
+    const keys = STUDIO_SLOT_META.map(m => m.key);
+    const pageCount = getShelfPageCount(slots);
+    for (let page = 1; page < pageCount; page++) {
+      for (const baseKey of STUDIO_DISPLAY_ORDER) keys.push(pageSlotKey(page, baseKey));
+    }
+    return keys;
+  }
 
   const BOOKSHELF_OBJECTS = new Set(['bookshelf', 'widebookshelf']);
   const WIDE_ROW_OBJECTS = new Set(['widebookshelf']);
@@ -197,6 +222,7 @@
     if (!out['right-0-1']) out['right-0-1'] = { object: 'plant', name: '', href: '', note: '', accent: '#688c75' };
     if (!out['right-2-1']) out['right-2-1'] = { object: 'speaker', name: '', href: '', note: '', accent: '#e5ba68' };
     Object.assign(out, buildDefaultDeskSlots());
+    out._shelfPageCount = 1;
     return out;
   }
 
@@ -319,11 +345,10 @@
       }
     }
 
-    for (const m of STUDIO_SLOT_META) {
-      const v = raw && raw[m.key];
+    const normalizeSlotConfig = (v, key) => {
       if (v && typeof v === 'object' && OBJECT_BUILDERS[v.object]) {
         const entry = {
-          id: v.id || `slot-${m.key}`,
+          id: v.id || `slot-${key}`,
           object: v.object,
           name: String(v.name || '').trim().slice(0, 28),
           href: String(v.href || '').trim().slice(0, 300),
@@ -365,20 +390,48 @@
             }).filter(Boolean);
           }
         }
-        out[m.key] = entry;
-      } else {
-        out[m.key] = null;
+        return entry;
+      }
+      return null;
+    };
+
+    let shelfPageCount = 1;
+    let hasStoredPageCount = false;
+    if (raw && typeof raw === 'object') {
+      const rawPages = Number(raw._shelfPageCount);
+      if (raw._shelfPageCount !== undefined && Number.isFinite(rawPages)) {
+        shelfPageCount = clamp(Math.floor(rawPages), 1, MAX_SHELF_PAGES);
+        hasStoredPageCount = true;
+      }
+      if (!hasStoredPageCount) {
+        for (const key of Object.keys(raw)) {
+          const match = /^p(\d+):/.exec(key);
+          if (match) shelfPageCount = Math.max(shelfPageCount, Math.min(MAX_SHELF_PAGES, Number(match[1]) || 1));
+        }
       }
     }
+
+    for (const m of STUDIO_SLOT_META) {
+      out[m.key] = normalizeSlotConfig(raw && raw[m.key], m.key);
+    }
+    for (let page = 1; page < shelfPageCount; page++) {
+      for (const baseKey of STUDIO_DISPLAY_ORDER) {
+        const key = pageSlotKey(page, baseKey);
+        out[key] = normalizeSlotConfig(raw && raw[key], key);
+      }
+    }
+
     // 와이드 책꽂이가 한 층에 놓인 경우 왼쪽(-0)으로 정규화하고 옆 칸(-1)은 비움
-    for (const bayId of ['left-0', 'left-1', 'left-2', 'right-0', 'right-1', 'right-2']) {
-      const k0 = `${bayId}-0`;
-      const k1 = `${bayId}-1`;
-      if (out[k0] && WIDE_ROW_OBJECTS.has(out[k0].object)) {
-        out[k1] = null;
-      } else if (out[k1] && WIDE_ROW_OBJECTS.has(out[k1].object)) {
-        out[k0] = { ...out[k1], id: out[k1].id || `slot-${k0}` };
-        out[k1] = null;
+    for (let page = 0; page < shelfPageCount; page++) {
+      for (const bayId of ['left-0', 'left-1', 'left-2', 'right-0', 'right-1', 'right-2']) {
+        const k0 = pageSlotKey(page, `${bayId}-0`);
+        const k1 = pageSlotKey(page, `${bayId}-1`);
+        if (out[k0] && WIDE_ROW_OBJECTS.has(out[k0].object)) {
+          out[k1] = null;
+        } else if (out[k1] && WIDE_ROW_OBJECTS.has(out[k1].object)) {
+          out[k0] = { ...out[k1], id: out[k1].id || `slot-${k0}` };
+          out[k1] = null;
+        }
       }
     }
     // 기존 저장 데이터에 책상 키가 전혀 없는 경우 기본 책상 배치(@parallax.note 폰 + 머그컵) 자동 유지
@@ -395,6 +448,7 @@
     if (masterBooks.length) out._booksMaster = masterBooks;
     const managedWorks = normalizeWorksList(raw && raw._works);
     if (managedWorks !== null) out._works = managedWorks;
+    out._shelfPageCount = shelfPageCount;
     return out;
   }
 
@@ -453,8 +507,8 @@
       for (const s of siteList) push(s.category);
     }
     if (slots && typeof slots === 'object') {
-      for (const m of STUDIO_SLOT_META) {
-        const cfg = slots[m.key];
+      for (const key of getAllSlotKeys(slots)) {
+        const cfg = slots[key];
         if (cfg && cfg.category) push(cfg.category);
       }
     }
@@ -576,6 +630,7 @@
     const category = String(spec.category || '').trim() || 'Project';
     const desc = String(spec.desc || '').trim();
     const isExternal = /^https?:\/\//i.test(rawHref);
+    const newTab = isNewTabLink(rawHref);
     const ctaText = String(spec.cta || '').trim() || (isExternal ? 'Visit Site' : 'Open Project');
 
     const a = document.createElement('a');
@@ -584,11 +639,11 @@
     a.dataset.customWork = '1';
     a.dataset.category = category;
     a.href = rawHref;
-    if (isExternal) {
+    if (newTab) {
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.setAttribute('aria-label', `${name} (새 창)`);
     }
+    if (isExternal) a.setAttribute('aria-label', `${name} (새 창)`);
     a.innerHTML = `
       <span class="work-num">${esc(num)}</span>
       <span class="work-meta">${esc(category)}</span>
@@ -604,8 +659,8 @@
       index: seq - 1,
       id: a.id,
       href: rawHref,
-      target: isExternal ? '_blank' : '',
-      rel: isExternal ? 'noopener noreferrer' : '',
+      target: newTab ? '_blank' : '',
+      rel: newTab ? 'noopener noreferrer' : '',
       ariaLabel: isExternal ? `${name} (새 창)` : name,
       name,
       num,
@@ -655,8 +710,8 @@
       }
     }
 
-    for (const m of STUDIO_SLOT_META) {
-      const cfg = slots[m.key];
+    for (const key of getAllSlotKeys(slots)) {
+      const cfg = slots[key];
       if (!cfg || !cfg.showInWorks) continue;
       const name = String(cfg.name || '').trim();
       const rawHref = String(cfg.href || '').trim();
@@ -669,12 +724,12 @@
 
       seq += 1;
       const entry = buildWorkCardEntry({
-        id: cfg.id || `work-slot-${m.key}`,
+        id: cfg.id || `work-slot-${key}`,
         name,
         href: rawHref,
         category: String(cfg.category || '').trim() || 'Project',
         desc: String(cfg.desc || '').trim() || String(cfg.note || '').trim(),
-        slot: m.key,
+        slot: key,
         objectType: cfg.object,
         accent: cfg.accent || ''
       }, seq);
@@ -734,7 +789,7 @@
   const hasUrlHour = urlHourParam !== null && !Number.isNaN(+urlHourParam);
   const urlPageParam = urlParams.get('page');
   if (urlPageParam !== null && !Number.isNaN(+urlPageParam)) {
-    shelfPage = Math.max(0, Math.floor(+urlPageParam) - 1);
+    pendingShelfPage = Math.max(0, Math.floor(+urlPageParam) - 1);
   }
 
   let timeModeIndex = 0;
@@ -2477,6 +2532,21 @@
     const compact = !wide;
     lastWide = wide;
     const isDecor = decoratorState.active;
+    const activeSlots = customSlots || buildDefaultSlots();
+    const shelfPageCount = getShelfPageCount(activeSlots);
+    if (pendingShelfPage !== null && customSlots) {
+      shelfPage = clamp(pendingShelfPage, 0, shelfPageCount - 1);
+      pendingShelfPage = null;
+    }
+    shelfPage = clamp(shelfPage, 0, shelfPageCount - 1);
+    const activePageKey = baseKey => pageSlotKey(shelfPage, baseKey);
+    const compactTopBookshelfKeys = ['left-0-0', 'right-0-0'].filter(baseKey => {
+      const cfg = activeSlots[activePageKey(baseKey)];
+      return cfg && (WIDE_ROW_OBJECTS.has(cfg.object) || (BOOKSHELF_OBJECTS.has(cfg.object) && Array.isArray(cfg.books) && cfg.books.length > 0));
+    });
+    const compactOrderBases = [...compactTopBookshelfKeys, ...STUDIO_DISPLAY_ORDER.filter(k => !compactTopBookshelfKeys.includes(k))]
+      .filter(baseKey => Boolean(activeSlots[activePageKey(baseKey)]));
+    const compactRowCount = wide || isDecor ? 3 : Math.max(3, compactOrderBases.length);
 
     if (stageEl) stageEl.classList.toggle('is-compact', compact);
 
@@ -2596,7 +2666,7 @@
         h: boardH
       };
     } else {
-      // 모바일 "코너 작업실": 책상 위에 [좌: 커튼 창문 + 스탠드 + 방명록 코르크보드] | [우: 세로 3단 월넛 책장]
+      // 모바일 "코너 작업실": 책상 위에 [좌: 커튼 창문 + 스탠드 + 방명록 코르크보드] | [우: 세로 월넛 책장]
       const mobFrame = 9;
       const sidePad = clamp(vw * .036, 12, 34);
       const stageW = Math.min(vw - sidePad * 2, 660);
@@ -2617,13 +2687,18 @@
         const maxRowH = (maxShelfH - mobFrame * 2) / 3;
         plankH = clamp(maxRowH * .19, 18, 24);
         bayH = clamp(maxRowH - plankH, 62, 120);
+      } else if (compactRowCount > 3) {
+        // 한 페이지에 오브젝트가 많을 때는 모바일에서도 전부 보이도록 책장을 세로로 펼친다.
+        const rowScale = compactRowCount > 8 ? .60 : compactRowCount > 5 ? .72 : .84;
+        bayH = clamp(bayH * rowScale, 64, 112);
+        plankH = clamp(bayH * .20, 18, 25);
       }
       const rowH = bayH + plankH;
       const shelfTop = stageTop;
-      const shelfH = rowH * 3 + mobFrame * 2;
+      const shelfH = rowH * compactRowCount + mobFrame * 2;
 
       const bays = [];
-      for (let r = 0; r < 3; r++) {
+      for (let r = 0; r < compactRowCount; r++) {
         const id = `mob-${r}`;
         const by = shelfTop + mobFrame + r * rowH;
         const bay = {
@@ -2684,11 +2759,10 @@
       sceneH = Math.ceil(deskTop + deskH);
     }
 
-    /* ── 책장 슬롯 배정 (커스텀 12슬롯 또는 기본 배치) & 페이지 분할 ───── */
-    const activeSlots = customSlots || buildDefaultSlots();
+    /* ── 책장 슬롯 배정 (페이지별 독립 배치 또는 기본 배치) ─────────────── */
     const bayOrder = wide
       ? ['left-1', 'right-1', 'left-2', 'right-2', 'left-0', 'right-0']
-      : ['mob-0', 'mob-1', 'mob-2'];
+      : Array.from({ length: compactRowCount }, (_, i) => `mob-${i}`);
 
     const slotMetaMap = new Map(STUDIO_SLOT_META.map(m => [m.key, m]));
     const noteItemsById = new Map();
@@ -2700,7 +2774,7 @@
       const books = Array.isArray(cfg.books) ? cfg.books : [];
       const isBookshelf = BOOKSHELF_OBJECTS.has(cfg.object);
       const isWideObj = WIDE_ROW_OBJECTS.has(cfg.object);
-      const isExt = /^https?:\/\//i.test(href);
+      const newTab = isNewTabLink(href);
       const id = cfg.id || `slot-${slotKey}`;
       const num = String(orderIdx + 1).padStart(2, '0');
       const hasBooksPopup = isBookshelf && !href;
@@ -2718,9 +2792,9 @@
         isBookshelf,
         hasBooksPopup,
         accent: cfg.accent || '',
-        target: isExt ? '_blank' : '',
-        rel: isExt ? 'noopener noreferrer' : '',
-        ariaLabel: name ? (isExt ? `${name} (새 창)` : name) : (OBJECT_CATALOG.find(o => o.id === cfg.object)?.label || '소품'),
+        target: newTab ? '_blank' : '',
+        rel: newTab ? 'noopener noreferrer' : '',
+        ariaLabel: name ? (newTab ? `${name} (새 창)` : name) : (OBJECT_CATALOG.find(o => o.id === cfg.object)?.label || '소품'),
         interactive,
         span: isWideObj ? 2 : 1
       };
@@ -2797,7 +2871,7 @@
     let decorOverlayMarkup = '';
 
     const buildDecorSlotOverlay = (slotKey, subBay, hasItem) => {
-      const meta = slotMetaMap.get(slotKey);
+      const meta = slotMetaMap.get(baseSlotKey(slotKey));
       const sel = decoratorState.selectedKey === slotKey ? ' is-selected' : '';
       const hov = decoratorState.hoverKey === slotKey ? ' is-drop-target' : '';
       const emp = hasItem ? '' : ' is-empty';
@@ -2825,19 +2899,18 @@
     };
 
     if (wide) {
-      totalPages = 1;
-      shelfPage = 0;
+      totalPages = shelfPageCount;
       let interactiveSeq = 1;
       const handledWideBays = new Set();
 
-      for (const slotKey of STUDIO_DISPLAY_ORDER) {
-        const meta = slotMetaMap.get(slotKey);
+      for (const baseKey of STUDIO_DISPLAY_ORDER) {
+        const meta = slotMetaMap.get(baseKey);
         if (!meta) continue;
         const parentBay = baysById[meta.bayId];
         if (!parentBay) continue;
         if (handledWideBays.has(meta.bayId)) continue;
 
-        const rowKey0 = `${meta.bayId}-0`;
+        const rowKey0 = pageSlotKey(shelfPage, `${meta.bayId}-0`);
         const rowCfg0 = activeSlots[rowKey0];
         if (rowCfg0 && WIDE_ROW_OBJECTS.has(rowCfg0.object)) {
           handledWideBays.add(meta.bayId);
@@ -2863,6 +2936,7 @@
           cx: sxPos + halfW / 2
         };
 
+        const slotKey = pageSlotKey(shelfPage, baseKey);
         const cfg = activeSlots[slotKey];
         if (cfg) {
           const item = makeSlotItem(slotKey, cfg, interactiveSeq);
@@ -2877,14 +2951,15 @@
         }
       }
     } else if (isDecor) {
-      // 모바일 꾸미기 모드: 선택한 그룹(3칸)을 실제 세로 3단 책장에 그대로 표시 + 드롭존 활성화
-      totalPages = 1;
+      // 모바일 꾸미기 모드: 현재 페이지에서 선택한 그룹(3칸)을 실제 세로 책장에 표시 + 드롭존 활성화
+      totalPages = shelfPageCount;
       const grp = MOBILE_DECOR_GROUPS[decoratorState.mobileGroup] || MOBILE_DECOR_GROUPS[0];
-      grp.slots.forEach((slotKey, i) => {
+      grp.slots.forEach((baseKey, i) => {
         const parentBay = baysById[bayOrder[i]];
         if (!parentBay) return;
-        const meta = slotMetaMap.get(slotKey);
-        const rowKey0 = meta ? `${meta.bayId}-0` : slotKey;
+        const meta = slotMetaMap.get(baseKey);
+        const slotKey = pageSlotKey(shelfPage, baseKey);
+        const rowKey0 = pageSlotKey(shelfPage, meta ? `${meta.bayId}-0` : baseKey);
         const rowCfg0 = activeSlots[rowKey0];
         const useWideRow = Boolean(rowCfg0 && WIDE_ROW_OBJECTS.has(rowCfg0.object));
         const effectiveKey = useWideRow ? rowKey0 : slotKey;
@@ -2896,46 +2971,13 @@
         decorOverlayMarkup += buildDecorSlotOverlay(effectiveKey, parentBay, Boolean(cfg));
       });
     } else {
-      // 모바일: 왼쪽/오른쪽 상단의 와이드 책꽂이(또는 책 리스트가 담긴 책꽂이)를 맨 윗칸(mob-0)에 우선 배치
-      const topBookshelfKeys = ['left-0-0', 'right-0-0'].filter(k => {
-        const c = activeSlots[k];
-        return c && (WIDE_ROW_OBJECTS.has(c.object) || (BOOKSHELF_OBJECTS.has(c.object) && Array.isArray(c.books) && c.books.length > 0));
-      });
-      const mobileOrder = [
-        ...topBookshelfKeys,
-        ...STUDIO_DISPLAY_ORDER.filter(k => !topBookshelfKeys.includes(k))
-      ];
-
-      const primary = [];
-      const fallbackDecor = [];
-      let seq = 1;
-      for (const slotKey of mobileOrder) {
-        const cfg = activeSlots[slotKey];
-        if (!cfg) continue;
-        const item = makeSlotItem(slotKey, cfg, seq);
-        if (item.interactive || item.name) {
-          seq++;
-          primary.push(item);
-        } else {
-          fallbackDecor.push(item);
-        }
-      }
-      const mobileList = primary.length >= 3
-        ? primary
-        : [...primary, ...fallbackDecor.slice(0, Math.max(0, 3 - primary.length))];
-
-      const perPage = bayOrder.length;
-      totalPages = Math.max(1, Math.ceil(mobileList.length / perPage));
-      if (lastPageSize !== perPage) {
-        shelfPage = Math.min(shelfPage, totalPages - 1);
-        lastPageSize = perPage;
-      }
-      shelfPage = clamp(shelfPage, 0, totalPages - 1);
-
-      const slice = mobileList.slice(shelfPage * perPage, (shelfPage + 1) * perPage);
-      slice.forEach((item, i) => {
+      // 모바일: 현재 페이지에 배치된 오브젝트를 모두 펼쳐서 보여준다. 페이지 경계는 사용자가 직접 관리한다.
+      totalPages = shelfPageCount;
+      compactOrderBases.forEach((baseKey, i) => {
         const parentBay = baysById[bayOrder[i]];
         if (!parentBay) return;
+        const slotKey = pageSlotKey(shelfPage, baseKey);
+        const item = makeSlotItem(slotKey, activeSlots[slotKey], i + 1);
         if (item.interactive) pageItems.push(item);
         projectAnchorsMarkup += renderShelfEntry(parentBay, parentBay, item);
       });
@@ -3320,7 +3362,7 @@
     ${decorMarkup}
     ${deskMarkup}
 
-    <a class="sky" data-site="${esc(windowItem ? windowItem.id : 'orbital')}" href="${esc(windowItem ? windowItem.href : '#')}" aria-label="${esc(windowItem ? windowItem.ariaLabel : 'ORBITAL')}">
+    <a class="sky" data-site="${esc(windowItem ? windowItem.id : 'orbital')}" href="${esc(windowItem ? windowItem.href : '#')}"${windowItem && windowItem.target ? ` target="${esc(windowItem.target)}"` : ''}${windowItem && windowItem.rel ? ` rel="${esc(windowItem.rel)}"` : ''} aria-label="${esc(windowItem ? windowItem.ariaLabel : 'ORBITAL')}">
       <g transform="translate(${f(wx)} ${f(wy)})">
         <rect x="${f(-winFrame + 5)}" y="${f(-winFrame + 9)}" width="${f(ww + winFrame * 2)}" height="${f(wh + winFrame * 2)}" rx="${winFrame + 2}" fill="#070e16" opacity=".24" filter="url(#softBlur)"/>
         <rect x="${-winFrame}" y="${-winFrame}" width="${f(ww + winFrame * 2)}" height="${f(wh + winFrame * 2)}" rx="5" fill="url(#frameGrad)"/>
@@ -3541,15 +3583,29 @@
     MOBILE_GROUPS: MOBILE_DECOR_GROUPS,
     BOOKSHELF_OBJECTS,
     WIDE_ROW_OBJECTS,
+    MAX_SHELF_PAGES,
+    SHELF_SLOT_KEYS: STUDIO_DISPLAY_ORDER,
     isWide: () => lastWide,
     getSvg: () => svg,
+    getPageCount: getShelfPageCount,
+    pageSlotKey,
+    baseSlotKey,
+    getShelfPage: () => shelfPage,
+    setShelfPage(index) {
+      const count = getShelfPageCount(customSlots || buildDefaultSlots());
+      shelfPage = clamp(Math.floor(Number(index) || 0), 0, count - 1);
+      draw();
+      return shelfPage;
+    },
     isStaticWorkSlot,
     getWorkCategories,
     getDefaultWorks,
     getDefaultSlots: () => JSON.parse(JSON.stringify(buildDefaultSlots())),
     getSlots: () => JSON.parse(JSON.stringify(customSlots || buildDefaultSlots())),
-    applySlots(nextSlots) {
+    applySlots(nextSlots, pageIndex) {
       customSlots = nextSlots ? normalizeSlots(nextSlots) : null;
+      if (Number.isInteger(pageIndex)) shelfPage = pageIndex;
+      shelfPage = clamp(shelfPage, 0, getShelfPageCount(customSlots || buildDefaultSlots()) - 1);
       syncWorksFromSlots();
       draw();
     },

@@ -181,10 +181,8 @@
             const a = document.createElement('a');
             a.className = 'sb-card-link';
             a.href = href;
-            if (/^https?:\/\//i.test(href)) {
-              a.target = '_blank';
-              a.rel = 'noopener noreferrer';
-            }
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
             a.textContent = '관련 링크 보기 ↗';
             a.addEventListener('click', e => e.stopPropagation());
             main.append(a);
@@ -279,6 +277,11 @@
   const mobPrevBtn = document.getElementById('sdMobPrev');
   const mobNextBtn = document.getElementById('sdMobNext');
   const mobGroupLabelEl = document.getElementById('sdMobGroupLabel');
+  const pagePrevBtn = document.getElementById('sdPagePrev');
+  const pageNextBtn = document.getElementById('sdPageNext');
+  const pageTabsEl = document.getElementById('sdPageTabs');
+  const pageAddBtn = document.getElementById('sdPageAdd');
+  const pageDeleteBtn = document.getElementById('sdPageDelete');
   const deskSwitcherEl = document.getElementById('sdDeskSwitcher');
   const tabItemsBtn = document.getElementById('sdTabItems');
   const tabPropsBtn = document.getElementById('sdTabProps');
@@ -420,6 +423,7 @@
   let originalSlots = null;
   let selectedKey = 'left-1-0';
   let mobileGroup = 0;
+  let activeShelfPage = 0;
   let activeDockTab = 'items';
   let activeInvGroup = '전체';
   let invQuery = '';
@@ -447,7 +451,7 @@
     if (!isDecorating || !draftSlots) return;
     const snap = JSON.stringify(draftSlots);
     if (undoStack.length && undoStack[undoStack.length - 1].slots === snap) return;
-    undoStack.push({ slots: snap, selectedKey });
+    undoStack.push({ slots: snap, selectedKey, activeShelfPage });
     if (undoStack.length > MAX_HISTORY) undoStack.shift();
     redoStack = [];
     syncHistoryButtons();
@@ -457,9 +461,10 @@
     if (!entry || !isDecorating) return;
     draftSlots = JSON.parse(entry.slots);
     if (entry.selectedKey) selectedKey = entry.selectedKey;
+    activeShelfPage = Math.min(desk.getPageCount(draftSlots) - 1, Math.max(0, Number(entry.activeShelfPage) || 0));
     dirty = originalSlots ? (JSON.stringify(draftSlots) !== JSON.stringify(originalSlots)) : true;
     desk.setDecoratorState({ selectedKey, hoverKey: null });
-    desk.applySlots(draftSlots);
+    desk.applySlots(draftSlots, activeShelfPage);
     renderDockUI();
     if (bookEditorModal && !bookEditorModal.hidden) {
       if (draftSlots[selectedKey] && desk.BOOKSHELF_OBJECTS && desk.BOOKSHELF_OBJECTS.has(draftSlots[selectedKey].object)) {
@@ -475,7 +480,7 @@
 
   function undoDecor() {
     if (!isDecorating || !undoStack.length || !draftSlots) return;
-    redoStack.push({ slots: JSON.stringify(draftSlots), selectedKey });
+    redoStack.push({ slots: JSON.stringify(draftSlots), selectedKey, activeShelfPage });
     if (redoStack.length > MAX_HISTORY) redoStack.shift();
     const prev = undoStack.pop();
     textUndoField = '';
@@ -484,7 +489,7 @@
 
   function redoDecor() {
     if (!isDecorating || !redoStack.length || !draftSlots) return;
-    undoStack.push({ slots: JSON.stringify(draftSlots), selectedKey });
+    undoStack.push({ slots: JSON.stringify(draftSlots), selectedKey, activeShelfPage });
     if (undoStack.length > MAX_HISTORY) undoStack.shift();
     const next = redoStack.pop();
     textUndoField = '';
@@ -505,8 +510,22 @@
   }
 
   function getSlotLabel(key) {
-    const meta = desk.SLOT_META.find(m => m.key === key);
+    const baseKey = desk.baseSlotKey(key);
+    const meta = desk.SLOT_META.find(m => m.key === baseKey);
     return meta ? meta.label : key;
+  }
+
+  function getDraftPageCount() {
+    return draftSlots ? desk.getPageCount(draftSlots) : 1;
+  }
+
+  function firstSlotKeyForPage(pageIndex) {
+    let baseKey = 'left-1-0';
+    if (!desk.isWide()) {
+      const grp = desk.MOBILE_GROUPS[mobileGroup] || desk.MOBILE_GROUPS[0];
+      baseKey = grp.slots[0];
+    }
+    return desk.pageSlotKey(pageIndex, baseKey);
   }
 
   /* ── 2단계 인증 모달 열기 / 닫기 ────────────────────────────────────── */
@@ -539,7 +558,8 @@
     clearDecorHistory();
     activeDockTab = 'items';
     mobileGroup = 0;
-    selectedKey = desk.isWide() ? 'left-1-0' : desk.MOBILE_GROUPS[0].slots[0];
+    activeShelfPage = Math.min(getDraftPageCount() - 1, Math.max(0, desk.getShelfPage()));
+    selectedKey = firstSlotKeyForPage(activeShelfPage);
 
     window.scrollTo({ top: 0, behavior: 'instant' });
     document.body.classList.add('is-decorating');
@@ -802,7 +822,102 @@
     }
   }
 
+  function switchShelfPage(nextPage) {
+    if (!isDecorating || !draftSlots) return;
+    const count = getDraftPageCount();
+    if (count <= 1) return;
+    const next = ((Math.floor(Number(nextPage) || 0) % count) + count) % count;
+    if (next === activeShelfPage) return;
+    activeShelfPage = next;
+    selectedKey = firstSlotKeyForPage(next);
+    desk.setDecoratorState({ selectedKey, hoverKey: null });
+    desk.setShelfPage(next);
+    renderDockUI();
+    setHudStatus(`${String(next + 1).padStart(2, '0')} 페이지를 꾸미는 중입니다`);
+  }
+
+  function addShelfPage() {
+    if (!isDecorating || !draftSlots) return;
+    const count = getDraftPageCount();
+    if (count >= desk.MAX_SHELF_PAGES) {
+      setHudStatus(`책장 페이지는 최대 ${desk.MAX_SHELF_PAGES}개까지 만들 수 있습니다.`, true);
+      return;
+    }
+    pushDecorHistory();
+    const nextPage = count;
+    for (const baseKey of desk.SHELF_SLOT_KEYS) {
+      draftSlots[desk.pageSlotKey(nextPage, baseKey)] = null;
+    }
+    draftSlots._shelfPageCount = count + 1;
+    activeShelfPage = nextPage;
+    selectedKey = firstSlotKeyForPage(nextPage);
+    dirty = true;
+    desk.setDecoratorState({ selectedKey, hoverKey: null });
+    desk.applySlots(draftSlots, nextPage);
+    renderDockUI();
+    setHudStatus(`${String(nextPage + 1).padStart(2, '0')} 페이지가 추가되었습니다. 이 페이지를 자유롭게 꾸며보세요.`);
+  }
+
+  function deleteShelfPage() {
+    if (!isDecorating || !draftSlots) return;
+    const count = getDraftPageCount();
+    if (count <= 1) {
+      setHudStatus('마지막 남은 책장 페이지는 삭제할 수 없습니다.', true);
+      return;
+    }
+    const page = activeShelfPage;
+    const pageLabel = String(page + 1).padStart(2, '0');
+    if (!confirm(`${pageLabel} 페이지를 삭제할까요? 이 페이지에 배치한 오브젝트는 함께 삭제됩니다.`)) return;
+    pushDecorHistory();
+    for (let p = page; p < count - 1; p++) {
+      for (const baseKey of desk.SHELF_SLOT_KEYS) {
+        draftSlots[desk.pageSlotKey(p, baseKey)] = draftSlots[desk.pageSlotKey(p + 1, baseKey)] || null;
+      }
+    }
+    for (const baseKey of desk.SHELF_SLOT_KEYS) {
+      draftSlots[desk.pageSlotKey(count - 1, baseKey)] = null;
+    }
+    draftSlots._shelfPageCount = count - 1;
+    activeShelfPage = Math.min(page, count - 2);
+    selectedKey = firstSlotKeyForPage(activeShelfPage);
+    dirty = true;
+    desk.setDecoratorState({ selectedKey, hoverKey: null });
+    desk.applySlots(draftSlots, activeShelfPage);
+    renderDockUI();
+    setHudStatus(`${pageLabel} 페이지를 삭제했습니다.`);
+  }
+
+  function renderShelfPageNav() {
+    if (!pageTabsEl) return;
+    const count = getDraftPageCount();
+    activeShelfPage = Math.max(0, Math.min(count - 1, activeShelfPage));
+    pageTabsEl.innerHTML = '';
+    for (let page = 0; page < count; page++) {
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'sd-pg-tab' + (page === activeShelfPage ? ' is-active' : '');
+      tab.dataset.shelfPage = String(page);
+      tab.setAttribute('aria-pressed', String(page === activeShelfPage));
+      tab.setAttribute('aria-label', `책장 ${String(page + 1).padStart(2, '0')} 페이지`);
+      tab.textContent = String(page + 1).padStart(2, '0');
+      tab.addEventListener('click', () => switchShelfPage(page));
+      pageTabsEl.append(tab);
+    }
+    if (pagePrevBtn) pagePrevBtn.disabled = count <= 1;
+    if (pageNextBtn) pageNextBtn.disabled = count <= 1;
+    if (pageAddBtn) pageAddBtn.disabled = count >= desk.MAX_SHELF_PAGES;
+    if (pageDeleteBtn) pageDeleteBtn.disabled = count <= 1;
+    const activeTab = pageTabsEl.querySelector('.is-active');
+    if (activeTab) {
+      const tabRect = activeTab.getBoundingClientRect();
+      const boxRect = pageTabsEl.getBoundingClientRect();
+      if (tabRect.left < boxRect.left) pageTabsEl.scrollLeft -= boxRect.left - tabRect.left + 6;
+      else if (tabRect.right > boxRect.right) pageTabsEl.scrollLeft += tabRect.right - boxRect.right + 6;
+    }
+  }
+
   function renderDockUI() {
+    renderShelfPageNav();
     syncDockTab();
     renderCategoryTabs();
     renderTray();
@@ -1144,14 +1259,18 @@
   function shiftMobileGroup(delta) {
     mobileGroup = (mobileGroup + delta + desk.MOBILE_GROUPS.length) % desk.MOBILE_GROUPS.length;
     const grp = desk.MOBILE_GROUPS[mobileGroup];
-    if (!grp.slots.includes(selectedKey)) {
-      selectedKey = grp.slots[0];
+    if (!grp.slots.includes(desk.baseSlotKey(selectedKey))) {
+      selectedKey = desk.pageSlotKey(activeShelfPage, grp.slots[0]);
     }
     desk.setDecoratorState({ mobileGroup, selectedKey });
     renderSelectedProps();
   }
   if (mobPrevBtn) mobPrevBtn.addEventListener('click', () => shiftMobileGroup(-1));
   if (mobNextBtn) mobNextBtn.addEventListener('click', () => shiftMobileGroup(1));
+  if (pagePrevBtn) pagePrevBtn.addEventListener('click', () => switchShelfPage(activeShelfPage - 1));
+  if (pageNextBtn) pageNextBtn.addEventListener('click', () => switchShelfPage(activeShelfPage + 1));
+  if (pageAddBtn) pageAddBtn.addEventListener('click', addShelfPage);
+  if (pageDeleteBtn) pageDeleteBtn.addEventListener('click', deleteShelfPage);
 
   if (deskSwitcherEl) {
     deskSwitcherEl.addEventListener('click', e => {
@@ -1254,7 +1373,7 @@
 
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
-      if (!confirm('책장 배치를 처음 기본 구성으로 되돌릴까요? (내 책 창고와 Works 목록은 그대로 유지됩니다)')) return;
+      if (!confirm('책장 배치와 페이지를 처음 기본 구성으로 되돌릴까요? (내 책 창고와 Works 목록은 그대로 유지됩니다)')) return;
       pushDecorHistory();
       const savedBooks = draftSlots && Array.isArray(draftSlots._booksMaster)
         ? JSON.parse(JSON.stringify(draftSlots._booksMaster))
@@ -1265,11 +1384,14 @@
       draftSlots = desk.getDefaultSlots();
       if (savedBooks.length) draftSlots._booksMaster = savedBooks;
       if (savedWorks !== null) draftSlots._works = savedWorks;
+      activeShelfPage = 0;
+      mobileGroup = 0;
+      selectedKey = firstSlotKeyForPage(0);
       dirty = true;
-      desk.applySlots(draftSlots);
+      desk.setDecoratorState({ selectedKey, hoverKey: null, mobileGroup });
+      desk.applySlots(draftSlots, 0);
       setHudStatus('기본 배치로 되돌렸습니다 · 저장을 눌러 확정하세요');
-      renderSelectedProps();
-      renderTray();
+      renderDockUI();
     });
   }
 
