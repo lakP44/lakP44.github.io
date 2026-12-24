@@ -141,7 +141,7 @@
         b3 = 0.86650 * b3 + w * 0.3104856;
         b4 = 0.55000 * b4 + w * 0.5329522;
         b5 = -0.7616 * b5 - w * 0.0168980;
-        out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.045;
+        out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
         b6 = w * 0.115926;
       }
     }
@@ -171,11 +171,11 @@
     ctx = new AC();
 
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.knee.value = 18;
-    comp.ratio.value = 3;
-    comp.attack.value = 0.02;
-    comp.release.value = 0.25;
+    comp.threshold.value = -12;
+    comp.knee.value = 16;
+    comp.ratio.value = 3.5;
+    comp.attack.value = 0.015;
+    comp.release.value = 0.22;
 
     masterGain = ctx.createGain();
     masterGain.gain.value = 0.0001;
@@ -189,16 +189,16 @@
 
     const rainHP = ctx.createBiquadFilter();
     rainHP.type = 'highpass';
-    rainHP.frequency.value = 260;
+    rainHP.frequency.value = 240;
 
     const rainLP = ctx.createBiquadFilter();
     rainLP.type = 'lowpass';
-    rainLP.frequency.value = 1450;
+    rainLP.frequency.value = 2400;
 
     const rainLfo = ctx.createOscillator();
     rainLfo.frequency.value = 0.085;
     const rainLfoDepth = ctx.createGain();
-    rainLfoDepth.gain.value = 180;
+    rainLfoDepth.gain.value = 280;
     rainLfo.connect(rainLfoDepth);
     rainLfoDepth.connect(rainLP.frequency);
     rainLfo.start();
@@ -218,7 +218,7 @@
 
     const fireLP = ctx.createBiquadFilter();
     fireLP.type = 'lowpass';
-    fireLP.frequency.value = 140;
+    fireLP.frequency.value = 240;
 
     fireGain = ctx.createGain();
     fireGain.gain.value = 0.0001;
@@ -232,29 +232,32 @@
 
   function scheduleFireCrackle() {
     if (!state.playing || !state.fire || !ctx || !fireGain) return;
-    const len = Math.floor(ctx.sampleRate * 0.022);
+    const isDeepPop = Math.random() < 0.32;
+    const durSec = isDeepPop ? (0.03 + Math.random() * 0.025) : (0.014 + Math.random() * 0.016);
+    const len = Math.floor(ctx.sampleRate * durSec);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, isDeepPop ? 2.4 : 3.2);
     }
     const src = ctx.createBufferSource();
     src.buffer = buf;
 
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = 1800 + Math.random() * 2600;
-    bp.Q.value = 1.4;
+    bp.frequency.value = isDeepPop ? (850 + Math.random() * 1050) : (2000 + Math.random() * 2800);
+    bp.Q.value = isDeepPop ? 1.1 : 1.5;
 
     const g = ctx.createGain();
-    g.gain.value = 0.045 + Math.random() * 0.08;
+    g.gain.value = isDeepPop ? (0.34 + Math.random() * 0.24) : (0.22 + Math.random() * 0.28);
 
     src.connect(bp);
     bp.connect(g);
     g.connect(fireGain);
     src.start();
 
-    fireCrackleTimer = setTimeout(scheduleFireCrackle, 240 + Math.random() * 1450);
+    const nextDelay = Math.random() < 0.25 ? (70 + Math.random() * 150) : (160 + Math.random() * 680);
+    fireCrackleTimer = setTimeout(scheduleFireCrackle, nextDelay);
   }
 
   async function syncAmbientLevels() {
@@ -268,17 +271,17 @@
     if (!ctx || !masterGain) return;
 
     const now = ctx.currentTime;
-    const targetMaster = needAmbient ? state.volume : 0.0001;
+    const targetMaster = needAmbient ? Math.min(1.25, state.volume * 1.15) : 0.0001;
     masterGain.gain.cancelScheduledValues(now);
     masterGain.gain.setTargetAtTime(targetMaster, now, needAmbient ? 0.35 : 0.16);
 
     if (rainGain) {
       rainGain.gain.cancelScheduledValues(now);
-      rainGain.gain.setTargetAtTime(state.playing && state.rain ? 0.26 : 0.0001, now, 0.3);
+      rainGain.gain.setTargetAtTime(state.playing && state.rain ? 0.95 : 0.0001, now, 0.3);
     }
     if (fireGain) {
       fireGain.gain.cancelScheduledValues(now);
-      fireGain.gain.setTargetAtTime(state.playing && state.fire ? 0.24 : 0.0001, now, 0.3);
+      fireGain.gain.setTargetAtTime(state.playing && state.fire ? 0.92 : 0.0001, now, 0.3);
     }
 
     clearTimeout(fireCrackleTimer);
