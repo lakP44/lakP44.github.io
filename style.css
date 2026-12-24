@@ -242,6 +242,7 @@ body::after{
   justify-content:center;
   background:var(--wall2)
 }
+.studio-stage.is-compact .studio-dock[hidden]{display:none}
 
 .dock-inner{
   pointer-events:auto;

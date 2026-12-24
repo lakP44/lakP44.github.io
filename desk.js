@@ -341,6 +341,8 @@
     dockLinks.clear();
 
     if (isCompact) {
+      if (dockEl.parentElement) dockEl.parentElement.hidden = totalPages <= 1;
+      if (totalPages <= 1) return;
       const explore = document.createElement('a');
       explore.className = 'dock-item dock-explore';
       explore.href = '#works';
@@ -350,6 +352,7 @@
         `<span class="dock-down" aria-hidden="true">↓</span>`;
       dockEl.append(explore);
     } else {
+      if (dockEl.parentElement) dockEl.parentElement.hidden = false;
       for (const s of visibleItems) {
         const a = document.createElement('a');
         a.className = 'dock-item';
@@ -716,7 +719,8 @@
     'right-1': decorCeramicPlant,
     'right-2': decorStudioAudio,
     'mob-0': decorMonographs,
-    'mob-1': decorCeramicPlant
+    'mob-1': decorCeramicPlant,
+    'mob-2': decorStudioAudio
   };
 
   /* ── 8종 디자이너 오브젝트 프리셋 빌더 ──────────────────────────────── */
@@ -1397,6 +1401,7 @@
     let clockBox = null;
     let centerL = 0, centerR = 0, centerW = 0, centerMid = vw / 2;
     let deskTop = 0, deskH = 0, deskPlaneH = 22, deskLeft = 0, deskRight = 0;
+    let mobLeftL = 0, mobLeftR = 0, mobLeftW = 0;
     let curtainBand = 0;
 
     if (wide) {
@@ -1498,35 +1503,29 @@
         h: boardH
       };
     } else {
-      const sidePad = clamp(vw * .045, 16, 34);
-      const shelfW = Math.min(vw - sidePad * 2, 600);
-      const shelfX = (vw - shelfW) / 2;
+      // 모바일 "코너 작업실": 책상 위에 [좌: 커튼 창문 + 스탠드 + 방명록 코르크보드] | [우: 세로 3단 월넛 책장]
+      const mobFrame = 9;
+      const sidePad = clamp(vw * .036, 12, 34);
+      const stageW = Math.min(vw - sidePad * 2, 660);
+      const stageLeft = (vw - stageW) / 2;
+      const stageRight = stageLeft + stageW;
       const stageTop = headerH + 18;
 
-      // 1) 상단: 커튼 창문(ORBITAL) 단독 배치 — 시계/보드를 빼서 넓은 하늘과 여유로운 여백 회복
-      curtainBand = clamp(vw * .046, 15, 24);
-      winOuterW = Math.min(shelfW - curtainBand * 2, 520);
-      winOuterLeft = (vw - winOuterW) / 2;
-      winTop = stageTop;
-      wh = clamp(Math.min(winOuterW * .60, vh * .235), 168, 244);
-      ww = winOuterW - winFrame * 2;
-      winOuterH = wh + winFrame * 2;
-      wx = winOuterLeft + winFrame;
-      wy = winTop + winFrame;
-
-      // 2) 중단: 책상 위쪽 벽걸이 2단 월넛 책장 (책상 밑 수납장 느낌 해소)
-      const shelfTop = winTop + winOuterH + 22;
-      const innerX = shelfX + FRAME;
-      const innerW = shelfW - FRAME * 2;
-      const bayH = clamp(shelfW * .38, 128, 168);
-      const plankH = clamp(bayH * .185, 24, 29);
+      const colGap = clamp(stageW * .038, 12, 24);
+      const shelfW = clamp(stageW * .385, 126, 214);
+      const rightX = stageRight - shelfW;
+      const innerX = rightX + mobFrame;
+      const innerW = shelfW - mobFrame * 2;
+      const bayH = clamp(innerW * .94, 96, 144);
+      const plankH = clamp(bayH * .22, 22, 27);
       const rowH = bayH + plankH;
-      const shelfH = rowH * 2 + FRAME * 2;
+      const shelfTop = stageTop;
+      const shelfH = rowH * 3 + mobFrame * 2;
 
       const bays = [];
-      for (let r = 0; r < 2; r++) {
+      for (let r = 0; r < 3; r++) {
         const id = `mob-${r}`;
-        const by = shelfTop + FRAME + r * rowH;
+        const by = shelfTop + mobFrame + r * rowH;
         const bay = {
           id,
           x: innerX,
@@ -1537,46 +1536,63 @@
           surfaceY: by + bayH,
           plankY: by + bayH,
           plankH,
-          dividerW: 8,
+          dividerW: 0,
           hasDivider: false
         };
         bays.push(bay);
         baysById[id] = bay;
       }
-      cabinets = [{ key: 'mob', x: shelfX, y: shelfTop, w: shelfW, h: shelfH, frame: FRAME, cols: 1, dividerW: 0, bays }];
+      cabinets = [{ key: 'mob', x: rightX, y: shelfTop, w: shelfW, h: shelfH, frame: mobFrame, cols: 1, dividerW: 0, bays }];
 
-      // 3) 책장 아래 책상 벽면 공간: 좌측 빈 벽(스탠드 빛) + 우측 방명록 코르크보드 (모바일 벽시계 생략으로 여백 확보)
-      const alcoveH = clamp(shelfW * .50, 174, 212);
-      deskTop = shelfTop + shelfH + alcoveH;
-      deskLeft = vw <= 640 ? 0 : Math.max(0, shelfX - 20);
-      deskRight = vw <= 640 ? vw : Math.min(vw, shelfX + shelfW + 20);
+      // 풀폭 월넛 책상이 왼쪽 창가와 오른쪽 3단 책장을 한 번에 받침 (PC와 동일한 가구 구조)
+      deskTop = shelfTop + shelfH - 4;
+      deskLeft = vw <= 640 ? 0 : Math.max(0, stageLeft - 18);
+      deskRight = vw <= 640 ? vw : Math.min(vw, stageRight + 18);
       deskPlaneH = clamp(vw * .085, 32, 38);
       const apronH = deskItem ? 44 : 30;
       deskH = deskPlaneH + apronH;
-      centerMid = vw / 2;
 
-      const boardW = clamp(shelfW * .38, 122, 168);
-      const boardH = clamp(alcoveH - 42, 130, 166);
+      mobLeftL = stageLeft;
+      mobLeftR = rightX - colGap;
+      mobLeftW = mobLeftR - mobLeftL;
+      centerMid = (mobLeftL + mobLeftR) / 2;
+
+      // 좌측 상단: 커튼 창문 (ORBITAL)
+      curtainBand = clamp(mobLeftW * .062, 11, 18);
+      winOuterW = Math.max(136, mobLeftW - curtainBand * 2);
+      winOuterLeft = mobLeftL + curtainBand;
+      winTop = stageTop + 6;
+      wh = clamp(Math.min(winOuterW * 1.02, (deskTop - winTop) * .48), 152, 226);
+      ww = winOuterW - winFrame * 2;
+      winOuterH = wh + winFrame * 2;
+      wx = winOuterLeft + winFrame;
+      wy = winTop + winFrame;
+
+      // 좌측 하단 벽면(창문과 책상 사이): 왼쪽엔 스탠드 빛 여백, 오른쪽엔 방명록 코르크보드
+      const alcoveTop = winTop + winOuterH + 10;
+      const alcoveH = Math.max(120, deskTop - alcoveTop);
+      const boardW = clamp(mobLeftW * .54, 102, 152);
+      const boardH = clamp(alcoveH * .72, 118, 162);
       clockBox = null;
       boardBox = {
-        x: shelfX + shelfW - boardW,
-        y: shelfTop + shelfH + Math.max(20, (alcoveH - boardH) * .42),
+        x: mobLeftR - boardW,
+        y: alcoveTop + Math.max(18, (alcoveH - boardH) * .46),
         w: boardW,
         h: boardH
       };
 
-      // 4) 맨 아래 풀폭 월넛 책상이 방 전체를 묵직하게 마감
       sceneH = Math.ceil(deskTop + deskH);
     }
 
     /* ── 자동 칸 배정 & 2슬롯 패킹 + 페이지 분할 ──────────────────────── */
     const bayOrder = wide
       ? ['left-1', 'right-1', 'left-2', 'right-2', 'left-0', 'right-0']
-      : ['mob-0', 'mob-1'];
+      : ['mob-0', 'mob-1', 'mob-2'];
 
-    // PC·모바일 공통: 한 행에 wide(2슬롯) 1개 또는 compact(1슬롯) 최대 2개를 실물 비율로 패킹!
+    // PC: 한 행에 wide(2슬롯) 1개 또는 compact(1슬롯) 최대 2개 패킹
+    // 모바일: 세로 3단 책장 각 칸에 1개씩 깔끔하게 배정 (초과 시 자동 페이지네이션)
     const pages = [];
-    {
+    if (wide) {
       let curRows = bayOrder.map(id => ({ bayId: id, used: 0, items: [] }));
       const flushPage = () => {
         pages.push(curRows);
@@ -1595,10 +1611,21 @@
         target.used += need;
       }
       pages.push(curRows);
+    } else {
+      const perPage = bayOrder.length;
+      const numPages = Math.max(1, Math.ceil(shelfItems.length / perPage));
+      for (let p = 0; p < numPages; p++) {
+        const slice = shelfItems.slice(p * perPage, (p + 1) * perPage);
+        pages.push(bayOrder.map((id, i) => ({
+          bayId: id,
+          used: slice[i] ? 2 : 0,
+          items: slice[i] ? [slice[i]] : []
+        })));
+      }
     }
 
     const totalPages = pages.length;
-    const pageCapacity = bayOrder.length * 2;
+    const pageCapacity = wide ? bayOrder.length * 2 : bayOrder.length;
     if (lastPageSize !== pageCapacity) {
       shelfPage = Math.min(shelfPage, totalPages - 1);
       lastPageSize = pageCapacity;
@@ -1640,7 +1667,7 @@
             w: halfW,
             cx: sxPos + halfW / 2
           };
-        } else if (item.span === 1) {
+        } else if (wide && item.span === 1) {
           const singleW = parentBay.w * .62;
           subBay = {
             ...parentBay,
@@ -1686,13 +1713,13 @@
     ).join('');
 
     /* ── 창문 안 우주 (windowItem) ── */
-    const titlePx = wide ? clamp(ww * .072, 20, 30) : clamp(ww * .074, 19, 27);
-    const pr = wide ? clamp(ww * .062, 18, 28) : clamp(ww * .066, 16, 25);
+    const titlePx = wide ? clamp(ww * .072, 20, 30) : clamp(ww * .102, 15, 22);
+    const pr = wide ? clamp(ww * .062, 18, 28) : clamp(ww * .086, 13, 21);
     const sx = ww * .77, sy = wh * .27;
-    const rx = wide ? ww * .37 : ww * .37, ry = wide ? wh * .62 : wh * .62;
-    const orbitalX = compact ? 15 : 20;
+    const rx = wide ? ww * .37 : ww * .29, ry = wide ? wh * .62 : wh * .60;
+    const orbitalX = compact ? 9 : 20;
     const orbitalY = orbitalX + titlePx * .95;
-    const paneLeftW = Math.max(76, (ww / 2 - winFrame * .45) - orbitalX - 9);
+    const paneLeftW = Math.max(58, (ww / 2 - winFrame * .45) - orbitalX - 6);
 
     const winTitle = windowItem ? windowItem.name : 'ORBITAL';
     const winSub = windowItem ? `${windowItem.num} · ${windowItem.category.toUpperCase()}` : '01 · INTERACTIVE';
@@ -1862,14 +1889,15 @@
         <ellipse cy="-55" rx="29" ry="6.2" fill="#fffdf5"/><ellipse cy="-55" rx="23.5" ry="4.2" fill="#5a3829"/>
       </g>`;
     } else {
-      // 모바일: 창문 바로 아래 풀폭 월넛 빌트인 책상 + 스탠드 조명 + 중앙 스마트폰 + 머그컵
+      // 모바일 코너 작업실: 좌측 스탠드 + 중앙-우측 스마트폰(@parallax.note) + 오른쪽엔 3단 책장이 책상 위에 직립
       const dw = deskRight - deskLeft;
       const apronY = deskTop + deskPlaneH;
       const apronH = deskH - deskPlaneH;
       const deskSurfaceY = deskTop + deskPlaneH * .54;
-      const drawerW = clamp(dw * .45, 146, 212);
+      const phoneX = mobLeftL + mobLeftW * .70;
+      const drawerW = clamp(mobLeftW * .70, 128, 178);
       const drawerH = Math.max(24, apronH - 10);
-      const drawerX = centerMid - drawerW / 2;
+      const drawerX = phoneX - drawerW / 2;
       const drawerY = apronY + (apronH - drawerH) / 2;
       const rxCorner = deskLeft === 0 ? 0 : 4;
 
@@ -1885,14 +1913,12 @@
         </g>
       </g>`;
 
-      const lampScale = clamp(dw / 680, .50, .66);
-      const lampX = deskLeft + clamp(dw * .14, 46, 86);
-      const mugScale = clamp(dw / 700, .48, .66);
-      const mugX = deskRight - clamp(dw * .13, 44, 84);
+      const lampScale = clamp(mobLeftW / 400, .46, .62);
+      const lampX = mobLeftL + clamp(mobLeftW * .19, 32, 58);
 
       glowMarkup = `
-        <ellipse class="glow" cx="${f(lampX + 92 * lampScale)}" cy="${f(deskSurfaceY + 3)}" rx="${f(Math.min(180, dw * .36) * lampScale)}" ry="${f(15 * lampScale)}" fill="#ffdc98" opacity=".22" filter="url(#poolBlur)"/>
-        <circle class="glow" cx="${f(lampX + 86 * lampScale)}" cy="${f(deskSurfaceY - 210 * lampScale)}" r="${f(260 * lampScale)}" fill="url(#lampHalo)"/>`;
+        <ellipse class="glow" cx="${f(lampX + 86 * lampScale)}" cy="${f(deskSurfaceY + 3)}" rx="${f(Math.min(150, mobLeftW * .58) * lampScale)}" ry="${f(14 * lampScale)}" fill="#ffdc98" opacity=".22" filter="url(#poolBlur)"/>
+        <circle class="glow" cx="${f(lampX + 82 * lampScale)}" cy="${f(deskSurfaceY - 205 * lampScale)}" r="${f(235 * lampScale)}" fill="url(#lampHalo)"/>`;
 
       lampMarkup = `<g class="lamp" role="button" tabindex="0" aria-label="스탠드 켜고 끄기" aria-pressed="false" transform="translate(${f(lampX)} ${f(deskSurfaceY)}) scale(${f(lampScale)})">
         <rect x="-66" y="-26" width="136" height="36" rx="16" fill="transparent"/>
@@ -1918,23 +1944,14 @@
         <rect class="ring" x="-96" y="-304" width="236" height="314" rx="18"/>
       </g>`;
 
-      mugMarkup = `<g pointer-events="none" transform="translate(${f(mugX)} ${f(deskSurfaceY)}) scale(${f(mugScale)})">
-        <ellipse class="object-shadow" cy="2" rx="42" ry="5.5" filter="url(#softBlur)"/>
-        <g class="steam" fill="none" stroke="#fffaf0" stroke-width="4" stroke-linecap="round">
-          <path d="M-10-66Q-19-79-10-90T-10-112"/><path d="M10-66Q1-79 10-90T10-112"/><path d="M0-66Q-8-77 0-87T0-104" opacity=".55"/>
-        </g>
-        <path d="M30-42Q54-42 50-26T28-14" fill="none" stroke="#f5efe3" stroke-width="7.2"/>
-        <path d="M-29-55H29V-12Q29 0 17 0H-17Q-29 0-29-12Z" fill="url(#mugGrad)"/>
-        <path d="M-29-55H-16V0H-17Q-29 0-29-12Z" fill="#000" opacity=".07"/>
-        <ellipse cy="-55" rx="29" ry="6.2" fill="#fffdf5"/><ellipse cy="-55" rx="23.5" ry="4.2" fill="#5a3829"/>
-      </g>`;
+      mugMarkup = '';
 
       if (deskItem) {
-        const phoneScale = clamp(dw / 480, .70, .88);
+        const phoneScale = clamp(mobLeftW / 270, .66, .84);
         const phoneSurfaceY = deskTop + deskPlaneH * .44;
         const plateH = clamp(drawerH - 9, 19, 22);
         const plateY = drawerY + (drawerH - plateH) / 2;
-        deskItemMarkup = buildDeskPhoneAnchor(deskItem, centerMid, phoneSurfaceY, phoneScale, plateY, plateH);
+        deskItemMarkup = buildDeskPhoneAnchor(deskItem, phoneX, phoneSurfaceY, phoneScale, plateY, plateH);
         if (!motionIds.phone) motionIds.phone = deskItem.id;
       }
     }
@@ -2124,7 +2141,7 @@
       updateGuestbookBadge();
     }
 
-    const shipScale = wide ? clamp(ww * .00162, .60, .92) : clamp(ww * .0019, .54, .82);
+    const shipScale = wide ? clamp(ww * .00162, .60, .92) : clamp(ww * .0022, .40, .62);
     deskMotion.start(svg, {
       rx, ry, sx, sy, ww, wh, shipScale,
       playBook,
