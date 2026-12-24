@@ -25,7 +25,7 @@
 
   /* ── index.html의 #sites를 단일 소스로 파싱 & 최소 마크업 자동 보강 ─── */
   const DEFAULT_OBJECTS = ['folio', 'laptop', 'camera', 'vinyl', 'globe'];
-  const WIDE_OBJECTS = new Set(['book', 'laptop']);
+  const WIDE_OBJECTS = new Set();
   const siteList = [...mainEl.querySelectorAll(':scope > a')].map((a, idx) => {
     const id = a.id || `work-${idx + 1}`;
     a.id = id;
@@ -725,7 +725,8 @@
 
   /* ── 8종 디자이너 오브젝트 프리셋 빌더 ──────────────────────────────── */
   function buildBookInBay(bay) {
-    const s = fitInBay(bay, 286, 200, .105, .12);
+    const padXRatio = bay.w < 175 ? .065 : .105;
+    const s = fitInBay(bay, 286, 200, padXRatio, .12);
     const openBook = `<ellipse class="object-shadow" cy="-60" rx="140" ry="11" filter="url(#softBlur)"/>
       <g transform="translate(0 -66)">
         <path d="M-132-12C-91-26-35-22 0-1 35-22 91-26 132-12v9C91-16 35-12 0 8-35-12-91-16-132-3z" fill="url(#bookCover)"/>
