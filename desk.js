@@ -214,7 +214,7 @@
   ];
 
   const TIME_MODES = [
-    { key: 'auto',   label: 'LIVE',   hour: null },
+    { key: 'auto',   label: 'AUTO',   hour: null },
     { key: 'day',    label: 'DAY',    hour: 11.0 },
     { key: 'sunset', label: 'SUNSET', hour: 18.25 },
     { key: 'night',  label: 'NIGHT',  hour: 21.5 },
@@ -306,12 +306,25 @@
     if (lamp) lamp.setAttribute('aria-pressed', String(on));
     if (lampToggleBtn) lampToggleBtn.setAttribute('aria-pressed', String(on));
 
+    const mode = TIME_MODES[timeModeIndex];
     if (timeLabelEl) {
-      const mode = TIME_MODES[timeModeIndex];
-      timeLabelEl.textContent = mode.key === 'auto' ? formatClock(h) : mode.label;
+      timeLabelEl.textContent = mode.label;
     }
 
+    const hhStr = String(Math.floor(h) % 24).padStart(2, '0');
+    const mmStr = String(Math.floor((h - Math.floor(h)) * 60)).padStart(2, '0');
+    for (const el of svg.querySelectorAll('.led-hh')) el.textContent = hhStr;
+    for (const el of svg.querySelectorAll('.led-mm')) el.textContent = mmStr;
+    const ledDot = svg.querySelector('.led-mode-dot');
+    if (ledDot) ledDot.setAttribute('fill', mode.key === 'auto' ? '#fffaf0' : '#f3c16d');
+
     deskMotion.hour(h);
+  }
+
+  function cycleTimeMode() {
+    timeModeIndex = (timeModeIndex + 1) % TIME_MODES.length;
+    lampByHand = null;
+    light();
   }
 
   function toggleLamp() {
@@ -320,13 +333,7 @@
   }
 
   if (lampToggleBtn) lampToggleBtn.addEventListener('click', toggleLamp);
-  if (timeToggleBtn) {
-    timeToggleBtn.addEventListener('click', () => {
-      timeModeIndex = (timeModeIndex + 1) % TIME_MODES.length;
-      lampByHand = null;
-      light();
-    });
-  }
+  if (timeToggleBtn) timeToggleBtn.addEventListener('click', cycleTimeMode);
 
   /* ── 하단 프로젝트 도크 + 자동 페이지 전환 컨트롤 ───────────────────── */
   const dockLinks = new Map();
@@ -1151,6 +1158,52 @@
     </g>`;
   }
 
+  /* ── 벽면 월넛 우드 화이트 LED 디지털 시계 ─────────────────────────────── */
+  function buildWallClock(c, compact) {
+    const { x, y, w, h } = c;
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    const rx = compact ? 6.5 : 8;
+    const fs = compact ? clamp(h * .50, 15.5, 20) : clamp(h * .49, 20, 27);
+    const baseline = cy + fs * .35;
+    const digitOffset = fs * .32;
+
+    const hNow = currentHour();
+    const hhStr = String(Math.floor(hNow) % 24).padStart(2, '0');
+    const mmStr = String(Math.floor((hNow - Math.floor(hNow)) * 60)).padStart(2, '0');
+
+    // 미세한 가로 월넛 나뭇결 라인
+    const grains = [
+      `M${f(x + 8)} ${f(y + h * .24)} Q${f(cx)} ${f(y + h * .20)} ${f(x + w - 8)} ${f(y + h * .26)}`,
+      `M${f(x + 6)} ${f(y + h * .54)} Q${f(cx - w * .12)} ${f(y + h * .58)} ${f(x + w - 6)} ${f(y + h * .51)}`,
+      `M${f(x + 10)} ${f(y + h * .80)} Q${f(cx + w * .1)} ${f(y + h * .76)} ${f(x + w - 10)} ${f(y + h * .82)}`
+    ].map(d => `<path d="${d}"/>`).join('');
+
+    return `<g class="wall-clock" pointer-events="none" aria-hidden="true">
+      <!-- 벽면 그림자 -->
+      <rect x="${f(x + 3)}" y="${f(y + 6)}" width="${f(w)}" height="${f(h)}" rx="${f(rx)}" fill="#050a0c" opacity=".34" filter="url(#softBlur)"/>
+      <!-- 월넛 우드 바디 (입체 베벨) -->
+      <rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(rx)}" fill="url(#clockWood)"/>
+      <rect x="${f(x + .6)}" y="${f(y + .6)}" width="${f(w - 1.2)}" height="${f(h - 1.2)}" rx="${f(rx - .5)}" fill="none" stroke="#fff4df" stroke-opacity=".18" stroke-width="1"/>
+      <rect x="${f(x + 2)}" y="${f(y + 2)}" width="${f(w - 4)}" height="${f(h - 4)}" rx="${f(rx - 1.5)}" fill="none" stroke="#180d07" stroke-opacity=".35" stroke-width="1"/>
+      <!-- 나뭇결 텍스처 -->
+      <g fill="none" stroke="#1b0e08" stroke-opacity=".2" stroke-width="1.1" stroke-linecap="round">${grains}</g>
+      <!-- 우드 전면으로 은은히 비치는 화이트 LED 확산 글로우 -->
+      <ellipse class="led-bloom" cx="${f(cx)}" cy="${f(cy)}" rx="${f(w * .36)}" ry="${f(h * .38)}" fill="url(#ledHalo)"/>
+      <!-- 화이트 LED 숫자 (글로우 레이어 + 선명 코어 레이어) -->
+      <g class="led-glow-layer" filter="url(#ledBlur)">
+        <text class="led-digit led-hh" x="${f(cx - digitOffset)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="end">${hhStr}</text>
+        <text class="led-digit led-colon" x="${f(cx)}" y="${f(baseline - fs * .05)}" font-size="${f(fs * .92)}" text-anchor="middle">:</text>
+        <text class="led-digit led-mm" x="${f(cx + digitOffset)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="start">${mmStr}</text>
+      </g>
+      <g class="led-core-layer">
+        <text class="led-digit led-hh" x="${f(cx - digitOffset)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="end">${hhStr}</text>
+        <text class="led-digit led-colon" x="${f(cx)}" y="${f(baseline - fs * .05)}" font-size="${f(fs * .92)}" text-anchor="middle">:</text>
+        <text class="led-digit led-mm" x="${f(cx + digitOffset)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="start">${mmStr}</text>
+      </g>
+    </g>`;
+  }
+
   /* ── 벽면 우드 프레임 코르크보드 (방명록) ─────────────────────────────── */
   function buildGuestbookBoard(b, compact) {
     const { x, y, w, h } = b;
@@ -1271,6 +1324,7 @@
     let baysById = {};
     let winTop, winOuterLeft, winOuterW, winOuterH, wx, wy, ww, wh;
     let boardBox = null;
+    let clockBox = null;
     let centerL = 0, centerR = 0, centerW = 0, centerMid = vw / 2;
     let deskTop = 0, deskH = 0, deskPlaneH = 22, deskLeft = 0, deskRight = 0;
     let curtainBand = 0;
@@ -1353,10 +1407,22 @@
       wx = winOuterLeft + winFrame;
       wy = winTop + winFrame;
 
-      const boardH = clamp(winOuterH * .64, 178, 250);
+      const boardX = winOuterLeft + winOuterW + curtainBand + wallGap;
+      const clockH = clamp(boardW * .32, 46, 58);
+      const clockGap = clamp(winOuterH * .058, 18, 26);
+      const boardH = clamp(winOuterH * .61, 172, 236);
+      const rightColH = clockH + clockGap + boardH;
+      const rightColTop = winTop + Math.max(4, (winOuterH - rightColH) * .38);
+
+      clockBox = {
+        x: boardX,
+        y: rightColTop,
+        w: boardW,
+        h: clockH
+      };
       boardBox = {
-        x: winOuterLeft + winOuterW + curtainBand + wallGap,
-        y: winTop + Math.max(10, (winOuterH - boardH) * .42),
+        x: boardX,
+        y: rightColTop + clockH + clockGap,
         w: boardW,
         h: boardH
       };
@@ -1366,7 +1432,7 @@
       const shelfX = (vw - shelfW) / 2;
       const stageTop = headerH + 20;
 
-      // 상단 벽면: [커튼 창문(좌)] + [우드 프레임 방명록 코르크보드(우)] — 외곽선을 하단 책장과 수직 정렬
+      // 상단 벽면: [커튼 창문(좌)] + [월넛 LED 벽시계 + 방명록 코르크보드(우)] — 외곽선을 하단 책장과 수직 정렬
       curtainBand = clamp(vw * .03, 11, 17);
       const wallGap = clamp(shelfW * .03, 10, 18);
       const boardW = clamp(shelfW * .305, 102, 162);
@@ -1379,10 +1445,19 @@
       wx = winOuterLeft + winFrame;
       wy = winTop + winFrame;
 
-      const boardH = clamp(winOuterH * .84, 152, 206);
+      const boardX = shelfX + shelfW - boardW;
+      const clockH = clamp(boardW * .34, 34, 46);
+      const clockGap = 16;
+      const boardH = clamp(winOuterH - clockH - clockGap - 14, 134, 180);
+      clockBox = {
+        x: boardX,
+        y: winTop + 2,
+        w: boardW,
+        h: clockH
+      };
       boardBox = {
-        x: shelfX + shelfW - boardW,
-        y: winTop + (winOuterH - boardH) * .44,
+        x: boardX,
+        y: clockBox.y + clockH + clockGap,
         w: boardW,
         h: boardH
       };
@@ -1817,6 +1892,8 @@
       <linearGradient id="rodGrad" x2="0" y2="1"><stop offset="0" stop-color="#b58d5c"/><stop offset="1" stop-color="#684b31"/></linearGradient>
       <linearGradient id="latchGrad" x1="0" x2="1"><stop offset="0" stop-color="#d2b27c"/><stop offset=".5" stop-color="#f3dbae"/><stop offset="1" stop-color="#a78555"/></linearGradient>
       <linearGradient id="shelfFrame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#866246"/><stop offset=".52" stop-color="#634632"/><stop offset="1" stop-color="#473022"/></linearGradient>
+      <linearGradient id="clockWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4b36"/><stop offset=".48" stop-color="#513626"/><stop offset="1" stop-color="#392418"/></linearGradient>
+      <radialGradient id="ledHalo"><stop offset="0" stop-color="#fffdf8" stop-opacity=".24"/><stop offset=".6" stop-color="#fff5e4" stop-opacity=".07"/><stop offset="1" stop-color="#fff5e4" stop-opacity="0"/></radialGradient>
       <linearGradient id="corkGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ba8b5e"/><stop offset=".55" stop-color="#9e6f46"/><stop offset="1" stop-color="#875c37"/></linearGradient>
       <linearGradient id="shelfBack" x2="0" y2="1"><stop offset="0" stop-color="#261c17"/><stop offset=".55" stop-color="#31241d"/><stop offset="1" stop-color="#3b2b22"/></linearGradient>
       <linearGradient id="shelfLip" x2="0" y2="1"><stop offset="0" stop-color="#75563f"/><stop offset=".45" stop-color="#5f4432"/><stop offset="1" stop-color="#3b281e"/></linearGradient>
@@ -1858,6 +1935,7 @@
       <radialGradient id="camFlashGlow"><stop offset="0" stop-color="#fffef6" stop-opacity=".95"/><stop offset=".32" stop-color="#ffefc4" stop-opacity=".55"/><stop offset=".68" stop-color="#ffd996" stop-opacity=".16"/><stop offset="1" stop-color="#ffd996" stop-opacity="0"/></radialGradient>
       <radialGradient id="vignette" cx="50%" cy="46%" r="76%"><stop offset=".58" stop-color="#02060b" stop-opacity="0"/><stop offset="1" stop-color="#02060b" stop-opacity=".24"/></radialGradient>
       <filter id="softBlur" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="5"/></filter>
+      <filter id="ledBlur" x="-30%" y="-40%" width="160%" height="180%"><feGaussianBlur stdDeviation="2.4"/></filter>
       <filter id="poolBlur" x="-40%" y="-300%" width="180%" height="700%"><feGaussianBlur stdDeviation="15"/></filter>
       <filter id="beamBlur" x="-35%" y="-20%" width="170%" height="150%"><feGaussianBlur stdDeviation="11"/></filter>
     </defs>
@@ -1913,6 +1991,7 @@
     </a>
 
     ${curtainMarkup}
+    ${clockBox ? buildWallClock(clockBox, compact) : ''}
     ${boardBox ? buildGuestbookBoard(boardBox, compact) : ''}
     ${wide ? `<g class="sky-ring" transform="translate(${f(wx)} ${f(wy)})" pointer-events="none"><rect class="ring" x="${-winFrame - 4}" y="${-winFrame - 4}" width="${f(ww + winFrame * 2 + 8)}" height="${f(wh + winFrame * 2 + 8)}" rx="7"/></g>` : ''}
     ${glowMarkup}

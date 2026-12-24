@@ -396,6 +396,35 @@ body::after{
 
 /* ── SVG Interactive States ─────────────────────────────────────────── */
 #desk a,#desk .lamp,#desk .guestbook-board{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+#desk .wall-clock .led-digit{
+  font-family:var(--sans);
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.04em
+}
+#desk .wall-clock .led-core-layer .led-digit{
+  fill:#fffdf8;
+  opacity:calc(.88 + var(--star) * .12);
+  transition:opacity .35s ease
+}
+#desk .wall-clock .led-glow-layer{
+  opacity:calc(.16 + var(--star) * .68);
+  transition:opacity .45s ease
+}
+#desk .wall-clock .led-glow-layer .led-digit{
+  fill:#ffffff
+}
+#desk .wall-clock .led-bloom{
+  opacity:calc(.14 + var(--star) * .76);
+  transition:opacity .45s ease
+}
+#desk .wall-clock .led-colon{
+  animation:ledBlink 2s ease-in-out infinite
+}
+@keyframes ledBlink{
+  0%,45%,100%{opacity:1}
+  55%,90%{opacity:.28}
+}
 #desk .guestbook-board:focus-visible .ring{opacity:1}
 #desk .guestbook-board:hover .plate-bg,
 #desk .guestbook-board:focus-visible .plate-bg,
