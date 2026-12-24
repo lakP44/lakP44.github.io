@@ -4,8 +4,8 @@
 
   const auth = window.studioAuth;
   const OWNER_DEFAULT_NAME = '락락';
-  const COLORS = ['cream', 'peach', 'sage', 'lavender'];
-  const COLOR_LABELS = { cream: '크림', peach: '살구', sage: '세이지', lavender: '라벤더' };
+  const COLORS = ['cream', 'peach', 'sage', 'lavender', 'sky'];
+  const COLOR_LABELS = { cream: '크림', peach: '살구', sage: '세이지', lavender: '라벤더', sky: '하늘' };
 
   const modal = document.getElementById('guestbookModal');
   const closeBtn = document.getElementById('gbCloseBtn');

@@ -1787,11 +1787,20 @@
     const shrink = totalW > innerSpan ? innerSpan / totalW : 1;
     const fittedW = totalW * shrink;
     const tiltAngle = 11 * Math.PI / 180;
+    const tiltSin = Math.sin(tiltAngle);
+    const tiltCos = Math.cos(tiltAngle);
     const lastSpec = specs[count - 1];
-    const tiltExtra = lastSpec ? lastSpec.h * Math.sin(tiltAngle) : 0;
+    const prevSpec = specs[count - 2];
+    const lastW = lastSpec ? lastSpec.w * shrink : 0;
+    const previousRight = fittedW / 2 - lastW - gap * shrink;
     const rightRoom = (innerSpan - fittedW) / 2;
-    // 마지막 책은 오른쪽 여유 공간으로만 기울인다. 앞 책 쪽으로 기울이면 책등이 겹친다.
-    const canTiltLast = count >= 3 && rightRoom > tiltExtra + (hasUserBooks ? 10 : 6);
+    // 마지막 책은 앞 책의 윗모서리에 기대듯 왼쪽으로 기울인다.
+    // 닿는 지점을 기준으로 오른쪽으로 조금 밀어, 앞 책 몸통과는 겹치지 않게 한다.
+    const tiltAnchorX = prevSpec
+      ? previousRight + lastW * tiltCos + prevSpec.h * tiltSin / tiltCos
+      : fittedW / 2;
+    const tiltShift = tiltAnchorX - fittedW / 2;
+    const canTiltLast = count >= 3 && tiltShift > 0 && rightRoom > tiltShift + (hasUserBooks ? 7 : 5);
 
     let curX = -fittedW / 2;
     let booksMarkup = '';
@@ -1845,9 +1854,10 @@
 
       const spineAttr = hasUserBooks ? ` class="shelf-book-spine" data-book-idx="${i}"` : '';
       if (isLastTilt) {
-        const anchorX = curX + w;
-        booksMarkup += `<g${spineAttr} transform="translate(${f(anchorX)} ${baseY}) rotate(11) translate(${f(-w)} 0)">${tip}${spineBody}</g>`;
-        tiltedRightX = anchorX + sp.h * Math.sin(tiltAngle);
+        const anchorX = tiltAnchorX;
+        // 아래 왼쪽 모서리를 책장 면에 딱 대고, 윗부분은 앞 책의 윗모서리에 기대게 한다.
+        booksMarkup += `<g${spineAttr} transform="translate(${f(anchorX)} ${f(baseY - w * tiltSin)}) rotate(-11) translate(${f(-w)} 0)">${tip}${spineBody}</g>`;
+        tiltedRightX = anchorX;
       } else {
         booksMarkup += `<g${spineAttr} transform="translate(${f(curX)} ${baseY})">${tip}${spineBody}</g>`;
       }
