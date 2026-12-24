@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261224ao">
+<link rel="stylesheet" href="style.css?v=20261224ap">
 </head>
 <body>
 <header class="site-header">
@@ -328,9 +328,20 @@
     </header>
 
     <div class="sbe-scroll">
+      <div class="sbe-lib-box" id="sbeLibBox">
+        <div class="sbe-lib-head">
+          <span class="sbe-lib-title">📚 책 모음 보관함 <small>짧은·긴 책꽂이 어디든 바로 끼워 넣기</small></span>
+          <div class="sbe-lib-actions">
+            <button type="button" class="sbe-mini-btn" id="sbeNewColBtn">+ 새 모음</button>
+            <button type="button" class="sbe-mini-btn is-del" id="sbeDelColBtn" hidden>모음 삭제</button>
+          </div>
+        </div>
+        <div class="sbe-lib-chips" id="sbeLibChips" role="group" aria-label="저장된 책 모음 선택"></div>
+      </div>
+
       <div class="sbe-shelf-name-row">
         <label class="sbe-shelf-name-label" for="sbeShelfName">책꽂이 이름표</label>
-        <input type="text" id="sbeShelfName" class="gb-input sbe-shelf-name-input" maxlength="28" placeholder="선반 아래 표시될 제목 (예: 좋아하는 책 · 비우면 숨김)">
+        <input type="text" id="sbeShelfName" class="gb-input sbe-shelf-name-input" maxlength="28" placeholder="선반 아래 표시될 제목 (예: 인생책 · 비우면 숨김)">
       </div>
       <form class="sbe-form" id="sbeForm" novalidate>
         <div class="sbe-form-row">
@@ -430,6 +441,7 @@
         <button type="button" class="sd-mode-tab is-active" id="sdTabItems" role="tab" aria-selected="true">소품 100</button>
         <button type="button" class="sd-mode-tab" id="sdTabProps" role="tab" aria-selected="false">이름 · 링크 · 메모</button>
       </div>
+      <select id="sdBookColSelect" class="sd-book-col-select" aria-label="이 책꽂이에 끼울 책 모음 선택" hidden></select>
       <button type="button" class="sd-books-btn" id="sdEditBooksBtn" hidden>📚 책 관리 (0)</button>
     </div>
     <div class="sd-dock-right">
@@ -485,12 +497,12 @@
   <span class="sd-drag-label" id="sdDragLabel"></span>
 </div>
 
-<script src="studio-auth.js?v=20261224ao"></script>
-<script src="motion.js?v=20261224ao"></script>
-<script src="studio-objects.js?v=20261224ao"></script>
-<script src="desk.js?v=20261224ao"></script>
-<script src="guestbook.js?v=20261224ao"></script>
-<script src="studio-editor.js?v=20261224ao"></script>
-<script src="studio-audio.js?v=20261224ao"></script>
+<script src="studio-auth.js?v=20261224ap"></script>
+<script src="motion.js?v=20261224ap"></script>
+<script src="studio-objects.js?v=20261224ap"></script>
+<script src="desk.js?v=20261224ap"></script>
+<script src="guestbook.js?v=20261224ap"></script>
+<script src="studio-editor.js?v=20261224ap"></script>
+<script src="studio-audio.js?v=20261224ap"></script>
 </body>
 </html>

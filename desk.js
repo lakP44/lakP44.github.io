@@ -219,8 +219,29 @@
     return out;
   }
 
+  function normalizeBookLibrary(rawLib) {
+    if (!Array.isArray(rawLib)) return [];
+    const out = [];
+    const seen = new Set();
+    for (const c of rawLib.slice(0, 20)) {
+      if (!c || typeof c !== 'object') continue;
+      const id = String(c.id || '').trim().slice(0, 40);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      out.push({
+        id,
+        name: String(c.name || '').trim().slice(0, 28) || '책 모음',
+        books: normalizeBooks(c.books)
+      });
+    }
+    return out;
+  }
+
   function normalizeSlots(raw) {
     const out = {};
+    const library = normalizeBookLibrary(raw && raw._bookLibrary);
+    const libById = new Map(library.map(c => [c.id, c]));
+
     for (const m of STUDIO_SLOT_META) {
       const v = raw && raw[m.key];
       if (v && typeof v === 'object' && OBJECT_BUILDERS[v.object]) {
@@ -237,8 +258,32 @@
         if (cat) entry.category = cat;
         const desc = String(v.desc || '').trim().slice(0, 140);
         if (desc) entry.desc = desc;
+
+        const rawColId = String(v.collectionId || '').trim().slice(0, 40);
         const books = normalizeBooks(v.books);
-        if (books.length) entry.books = books;
+
+        if (rawColId && libById.has(rawColId)) {
+          const col = libById.get(rawColId);
+          entry.collectionId = rawColId;
+          if (col.books.length) entry.books = col.books.map(b => ({ ...b }));
+        } else if (books.length) {
+          entry.books = books;
+          // 기존 슬롯에만 저장돼 있던 책꽂이를 공용 책 보관함으로 자동 등록
+          if (BOOKSHELF_OBJECTS.has(entry.object)) {
+            const autoId = `col-${m.key}`;
+            let col = libById.get(autoId);
+            if (!col) {
+              col = {
+                id: autoId,
+                name: entry.name || '인생책',
+                books: books.map(b => ({ ...b }))
+              };
+              library.push(col);
+              libById.set(autoId, col);
+            }
+            entry.collectionId = col.id;
+          }
+        }
         out[m.key] = entry;
       } else {
         out[m.key] = null;
@@ -266,6 +311,7 @@
         }
       }
     }
+    if (library.length) out._bookLibrary = library;
     return out;
   }
 
