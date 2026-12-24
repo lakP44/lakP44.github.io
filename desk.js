@@ -2253,6 +2253,12 @@
           ${bayHit(subBay)}${baySpot(subBay, parentBay.id)}${objSvg}${plateMarkup}${bayRing(subBay)}
         </g>`;
       }
+      const AUDIO_PROPS = new Set(['turntable', 'radio', 'musicbox']);
+      if (!item.href && !item.note && !item.hasBooksPopup && AUDIO_PROPS.has(type)) {
+        return `<g class="shelf-item shelf-audio-item${extraClass}" role="button" tabindex="0" data-audio-toggle="1" aria-label="${esc(item.ariaLabel)} 배경음 켜고 끄기">
+          ${bayHit(subBay)}${baySpot(subBay, parentBay.id)}${objSvg}${plateMarkup}${bayRing(subBay)}
+        </g>`;
+      }
       return `<g class="shelf-decor-item" pointer-events="none">
         ${objSvg}${plateMarkup}
       </g>`;
@@ -2832,6 +2838,19 @@
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           openItem();
+        }
+      };
+    }
+
+    for (const audioNode of svg.querySelectorAll('g[data-audio-toggle="1"]')) {
+      const toggleBgm = () => {
+        if (window.studioAudio && typeof window.studioAudio.toggle === 'function') window.studioAudio.toggle();
+      };
+      audioNode.onclick = toggleBgm;
+      audioNode.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleBgm();
         }
       };
     }

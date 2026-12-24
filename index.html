@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261224u">
+<link rel="stylesheet" href="style.css?v=20261224v">
 </head>
 <body>
 <header class="site-header">
@@ -47,6 +47,14 @@
       </svg>
       <span class="ctrl-text">Lamp</span>
     </button>
+    <button type="button" class="ctrl-pill ctrl-audio" id="audioToggle" aria-label="아지트 배경음" aria-pressed="false" aria-expanded="false" title="겨울 책방 배경음">
+      <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 15V5.5l8-1.8V13"/>
+        <circle cx="5.8" cy="15" r="2.2"/>
+        <circle cx="13.8" cy="13.2" r="2.2"/>
+      </svg>
+      <span class="sa-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
     <a class="nav-link nav-works" href="#works">Works</a>
     <a class="nav-link nav-ext" href="https://github.com/lakP44" target="_blank" rel="noopener noreferrer" aria-label="lakP44의 GitHub 프로필 (새 창)">GitHub<span aria-hidden="true">↗</span></a>
     <button type="button" class="ctrl-pill ctrl-settings" id="studioSettingsBtn" aria-label="아지트 설정 (주인장 전용)" title="아지트 설정 (책장 꾸미기)">
@@ -57,6 +65,26 @@
     </button>
   </nav>
 </header>
+
+<!-- 겨울 책방 배경음 미니 팝오버 -->
+<div class="sa-popover" id="studioAudioPopover" hidden role="region" aria-label="아지트 배경음 설정">
+  <div class="sa-head">
+    <div class="sa-head-txt">
+      <span class="sa-eyebrow">WINTER BOOKSTORE BGM</span>
+      <strong class="sa-status" id="saStatus">겨울 책방 · 잔잔한 펠트 피아노</strong>
+    </div>
+    <button type="button" class="sa-play-btn" id="saPlayBtn">재생하기</button>
+  </div>
+  <div class="sa-layers" role="group" aria-label="사운드 레이어">
+    <button type="button" class="sa-layer-pill is-active" id="saLayerPiano" aria-pressed="true">🎹 펠트 피아노</button>
+    <button type="button" class="sa-layer-pill" id="saLayerRain" aria-pressed="false">🌧️ 빗소리</button>
+    <button type="button" class="sa-layer-pill" id="saLayerFire" aria-pressed="false">🔥 벽난로</button>
+  </div>
+  <div class="sa-vol-row">
+    <span class="sa-vol-label">볼륨</span>
+    <input type="range" id="saVolume" class="sa-vol-slider" min="5" max="100" value="62" aria-label="배경음 볼륨">
+  </div>
+</div>
 
 <section class="studio-stage" id="top" aria-label="인터랙티브 작업실">
   <div id="studioMount" class="studio-mount"></div>
@@ -432,11 +460,12 @@
   <span class="sd-drag-label" id="sdDragLabel"></span>
 </div>
 
-<script src="studio-auth.js?v=20261224u"></script>
-<script src="motion.js?v=20261224u"></script>
-<script src="studio-objects.js?v=20261224u"></script>
-<script src="desk.js?v=20261224u"></script>
-<script src="guestbook.js?v=20261224u"></script>
-<script src="studio-editor.js?v=20261224u"></script>
+<script src="studio-auth.js?v=20261224v"></script>
+<script src="motion.js?v=20261224v"></script>
+<script src="studio-objects.js?v=20261224v"></script>
+<script src="desk.js?v=20261224v"></script>
+<script src="guestbook.js?v=20261224v"></script>
+<script src="studio-editor.js?v=20261224v"></script>
+<script src="studio-audio.js?v=20261224v"></script>
 </body>
 </html>

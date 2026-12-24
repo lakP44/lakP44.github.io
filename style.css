@@ -192,6 +192,153 @@ body::after{
   border-radius:50%;
   background:var(--accent)
 }
+.ctrl-audio{
+  position:relative;
+  width:34px;
+  height:34px;
+  padding:0;
+  justify-content:center;
+  flex:none
+}
+.ctrl-audio .sa-eq{
+  display:none;
+  align-items:flex-end;
+  gap:2px;
+  height:12px
+}
+.ctrl-audio .sa-eq i{
+  display:block;
+  width:2.4px;
+  border-radius:99px;
+  background:var(--accent);
+  animation:saEq .9s ease-in-out infinite alternate
+}
+.ctrl-audio .sa-eq i:nth-child(1){height:5px;animation-delay:0s}
+.ctrl-audio .sa-eq i:nth-child(2){height:11px;animation-delay:.22s}
+.ctrl-audio .sa-eq i:nth-child(3){height:7px;animation-delay:.44s}
+@keyframes saEq{
+  0%{transform:scaleY(.45)}
+  100%{transform:scaleY(1)}
+}
+.ctrl-audio.is-playing{
+  border-color:color-mix(in srgb,var(--accent) 65%,transparent);
+  color:var(--accent)
+}
+.ctrl-audio.is-playing svg{display:none}
+.ctrl-audio.is-playing .sa-eq{display:inline-flex}
+
+/* 겨울 책방 배경음 팝오버 */
+.sa-popover{
+  position:fixed;
+  z-index:58;
+  top:64px;
+  right:clamp(14px,2.8vw,40px);
+  width:min(312px,calc(100vw - 24px));
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+  padding:14px 15px;
+  border-radius:18px;
+  border:1px solid var(--glass-border);
+  background:color-mix(in srgb,var(--wall2) 92%,#0b1116);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  box-shadow:0 18px 46px rgba(3,7,11,.42);
+  color:var(--ink);
+  opacity:0;
+  transform:translateY(-6px) scale(.98);
+  transition:opacity .18s ease,transform .22s var(--ease)
+}
+.sa-popover[hidden]{display:none}
+.sa-popover.is-open{
+  opacity:1;
+  transform:translateY(0) scale(1)
+}
+.sa-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px
+}
+.sa-head-txt{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  min-width:0
+}
+.sa-eyebrow{
+  font:700 9.5px/1 var(--sans);
+  letter-spacing:.12em;
+  color:var(--accent)
+}
+.sa-status{
+  font:600 12.5px/1.25 var(--sans);
+  color:var(--ink);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis
+}
+.sa-play-btn{
+  flex:none;
+  height:30px;
+  padding:0 12px;
+  border-radius:999px;
+  border:1px solid var(--accent);
+  background:var(--accent);
+  color:var(--accent-ink);
+  font:700 11.5px/1 var(--sans);
+  cursor:pointer;
+  transition:opacity .16s ease,background-color .16s ease
+}
+.sa-play-btn:hover{opacity:.9}
+.sa-play-btn.is-playing{
+  background:var(--card-bg);
+  color:var(--ink);
+  border-color:var(--card-border)
+}
+.sa-layers{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap
+}
+.sa-layer-pill{
+  flex:1 1 auto;
+  height:30px;
+  padding:0 9px;
+  border-radius:999px;
+  border:1px solid var(--card-border);
+  background:var(--card-bg);
+  color:var(--ink-muted);
+  font:600 11.5px/1 var(--sans);
+  cursor:pointer;
+  white-space:nowrap;
+  transition:border-color .16s ease,background-color .16s ease,color .16s ease
+}
+.sa-layer-pill:hover{
+  color:var(--ink);
+  background:var(--glass-hover)
+}
+.sa-layer-pill.is-active{
+  color:var(--ink);
+  border-color:color-mix(in srgb,var(--accent) 62%,transparent);
+  background:color-mix(in srgb,var(--accent) 20%,transparent)
+}
+.sa-vol-row{
+  display:flex;
+  align-items:center;
+  gap:10px
+}
+.sa-vol-label{
+  font:600 11px/1 var(--sans);
+  color:var(--ink-muted);
+  white-space:nowrap
+}
+.sa-vol-slider{
+  flex:1;
+  accent-color:var(--accent);
+  cursor:pointer
+}
 .ctrl-dot{
   width:7px;
   height:7px;
@@ -2775,10 +2922,12 @@ body.is-decorating .site-footer{
   .site-header{height:60px;padding:0 16px}
   .brand-name{font-size:17.5px}
   .header-controls{gap:6px}
-  .ctrl-pill{height:34px;padding:0 11px;font-size:10.5px}
-  .ctrl-lamp{padding:0 10px}
+  .ctrl-pill{height:34px;padding:0 10px;font-size:10.5px}
+  .ctrl-lamp{padding:0 9px}
   .ctrl-lamp .ctrl-text{display:none}
+  .ctrl-audio{width:34px;padding:0}
   .ctrl-settings{width:34px;padding:0}
+  .sa-popover{top:58px;right:12px}
   .nav-works,
   .nav-ext{display:none}
   .nav-link{height:34px;padding:0 8px;font-size:11px}
