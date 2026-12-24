@@ -123,8 +123,8 @@
           sp.type = 'button';
           sp.className = 'sb-spine';
           const titleLen = String(b.title || '').trim().length;
-          const baseH = 122 + ((idx * 17 + titleLen * 7) % 24);
-          const extraH = Math.min(24, Math.max(0, (titleLen - 7) * 2.2));
+          const baseH = 132 + ((idx * 17 + titleLen * 7) % 24);
+          const extraH = Math.min(34, Math.max(0, (titleLen - 6) * 2.8));
           const h = Math.round(baseH + extraH);
           sp.style.height = `${h}px`;
           sp.style.background = b.color || '#8f3d32';
@@ -202,24 +202,28 @@
     booksModal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('gb-open');
 
-    // 긴 책 제목은 잘리지 않도록 세로 책등 높이에 맞춰 폰트 크기를 자동 축소
+    // 긴 책 제목은 잘리지 않도록 세로 책등 높이에 맞춰 폰트 크기를 자동 축소 (15~20자 이상도 커버)
     const fitModalSpines = () => {
       spines.forEach(sp => {
         const st = sp.querySelector('.sb-spine-title');
         if (!st) return;
-        const avail = Math.max(40, sp.clientHeight - 23);
+        const avail = Math.max(40, sp.clientHeight - 21);
         let fs = 13.5;
+        st.style.maxHeight = 'none';
         st.style.fontSize = `${fs}px`;
         st.style.letterSpacing = '';
-        if (st.scrollHeight > avail) {
-          fs = Math.max(8, Math.floor((fs * (avail / st.scrollHeight)) * 2) / 2);
+        const naturalH = st.scrollHeight;
+        if (naturalH > avail) {
+          fs = Math.max(6, Math.floor((fs * (avail / naturalH)) * 2) / 2);
           st.style.fontSize = `${fs}px`;
-          if (fs <= 11) st.style.letterSpacing = '0px';
-          while (st.scrollHeight > avail && fs > 7.5) {
+          if (fs <= 9.5) st.style.letterSpacing = '-0.02em';
+          else if (fs <= 11.5) st.style.letterSpacing = '0px';
+          while (st.scrollHeight > avail && fs > 6) {
             fs = Math.round((fs - 0.5) * 10) / 10;
             st.style.fontSize = `${fs}px`;
           }
         }
+        st.style.maxHeight = '';
       });
     };
     fitModalSpines();
