@@ -219,19 +219,50 @@
     return out;
   }
 
-  function normalizeBookLibrary(rawLib) {
-    if (!Array.isArray(rawLib)) return [];
+  function normalizeMasterBooks(rawList) {
+    if (!Array.isArray(rawList)) return [];
     const out = [];
     const seen = new Set();
-    for (const c of rawLib.slice(0, 20)) {
-      if (!c || typeof c !== 'object') continue;
-      const id = String(c.id || '').trim().slice(0, 40);
-      if (!id || seen.has(id)) continue;
+    for (const b of rawList.slice(0, 200)) {
+      if (!b || typeof b !== 'object') continue;
+      const title = String(b.title || '').trim().slice(0, 48);
+      if (!title) continue;
+      const id = String(b.id || '').trim().slice(0, 40) || `bk-${out.length + 1}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const color = /^#[0-9a-fA-F]{3,8}$/.test(String(b.color || '')) ? b.color : '#8f3d32';
+      out.push({
+        id,
+        title,
+        author: String(b.author || '').trim().slice(0, 32),
+        color,
+        comment: String(b.comment || '').trim().slice(0, 240),
+        link: String(b.link || '').trim().slice(0, 300),
+        tag: String(b.tag || '').trim().slice(0, 20)
+      });
+    }
+    return out;
+  }
+
+  function normalizeWorksList(rawWorks) {
+    if (!Array.isArray(rawWorks)) return null;
+    const out = [];
+    const seen = new Set();
+    for (const w of rawWorks.slice(0, 40)) {
+      if (!w || typeof w !== 'object') continue;
+      const name = String(w.name || '').trim().slice(0, 40);
+      const href = String(w.href || '').trim().slice(0, 300);
+      if (!name || !href || !/^(https?:\/\/|\/)/i.test(href)) continue;
+      const id = String(w.id || '').trim().slice(0, 40) || `wk-${out.length + 1}`;
+      if (seen.has(id)) continue;
       seen.add(id);
       out.push({
         id,
-        name: String(c.name || '').trim().slice(0, 28) || '책 모음',
-        books: normalizeBooks(c.books)
+        name,
+        href,
+        category: String(w.category || '').trim().slice(0, 28) || 'Project',
+        desc: String(w.desc || '').trim().slice(0, 160),
+        cta: String(w.cta || '').trim().slice(0, 28)
       });
     }
     return out;
@@ -239,8 +270,54 @@
 
   function normalizeSlots(raw) {
     const out = {};
-    const library = normalizeBookLibrary(raw && raw._bookLibrary);
-    const libById = new Map(library.map(c => [c.id, c]));
+    const masterBooks = normalizeMasterBooks(raw && raw._booksMaster);
+    const masterById = new Map(masterBooks.map(b => [b.id, b]));
+    const masterByKey = new Map(masterBooks.map(b => [`${b.title.toLowerCase()}||${b.author.toLowerCase()}`, b]));
+
+    const upsertMasterBook = (b, fallbackTag = '') => {
+      const title = String((b && b.title) || '').trim().slice(0, 48);
+      if (!title) return null;
+      const author = String((b && b.author) || '').trim().slice(0, 32);
+      const key = `${title.toLowerCase()}||${author.toLowerCase()}`;
+      const existing = masterByKey.get(key);
+      if (existing) {
+        if (!existing.tag && fallbackTag) existing.tag = fallbackTag.slice(0, 20);
+        return existing;
+      }
+      if (masterBooks.length >= 200) return null;
+      let nextIdx = masterBooks.length + 1;
+      let id = `bk-${nextIdx}`;
+      while (masterById.has(id)) { nextIdx += 1; id = `bk-${nextIdx}`; }
+      const color = /^#[0-9a-fA-F]{3,8}$/.test(String((b && b.color) || '')) ? b.color : '#8f3d32';
+      const created = {
+        id,
+        title,
+        author,
+        color,
+        comment: String((b && b.comment) || '').trim().slice(0, 240),
+        link: String((b && b.link) || '').trim().slice(0, 300),
+        tag: String((b && b.tag) || fallbackTag || '').trim().slice(0, 20)
+      };
+      masterBooks.push(created);
+      masterById.set(id, created);
+      masterByKey.set(key, created);
+      return created;
+    };
+
+    // 레거시 _bookLibrary 데이터가 있으면 마스터 책 창고로 자동 통합
+    const legacyColToBookIds = new Map();
+    if (raw && Array.isArray(raw._bookLibrary)) {
+      for (const col of raw._bookLibrary) {
+        if (!col || typeof col !== 'object') continue;
+        const colTag = String(col.name || '').trim().slice(0, 20);
+        const ids = [];
+        for (const b of normalizeBooks(col.books)) {
+          const mb = upsertMasterBook(b, colTag);
+          if (mb && !ids.includes(mb.id)) ids.push(mb.id);
+        }
+        if (col.id) legacyColToBookIds.set(String(col.id), ids);
+      }
+    }
 
     for (const m of STUDIO_SLOT_META) {
       const v = raw && raw[m.key];
@@ -259,29 +336,33 @@
         const desc = String(v.desc || '').trim().slice(0, 140);
         if (desc) entry.desc = desc;
 
-        const rawColId = String(v.collectionId || '').trim().slice(0, 40);
-        const books = normalizeBooks(v.books);
-
-        if (rawColId && libById.has(rawColId)) {
-          const col = libById.get(rawColId);
-          entry.collectionId = rawColId;
-          if (col.books.length) entry.books = col.books.map(b => ({ ...b }));
-        } else if (books.length) {
-          entry.books = books;
-          // 기존 슬롯에만 저장돼 있던 책꽂이를 공용 책 보관함으로 자동 등록
-          if (BOOKSHELF_OBJECTS.has(entry.object)) {
-            const autoId = `col-${m.key}`;
-            let col = libById.get(autoId);
-            if (!col) {
-              col = {
-                id: autoId,
-                name: entry.name || '인생책',
-                books: books.map(b => ({ ...b }))
-              };
-              library.push(col);
-              libById.set(autoId, col);
+        if (BOOKSHELF_OBJECTS.has(entry.object)) {
+          let bookIds = [];
+          if (Array.isArray(v.bookIds)) {
+            const seenBid = new Set();
+            for (const bid of v.bookIds.slice(0, 30)) {
+              const s = String(bid || '').trim();
+              if (s && masterById.has(s) && !seenBid.has(s)) {
+                seenBid.add(s);
+                bookIds.push(s);
+              }
             }
-            entry.collectionId = col.id;
+          } else if (v.collectionId && legacyColToBookIds.has(String(v.collectionId))) {
+            bookIds = [...legacyColToBookIds.get(String(v.collectionId))];
+          } else {
+            const legacyBooks = normalizeBooks(v.books);
+            const fallbackTag = entry.name || '인생책';
+            for (const b of legacyBooks) {
+              const mb = upsertMasterBook(b, fallbackTag);
+              if (mb && !bookIds.includes(mb.id)) bookIds.push(mb.id);
+            }
+          }
+          if (bookIds.length) {
+            entry.bookIds = bookIds;
+            entry.books = bookIds.map(id => {
+              const mb = masterById.get(id);
+              return mb ? { title: mb.title, author: mb.author, color: mb.color, comment: mb.comment, link: mb.link } : null;
+            }).filter(Boolean);
           }
         }
         out[m.key] = entry;
@@ -311,7 +392,9 @@
         }
       }
     }
-    if (library.length) out._bookLibrary = library;
+    if (masterBooks.length) out._booksMaster = masterBooks;
+    const managedWorks = normalizeWorksList(raw && raw._works);
+    if (managedWorks !== null) out._works = managedWorks;
     return out;
   }
 
@@ -337,6 +420,21 @@
   const staticSiteHrefs = new Set(siteList.map(s => normHref(s.href)).filter(Boolean));
   let allWorksList = [...siteList];
 
+  function getDefaultWorks() {
+    return siteList.map(s => {
+      const ctaNode = s.el && s.el.querySelector('.work-cta');
+      const cta = ctaNode ? ctaNode.textContent.replace('↗', '').trim() : '';
+      return {
+        id: s.id,
+        name: s.name,
+        href: s.href,
+        category: s.category || 'Project',
+        desc: s.desc || '',
+        cta
+      };
+    });
+  }
+
   function getWorkCategories(slotsOverride) {
     const out = [];
     const seen = new Set();
@@ -348,8 +446,12 @@
       seen.add(key);
       out.push(c);
     };
-    for (const s of siteList) push(s.category);
     const slots = slotsOverride || customSlots || buildDefaultSlots();
+    if (slots && Array.isArray(slots._works)) {
+      for (const w of slots._works) push(w.category);
+    } else {
+      for (const s of siteList) push(s.category);
+    }
     if (slots && typeof slots === 'object') {
       for (const m of STUDIO_SLOT_META) {
         const cfg = slots[m.key];
@@ -467,15 +569,91 @@
     worksArchiveApi.refresh();
   }
 
+  function buildWorkCardEntry(spec, seq) {
+    const num = String(seq).padStart(2, '0');
+    const name = String(spec.name || '').trim();
+    const rawHref = String(spec.href || '').trim();
+    const category = String(spec.category || '').trim() || 'Project';
+    const desc = String(spec.desc || '').trim();
+    const isExternal = /^https?:\/\//i.test(rawHref);
+    const ctaText = String(spec.cta || '').trim() || (isExternal ? 'Visit Site' : 'Open Project');
+
+    const a = document.createElement('a');
+    a.id = spec.id || `work-${seq}`;
+    a.className = 'work-card';
+    a.dataset.customWork = '1';
+    a.dataset.category = category;
+    a.href = rawHref;
+    if (isExternal) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.setAttribute('aria-label', `${name} (새 창)`);
+    }
+    a.innerHTML = `
+      <span class="work-num">${esc(num)}</span>
+      <span class="work-meta">${esc(category)}</span>
+      <strong class="work-name">${esc(name)}</strong>
+      <span class="work-desc">${esc(desc)}</span>
+      <span class="work-cta">${esc(ctaText)} <span aria-hidden="true">↗</span></span>`;
+    if (!hasHangul(name)) {
+      const wn = a.querySelector('.work-name');
+      if (wn) wn.style.fontFamily = 'var(--sans)';
+    }
+    return {
+      el: a,
+      index: seq - 1,
+      id: a.id,
+      href: rawHref,
+      target: isExternal ? '_blank' : '',
+      rel: isExternal ? 'noopener noreferrer' : '',
+      ariaLabel: isExternal ? `${name} (새 창)` : name,
+      name,
+      num,
+      category,
+      desc,
+      slot: spec.slot || '',
+      objectType: spec.objectType || '',
+      span: 1,
+      accent: spec.accent || ''
+    };
+  }
+
   function syncWorksFromSlots() {
     if (!mainEl) return;
     for (const old of mainEl.querySelectorAll('a[data-custom-work="1"]')) {
       old.remove();
     }
     const slots = customSlots || buildDefaultSlots();
-    const added = [];
-    const seenHref = new Set(staticSiteHrefs);
-    let seq = siteList.length;
+    const hasManagedWorks = Array.isArray(slots._works);
+    const list = [];
+    const seenHref = new Set();
+    let seq = 0;
+
+    if (hasManagedWorks) {
+      for (const s of siteList) {
+        s.el.hidden = true;
+        s.el.dataset.staticSuperseded = '1';
+      }
+      for (const w of slots._works) {
+        const nh = normHref(w.href);
+        if (!nh || seenHref.has(nh)) continue;
+        seenHref.add(nh);
+        seq += 1;
+        const entry = buildWorkCardEntry(w, seq);
+        mainEl.append(entry.el);
+        list.push(entry);
+      }
+    } else {
+      for (const s of siteList) {
+        delete s.el.dataset.staticSuperseded;
+        s.el.hidden = false;
+        seenHref.add(normHref(s.href));
+        seq += 1;
+        const numNode = s.el.querySelector('.work-num');
+        if (numNode) numNode.textContent = String(seq).padStart(2, '0');
+        list.push(s);
+      }
+    }
 
     for (const m of STUDIO_SLOT_META) {
       const cfg = slots[m.key];
@@ -484,59 +662,27 @@
       const rawHref = String(cfg.href || '').trim();
       if (!name || !rawHref) continue;
       if (!/^(https?:\/\/|\/)/i.test(rawHref)) continue;
-      if (isStaticWorkSlot(cfg)) continue;
+      if (!hasManagedWorks && isStaticWorkSlot(cfg)) continue;
       const nh = normHref(rawHref);
       if (seenHref.has(nh)) continue;
       seenHref.add(nh);
 
       seq += 1;
-      const num = String(seq).padStart(2, '0');
-      const category = String(cfg.category || '').trim() || 'Project';
-      const desc = String(cfg.desc || '').trim() || String(cfg.note || '').trim();
-      const isExternal = /^https?:\/\//i.test(rawHref);
-
-      const a = document.createElement('a');
-      a.id = cfg.id || `work-slot-${m.key}`;
-      a.className = 'work-card';
-      a.dataset.customWork = '1';
-      a.dataset.category = category;
-      a.href = rawHref;
-      if (isExternal) {
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.setAttribute('aria-label', `${name} (새 창)`);
-      }
-      a.innerHTML = `
-        <span class="work-num">${esc(num)}</span>
-        <span class="work-meta">${esc(category)}</span>
-        <strong class="work-name">${esc(name)}</strong>
-        <span class="work-desc">${esc(desc)}</span>
-        <span class="work-cta">${isExternal ? 'Visit Site' : 'Open Project'} <span aria-hidden="true">↗</span></span>`;
-      if (!hasHangul(name)) {
-        const wn = a.querySelector('.work-name');
-        if (wn) wn.style.fontFamily = 'var(--sans)';
-      }
-      mainEl.append(a);
-      added.push({
-        el: a,
-        index: seq - 1,
-        id: a.id,
-        href: rawHref,
-        target: isExternal ? '_blank' : '',
-        rel: isExternal ? 'noopener noreferrer' : '',
-        ariaLabel: isExternal ? `${name} (새 창)` : name,
+      const entry = buildWorkCardEntry({
+        id: cfg.id || `work-slot-${m.key}`,
         name,
-        num,
-        category,
-        desc,
+        href: rawHref,
+        category: String(cfg.category || '').trim() || 'Project',
+        desc: String(cfg.desc || '').trim() || String(cfg.note || '').trim(),
         slot: m.key,
         objectType: cfg.object,
-        span: 1,
         accent: cfg.accent || ''
-      });
+      }, seq);
+      mainEl.append(entry.el);
+      list.push(entry);
     }
 
-    allWorksList = [...siteList, ...added];
+    allWorksList = list;
     if (worksArchiveApi) worksArchiveApi.refresh();
   }
 
@@ -3350,6 +3496,7 @@
     getSvg: () => svg,
     isStaticWorkSlot,
     getWorkCategories,
+    getDefaultWorks,
     getDefaultSlots: () => JSON.parse(JSON.stringify(buildDefaultSlots())),
     getSlots: () => JSON.parse(JSON.stringify(customSlots || buildDefaultSlots())),
     applySlots(nextSlots) {

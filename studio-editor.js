@@ -266,6 +266,7 @@
 
   const hudEl = document.getElementById('studioDecorHud');
   const hudStatusEl = document.getElementById('sdHudStatus');
+  const hubFromHudBtn = document.getElementById('sdHubBtn');
   const resetBtn = document.getElementById('sdResetBtn');
   const logoutBtn = document.getElementById('sdLogoutBtn');
   const cancelBtn = document.getElementById('sdCancelBtn');
@@ -280,21 +281,24 @@
   const tabItemsBtn = document.getElementById('sdTabItems');
   const tabPropsBtn = document.getElementById('sdTabProps');
   const editBooksBtn = document.getElementById('sdEditBooksBtn');
-  const bookColSelect = document.getElementById('sdBookColSelect');
   const searchWrapEl = document.getElementById('sdSearchWrap');
 
   const bookEditorModal = document.getElementById('studioBookEditorModal');
   const sbeCloseBtn = document.getElementById('sbeCloseBtn');
   const sbeDoneBtn = document.getElementById('sbeDoneBtn');
   const sbeFooterStatusEl = document.getElementById('sbeFooterStatus');
-  const sbeLibChipsEl = document.getElementById('sbeLibChips');
-  const sbeNewColBtn = document.getElementById('sbeNewColBtn');
-  const sbeDelColBtn = document.getElementById('sbeDelColBtn');
   const sbeShelfNameInput = document.getElementById('sbeShelfName');
   const sbeCountEl = document.getElementById('sbeCount');
+  const sbeClearShelfBooksBtn = document.getElementById('sbeClearShelfBooksBtn');
+  const sbePickAllFilteredBtn = document.getElementById('sbePickAllFilteredBtn');
+  const sbeToggleQuickAddBtn = document.getElementById('sbeToggleQuickAddBtn');
+  const sbePickerSearchInput = document.getElementById('sbePickerSearch');
+  const sbePickerTagsEl = document.getElementById('sbePickerTags');
+  const sbePickerListEl = document.getElementById('sbePickerList');
   const sbeForm = document.getElementById('sbeForm');
   const sbeTitleInput = document.getElementById('sbeBookTitle');
   const sbeAuthorInput = document.getElementById('sbeBookAuthor');
+  const sbeTagInput = document.getElementById('sbeBookTag');
   const sbeColorsEl = document.getElementById('sbeColors');
   const sbeCustomColor = document.getElementById('sbeCustomColor');
   const sbeCommentInput = document.getElementById('sbeBookComment');
@@ -302,6 +306,49 @@
   const sbeCancelEditBtn = document.getElementById('sbeCancelEditBtn');
   const sbeSubmitBtn = document.getElementById('sbeSubmitBtn');
   const sbeListEl = document.getElementById('sbeList');
+
+  // 주인장 아지트 관리 허브 DOM
+  const hubModal = document.getElementById('studioHubModal');
+  const hubCloseBtn = document.getElementById('shubCloseBtn');
+  const hubLogoutBtn = document.getElementById('shubLogoutBtn');
+  const hubTabDecor = document.getElementById('shubTabDecor');
+  const hubTabWorks = document.getElementById('shubTabWorks');
+  const hubTabBooks = document.getElementById('shubTabBooks');
+  const hubWorksCountEl = document.getElementById('shubWorksCount');
+  const hubBooksCountEl = document.getElementById('shubBooksCount');
+  const hubPaneDecor = document.getElementById('shubPaneDecor');
+  const hubPaneWorks = document.getElementById('shubPaneWorks');
+  const hubPaneBooks = document.getElementById('shubPaneBooks');
+  const hubDecorStatsEl = document.getElementById('shubDecorStats');
+  const hubEnterDecorBtn = document.getElementById('shubEnterDecorBtn');
+  const hubStatusEl = document.getElementById('shubStatus');
+  const hubDiscardBtn = document.getElementById('shubDiscardBtn');
+  const hubSaveBtn = document.getElementById('shubSaveBtn');
+
+  const hubWorkForm = document.getElementById('shubWorkForm');
+  const hubWorkName = document.getElementById('shubWorkName');
+  const hubWorkHref = document.getElementById('shubWorkHref');
+  const hubWorkCatChips = document.getElementById('shubWorkCatChips');
+  const hubWorkCategory = document.getElementById('shubWorkCategory');
+  const hubWorkCta = document.getElementById('shubWorkCta');
+  const hubWorkDesc = document.getElementById('shubWorkDesc');
+  const hubWorkCancelBtn = document.getElementById('shubWorkCancelBtn');
+  const hubWorkSubmitBtn = document.getElementById('shubWorkSubmitBtn');
+  const hubWorkList = document.getElementById('shubWorkList');
+
+  const hubBookForm = document.getElementById('shubBookForm');
+  const hubBookTitle = document.getElementById('shubBookTitle');
+  const hubBookAuthor = document.getElementById('shubBookAuthor');
+  const hubBookTag = document.getElementById('shubBookTag');
+  const hubBookColors = document.getElementById('shubBookColors');
+  const hubBookCustomColor = document.getElementById('shubBookCustomColor');
+  const hubBookComment = document.getElementById('shubBookComment');
+  const hubBookLink = document.getElementById('shubBookLink');
+  const hubBookCancelBtn = document.getElementById('shubBookCancelBtn');
+  const hubBookSubmitBtn = document.getElementById('shubBookSubmitBtn');
+  const hubBookSearch = document.getElementById('shubBookSearch');
+  const hubBookTags = document.getElementById('shubBookTags');
+  const hubBookList = document.getElementById('shubBookList');
   const invSearchInput = document.getElementById('sdInvSearch');
   const invCountEl = document.getElementById('sdInvCount');
   const clearSlotBtn = document.getElementById('sdClearSlotBtn');
@@ -338,10 +385,24 @@
     '#e3b2a3', '#2e343b'
   ];
   const MAX_BOOKS_PER_SHELF = 30;
-  let editingBookIdx = -1;
+  const MAX_MASTER_BOOKS = 200;
+  const MAX_WORKS = 40;
   let selectedBookColor = BOOK_COLORS[0];
   let isDirectBookEdit = false;
   let directBackupSlots = null;
+  let pickerQuery = '';
+  let pickerTag = '전체';
+
+  let hubOpen = false;
+  let hubTab = 'decor';
+  let hubDraftSlots = null;
+  let hubOriginalSlots = null;
+  let hubDirty = false;
+  let editingWorkIdx = -1;
+  let editingMasterBookId = null;
+  let hubBookColor = BOOK_COLORS[0];
+  let hubBookQuery = '';
+  let hubBookFilterTag = '전체';
 
   const INV_GROUPS = ['전체', ...new Set(desk.CATALOG.map(o => o.group))];
   const previewCache = new Map();
@@ -441,11 +502,14 @@
 
   function openStudioSettings() {
     if (isDecorating) {
-      exitDecoratingMode(true);
+      if (!dirty || confirm('저장하지 않은 꾸미기 변경을 취소하고 설정 허브로 이동할까요?')) {
+        exitDecoratingMode(true);
+        openStudioHub('decor');
+      }
       return;
     }
     if (auth.isOwner()) {
-      enterDecoratingMode();
+      openStudioHub('decor');
     } else {
       openAuthGate();
     }
@@ -599,15 +663,11 @@
     }
 
     const isBookSlot = Boolean(cfg && desk.BOOKSHELF_OBJECTS && desk.BOOKSHELF_OBJECTS.has(cfg.object));
-    if (bookColSelect) {
-      bookColSelect.hidden = !isBookSlot;
-      if (isBookSlot) renderDockBookColSelect(cfg);
-    }
     if (editBooksBtn) {
       editBooksBtn.hidden = !isBookSlot;
       if (isBookSlot) {
-        const cnt = getSlotBooks(cfg).length;
-        editBooksBtn.textContent = `📚 책 관리 (${cnt})`;
+        const cnt = getSlotBookIds(draftSlots, cfg).length;
+        editBooksBtn.textContent = `📚 책 고르기 (${cnt})`;
       }
     }
 
@@ -713,8 +773,8 @@
 
     const prev = draftSlots[targetKey];
     const isTargetBookshelf = Boolean(desk.BOOKSHELF_OBJECTS && desk.BOOKSHELF_OBJECTS.has(obj.id));
+    const preserveBookIds = Boolean(prev && Array.isArray(prev.bookIds) && prev.bookIds.length && isTargetBookshelf);
     const preserveBooks = Boolean(prev && Array.isArray(prev.books) && prev.books.length && isTargetBookshelf);
-    const preserveCol = Boolean(prev && prev.collectionId && isTargetBookshelf);
     const nextEntry = {
       id: (prev && prev.id) || `slot-${targetKey}`,
       object: obj.id,
@@ -726,7 +786,7 @@
     if (prev && prev.showInWorks) nextEntry.showInWorks = true;
     if (prev && prev.category) nextEntry.category = prev.category;
     if (prev && prev.desc) nextEntry.desc = prev.desc;
-    if (preserveCol) nextEntry.collectionId = prev.collectionId;
+    if (preserveBookIds) nextEntry.bookIds = [...prev.bookIds];
     if (preserveBooks) nextEntry.books = prev.books;
     draftSlots[targetKey] = nextEntry;
 
@@ -1093,14 +1153,26 @@
     });
   }
 
+  if (hubFromHudBtn) {
+    hubFromHudBtn.addEventListener('click', () => {
+      if (dirty && !confirm('저장하지 않은 꾸미기 변경을 취소하고 설정 허브로 이동할까요?')) return;
+      exitDecoratingMode(true);
+      openStudioHub('decor');
+    });
+  }
+
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
-      if (!confirm('책장 배치를 처음 기본 구성으로 되돌릴까요? (저장된 책 모음 보관함은 유지됩니다)')) return;
-      const savedLib = draftSlots && Array.isArray(draftSlots._bookLibrary)
-        ? JSON.parse(JSON.stringify(draftSlots._bookLibrary))
+      if (!confirm('책장 배치를 처음 기본 구성으로 되돌릴까요? (내 책 창고와 Works 목록은 그대로 유지됩니다)')) return;
+      const savedBooks = draftSlots && Array.isArray(draftSlots._booksMaster)
+        ? JSON.parse(JSON.stringify(draftSlots._booksMaster))
         : [];
+      const savedWorks = draftSlots && Array.isArray(draftSlots._works)
+        ? JSON.parse(JSON.stringify(draftSlots._works))
+        : null;
       draftSlots = desk.getDefaultSlots();
-      if (savedLib.length) draftSlots._bookLibrary = savedLib;
+      if (savedBooks.length) draftSlots._booksMaster = savedBooks;
+      if (savedWorks !== null) draftSlots._works = savedWorks;
       dirty = true;
       desk.applySlots(draftSlots);
       setHudStatus('기본 배치로 되돌렸습니다 · 저장을 눌러 확정하세요');
@@ -1151,320 +1223,312 @@
     });
   }
 
-  /* ── 공용 책 모음 보관함 + 주인장 전용 책꽂이 책 관리 에디터 ──────────── */
-  function ensureBookLibrary() {
-    if (!draftSlots) return [];
-    if (!Array.isArray(draftSlots._bookLibrary)) draftSlots._bookLibrary = [];
-    return draftSlots._bookLibrary;
+  /* ── 공용 마스터 책 창고(_booksMaster) 헬퍼 ─────────────────────────── */
+  function ensureMasterBooks(slotsObj) {
+    if (!slotsObj) return [];
+    if (!Array.isArray(slotsObj._booksMaster)) slotsObj._booksMaster = [];
+    return slotsObj._booksMaster;
   }
 
-  function findCollectionById(colId) {
-    if (!colId) return null;
-    return ensureBookLibrary().find(c => c.id === colId) || null;
-  }
-
-  function getSlotBooks(cfg) {
+  function getSlotBookIds(slotsObj, cfg) {
     if (!cfg) return [];
-    const col = findCollectionById(cfg.collectionId);
-    if (col && Array.isArray(col.books)) return col.books;
-    return Array.isArray(cfg.books) ? cfg.books : [];
+    const master = ensureMasterBooks(slotsObj);
+    const validIds = new Set(master.map(b => b.id));
+    if (Array.isArray(cfg.bookIds)) {
+      return cfg.bookIds.filter(id => validIds.has(id));
+    }
+    return [];
   }
 
-  function syncLibraryToAllDraftSlots() {
-    if (!draftSlots) return;
-    const lib = ensureBookLibrary();
-    const byId = new Map(lib.map(c => [c.id, c]));
+  function syncMasterBooksToSlots(slotsObj) {
+    if (!slotsObj) return;
+    const master = ensureMasterBooks(slotsObj);
+    const byId = new Map(master.map(b => [b.id, b]));
     for (const m of desk.SLOT_META) {
-      const s = draftSlots[m.key];
-      if (!s || !s.collectionId) continue;
-      const col = byId.get(s.collectionId);
-      if (col) {
-        s.books = col.books.map(b => ({ ...b }));
-      } else {
-        delete s.collectionId;
-        delete s.books;
-      }
-    }
-  }
-
-  function ensureActiveCollection(defaultName) {
-    const cfg = draftSlots && draftSlots[selectedKey];
-    if (!cfg) return null;
-    const lib = ensureBookLibrary();
-    let col = findCollectionById(cfg.collectionId);
-    if (!col) {
-      const id = `col-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
-      const fallbackName = String(cfg.name || defaultName || '').trim()
-        || (lib.length === 0 ? '인생책' : `책 모음 ${lib.length + 1}`);
-      col = {
-        id,
-        name: fallbackName.slice(0, 28),
-        books: Array.isArray(cfg.books) ? cfg.books.map(b => ({ ...b })) : []
-      };
-      lib.push(col);
-      cfg.collectionId = col.id;
-      if (!cfg.name) cfg.name = col.name;
-    }
-    return col;
-  }
-
-  function linkCollectionToSelectedSlot(colId) {
-    const cfg = draftSlots && draftSlots[selectedKey];
-    if (!cfg) return;
-    const prevCol = findCollectionById(cfg.collectionId);
-    if (!colId) {
-      delete cfg.collectionId;
-      cfg.books = [];
-      if (prevCol && cfg.name === prevCol.name) cfg.name = '';
-    } else {
-      const col = findCollectionById(colId);
-      if (!col) return;
-      cfg.collectionId = col.id;
-      cfg.books = col.books.map(b => ({ ...b }));
-      if (!cfg.name || (prevCol && cfg.name === prevCol.name)) {
-        cfg.name = col.name;
-      }
-    }
-    dirty = true;
-    syncLibraryToAllDraftSlots();
-    desk.applySlots(draftSlots);
-    if (sbeShelfNameInput) sbeShelfNameInput.value = cfg.name || '';
-    renderSelectedProps();
-    renderBookLibraryUI();
-    resetBookForm();
-    renderBookManagerList();
-  }
-
-  function createNewCollectionForSelectedSlot() {
-    const cfg = draftSlots && draftSlots[selectedKey];
-    if (!cfg) return;
-    const lib = ensureBookLibrary();
-    if (lib.length >= 20) {
-      alert('책 모음은 최대 20개까지 만들 수 있습니다.');
-      return;
-    }
-    const id = `col-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
-    const name = lib.length === 0 ? '인생책' : `책 모음 ${lib.length + 1}`;
-    const col = { id, name, books: [] };
-    lib.push(col);
-    cfg.collectionId = col.id;
-    cfg.books = [];
-    cfg.name = col.name;
-    dirty = true;
-    syncLibraryToAllDraftSlots();
-    desk.applySlots(draftSlots);
-    if (sbeShelfNameInput) {
-      sbeShelfNameInput.value = col.name;
-      sbeShelfNameInput.focus();
-      sbeShelfNameInput.select();
-    }
-    renderSelectedProps();
-    renderBookLibraryUI();
-    resetBookForm();
-    renderBookManagerList();
-  }
-
-  function renderDockBookColSelect(cfg) {
-    if (!bookColSelect || !cfg) return;
-    const lib = ensureBookLibrary();
-    bookColSelect.innerHTML = '';
-    const emptyOpt = document.createElement('option');
-    emptyOpt.value = '';
-    emptyOpt.textContent = lib.length ? '책 모음 선택 (비움)' : '책 모음 없음';
-    bookColSelect.append(emptyOpt);
-    for (const col of lib) {
-      const opt = document.createElement('option');
-      opt.value = col.id;
-      opt.textContent = `📚 ${col.name} (${col.books.length}권)`;
-      bookColSelect.append(opt);
-    }
-    const newOpt = document.createElement('option');
-    newOpt.value = '__new__';
-    newOpt.textContent = '+ 새 책 모음 만들기';
-    bookColSelect.append(newOpt);
-    bookColSelect.value = (cfg.collectionId && findCollectionById(cfg.collectionId)) ? cfg.collectionId : '';
-  }
-
-  function renderBookLibraryUI() {
-    if (!sbeLibChipsEl) return;
-    const cfg = draftSlots && draftSlots[selectedKey];
-    const lib = ensureBookLibrary();
-    const activeId = cfg && cfg.collectionId ? cfg.collectionId : '';
-    sbeLibChipsEl.innerHTML = '';
-
-    if (!lib.length) {
-      const empty = document.createElement('span');
-      empty.className = 'sd-works-hint';
-      empty.textContent = '아래에서 책을 꽂으면 자동으로 보관함에 저장되어 다른 책꽂이에도 바로 끼울 수 있어요.';
-      sbeLibChipsEl.append(empty);
-    } else {
-      for (const col of lib) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'sbe-lib-chip' + (col.id === activeId ? ' is-active' : '');
-        btn.textContent = `📚 ${col.name} (${col.books.length}권)`;
-        btn.title = `'${col.name}' 모음을 이 책꽂이에 연결`;
-        btn.addEventListener('click', () => {
-          linkCollectionToSelectedSlot(col.id);
-          setBookEditorStatus(`'${col.name}' 모음을 이 책꽂이에 연결했습니다.`);
+      const s = slotsObj[m.key];
+      if (!s || !desk.BOOKSHELF_OBJECTS || !desk.BOOKSHELF_OBJECTS.has(s.object)) continue;
+      if (Array.isArray(s.bookIds)) {
+        const cleanIds = [];
+        const seen = new Set();
+        for (const id of s.bookIds) {
+          if (byId.has(id) && !seen.has(id)) {
+            seen.add(id);
+            cleanIds.push(id);
+          }
+        }
+        s.bookIds = cleanIds;
+        s.books = cleanIds.map(id => {
+          const mb = byId.get(id);
+          return { title: mb.title, author: mb.author, color: mb.color, comment: mb.comment, link: mb.link };
         });
-        sbeLibChipsEl.append(btn);
       }
     }
-
-    if (sbeDelColBtn) {
-      sbeDelColBtn.hidden = !findCollectionById(activeId);
-    }
   }
 
-  function getActiveBooksList(autoCreate = false) {
-    const cfg = draftSlots && draftSlots[selectedKey];
-    if (!cfg) return [];
-    const col = autoCreate ? ensureActiveCollection() : findCollectionById(cfg.collectionId);
-    if (col) {
-      if (!Array.isArray(col.books)) col.books = [];
-      return col.books;
-    }
-    if (!Array.isArray(cfg.books)) cfg.books = [];
-    return cfg.books;
+  function makeBookId(master) {
+    const existing = new Set(master.map(b => b.id));
+    let id = `bk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+    while (existing.has(id)) id += 'x';
+    return id;
   }
 
-  function renderBookColorSwatches() {
-    if (!sbeColorsEl) return;
-    sbeColorsEl.innerHTML = '';
+  function getAllMasterTags(slotsObj) {
+    const out = [];
+    const seen = new Set();
+    for (const b of ensureMasterBooks(slotsObj)) {
+      const t = String(b.tag || '').trim();
+      if (!t) continue;
+      const k = t.toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(t);
+    }
+    return out;
+  }
+
+  function renderColorSwatchesInto(containerEl, customInputEl, activeHex, onPick) {
+    if (!containerEl) return;
+    containerEl.innerHTML = '';
     for (const hex of BOOK_COLORS) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'ss-accent-dot' + (selectedBookColor.toLowerCase() === hex.toLowerCase() ? ' is-selected' : '');
+      btn.className = 'ss-accent-dot' + (activeHex.toLowerCase() === hex.toLowerCase() ? ' is-selected' : '');
       btn.style.background = hex;
       btn.setAttribute('aria-label', `책등 색 ${hex}`);
-      btn.addEventListener('click', () => {
-        selectedBookColor = hex;
-        if (sbeCustomColor) sbeCustomColor.value = hex;
-        renderBookColorSwatches();
-      });
-      sbeColorsEl.append(btn);
+      btn.addEventListener('click', () => onPick(hex));
+      containerEl.append(btn);
     }
-    if (sbeCustomColor) sbeCustomColor.value = selectedBookColor;
+    if (customInputEl) customInputEl.value = activeHex;
   }
 
-  function resetBookForm() {
-    editingBookIdx = -1;
+  /* ── 책꽂이 구성 모달 (내 책 창고에서 검색·체크해 꽂기) ─────────────── */
+  function renderQuickAddSwatches() {
+    renderColorSwatchesInto(sbeColorsEl, sbeCustomColor, selectedBookColor, hex => {
+      selectedBookColor = hex;
+      renderQuickAddSwatches();
+    });
+  }
+
+  function resetQuickAddForm(hideForm = false) {
     if (sbeTitleInput) sbeTitleInput.value = '';
     if (sbeAuthorInput) sbeAuthorInput.value = '';
+    if (sbeTagInput) sbeTagInput.value = (draftSlots && draftSlots[selectedKey] && draftSlots[selectedKey].name) || '';
     if (sbeCommentInput) sbeCommentInput.value = '';
     if (sbeLinkInput) sbeLinkInput.value = '';
-    if (sbeCancelEditBtn) sbeCancelEditBtn.hidden = true;
-    if (sbeSubmitBtn) sbeSubmitBtn.textContent = '+ 책 꽂기';
-    const books = getActiveBooksList();
-    selectedBookColor = BOOK_COLORS[books.length % BOOK_COLORS.length];
-    renderBookColorSwatches();
+    const master = ensureMasterBooks(draftSlots);
+    selectedBookColor = BOOK_COLORS[master.length % BOOK_COLORS.length];
+    renderQuickAddSwatches();
+    if (hideForm && sbeForm) sbeForm.hidden = true;
   }
 
-  function renderBookManagerList() {
-    const books = getActiveBooksList();
-    if (sbeCountEl) sbeCountEl.textContent = `${books.length} / ${MAX_BOOKS_PER_SHELF}`;
-    if (!sbeListEl) return;
-    sbeListEl.innerHTML = '';
-    if (!books.length) {
-      const empty = document.createElement('div');
-      empty.className = 'sd-tray-empty';
-      empty.textContent = '아직 꽂아둔 책이 없습니다. 위에서 좋아하는 책 제목과 책등 색을 골라 추가해 보세요!';
-      sbeListEl.append(empty);
-      return;
+  function getFilteredPickerBooks() {
+    const master = ensureMasterBooks(draftSlots);
+    const q = pickerQuery.trim().toLowerCase();
+    return master.filter(b => {
+      if (pickerTag !== '전체' && String(b.tag || '').trim() !== pickerTag) return false;
+      if (!q) return true;
+      const hay = `${b.title} ${b.author || ''} ${b.tag || ''} ${b.comment || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  function toggleBookInSelectedShelf(bookId) {
+    const cfg = draftSlots && draftSlots[selectedKey];
+    if (!cfg) return;
+    if (!Array.isArray(cfg.bookIds)) cfg.bookIds = [];
+    const idx = cfg.bookIds.indexOf(bookId);
+    if (idx >= 0) {
+      cfg.bookIds.splice(idx, 1);
+    } else {
+      if (cfg.bookIds.length >= MAX_BOOKS_PER_SHELF) {
+        alert(`한 책꽂이에는 최대 ${MAX_BOOKS_PER_SHELF}권까지 꽂을 수 있습니다.`);
+        return;
+      }
+      cfg.bookIds.push(bookId);
+    }
+    dirty = true;
+    syncMasterBooksToSlots(draftSlots);
+    desk.applySlots(draftSlots);
+    renderSelectedProps();
+    renderShelfPickerUI();
+  }
+
+  function renderShelfPickerUI() {
+    const cfg = draftSlots && draftSlots[selectedKey];
+    const master = ensureMasterBooks(draftSlots);
+    const byId = new Map(master.map(b => [b.id, b]));
+    const pickedIds = getSlotBookIds(draftSlots, cfg);
+    const pickedSet = new Set(pickedIds);
+
+    if (sbeCountEl) sbeCountEl.textContent = `${pickedIds.length} / ${MAX_BOOKS_PER_SHELF}`;
+    if (sbeClearShelfBooksBtn) sbeClearShelfBooksBtn.hidden = pickedIds.length === 0;
+
+    // 1) 현재 이 책꽂이에 꽂힌 책 목록 (순서 이동 + 빼기)
+    if (sbeListEl) {
+      sbeListEl.innerHTML = '';
+      if (!pickedIds.length) {
+        const empty = document.createElement('div');
+        empty.className = 'sd-tray-empty';
+        empty.textContent = '아직 꽂힌 책이 없습니다. 아래 내 책 창고에서 원하는 책을 클릭해 꽂아보세요!';
+        sbeListEl.append(empty);
+      } else {
+        pickedIds.forEach((bid, idx) => {
+          const b = byId.get(bid);
+          if (!b) return;
+          const row = document.createElement('div');
+          row.className = 'sbe-row';
+
+          const sw = document.createElement('span');
+          sw.className = 'sbe-swatch';
+          sw.style.background = b.color || '#8f3d32';
+
+          const info = document.createElement('div');
+          info.className = 'sbe-row-info';
+          const t = document.createElement('strong');
+          t.className = 'sbe-row-title';
+          t.textContent = `${idx + 1}. ${b.title}`;
+          if (b.tag) {
+            const tp = document.createElement('span');
+            tp.className = 'sbp-tag-pill';
+            tp.textContent = `#${b.tag}`;
+            t.append(tp);
+          }
+          const sub = document.createElement('span');
+          sub.className = 'sbe-row-sub';
+          sub.textContent = [b.author, b.comment].filter(Boolean).join(' · ') || '한줄평 없음';
+          info.append(t, sub);
+
+          const acts = document.createElement('div');
+          acts.className = 'sbe-row-actions';
+
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'sbe-mini-btn';
+          upBtn.textContent = '↑';
+          upBtn.disabled = idx === 0;
+          upBtn.title = '위로 이동';
+          upBtn.addEventListener('click', () => {
+            [cfg.bookIds[idx - 1], cfg.bookIds[idx]] = [cfg.bookIds[idx], cfg.bookIds[idx - 1]];
+            dirty = true;
+            syncMasterBooksToSlots(draftSlots);
+            desk.applySlots(draftSlots);
+            renderSelectedProps();
+            renderShelfPickerUI();
+          });
+
+          const dnBtn = document.createElement('button');
+          dnBtn.type = 'button';
+          dnBtn.className = 'sbe-mini-btn';
+          dnBtn.textContent = '↓';
+          dnBtn.disabled = idx === pickedIds.length - 1;
+          dnBtn.title = '아래로 이동';
+          dnBtn.addEventListener('click', () => {
+            [cfg.bookIds[idx + 1], cfg.bookIds[idx]] = [cfg.bookIds[idx], cfg.bookIds[idx + 1]];
+            dirty = true;
+            syncMasterBooksToSlots(draftSlots);
+            desk.applySlots(draftSlots);
+            renderSelectedProps();
+            renderShelfPickerUI();
+          });
+
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'sbe-mini-btn is-del';
+          rmBtn.textContent = '빼기';
+          rmBtn.title = '이 책꽂이에서만 빼기 (책 창고에는 유지됨)';
+          rmBtn.addEventListener('click', () => toggleBookInSelectedShelf(bid));
+
+          acts.append(upBtn, dnBtn, rmBtn);
+          row.append(sw, info, acts);
+          sbeListEl.append(row);
+        });
+      }
     }
 
-    books.forEach((b, idx) => {
-      const row = document.createElement('div');
-      row.className = 'sbe-row' + (editingBookIdx === idx ? ' is-editing' : '');
+    // 2) 태그 필터 칩
+    const tags = getAllMasterTags(draftSlots);
+    if (pickerTag !== '전체' && !tags.includes(pickerTag)) pickerTag = '전체';
+    if (sbePickerTagsEl) {
+      sbePickerTagsEl.innerHTML = '';
+      if (tags.length) {
+        for (const tag of ['전체', ...tags]) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sbp-tag-chip' + (pickerTag === tag ? ' is-active' : '');
+          btn.textContent = tag === '전체' ? `전체 (${master.length})` : `#${tag}`;
+          btn.addEventListener('click', () => {
+            pickerTag = tag;
+            renderShelfPickerUI();
+          });
+          sbePickerTagsEl.append(btn);
+        }
+      }
+    }
 
-      const sw = document.createElement('span');
-      sw.className = 'sbe-swatch';
-      sw.style.background = b.color || '#8f3d32';
+    // 3) 창고 검색 결과 체크리스트
+    const filtered = getFilteredPickerBooks();
+    const unpickedFiltered = filtered.filter(b => !pickedSet.has(b.id));
+    if (sbePickAllFilteredBtn) {
+      sbePickAllFilteredBtn.hidden = !(unpickedFiltered.length > 0 && (pickerQuery.trim() || pickerTag !== '전체' || filtered.length <= 12));
+      if (!sbePickAllFilteredBtn.hidden) {
+        sbePickAllFilteredBtn.textContent = `보이는 책 모두 꽂기 (+${unpickedFiltered.length})`;
+      }
+    }
 
-      const info = document.createElement('div');
-      info.className = 'sbe-row-info';
-      const t = document.createElement('strong');
-      t.className = 'sbe-row-title';
-      t.textContent = `${idx + 1}. ${b.title}`;
-      const sub = document.createElement('span');
-      sub.className = 'sbe-row-sub';
-      sub.textContent = [b.author, b.comment].filter(Boolean).join(' · ') || '한줄평 없음';
-      info.append(t, sub);
+    if (sbePickerListEl) {
+      sbePickerListEl.innerHTML = '';
+      if (!master.length) {
+        const empty = document.createElement('div');
+        empty.className = 'sd-tray-empty';
+        empty.textContent = '내 책 창고가 비어 있습니다. 위의 [+ 새 책 등록]이나 [⚙ 설정 → 내 책 창고]에서 책을 먼저 등록해 보세요!';
+        sbePickerListEl.append(empty);
+      } else if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'sd-tray-empty';
+        empty.textContent = '검색 조건과 일치하는 책이 없습니다.';
+        sbePickerListEl.append(empty);
+      } else {
+        for (const b of filtered) {
+          const isPicked = pickedSet.has(b.id);
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'sbp-pick-row' + (isPicked ? ' is-picked' : '');
+          row.setAttribute('aria-pressed', String(isPicked));
 
-      const acts = document.createElement('div');
-      acts.className = 'sbe-row-actions';
+          const chk = document.createElement('span');
+          chk.className = 'sbp-check';
+          chk.textContent = '✓';
 
-      const upBtn = document.createElement('button');
-      upBtn.type = 'button';
-      upBtn.className = 'sbe-mini-btn';
-      upBtn.textContent = '↑';
-      upBtn.disabled = idx === 0;
-      upBtn.title = '위로 이동';
-      upBtn.addEventListener('click', () => {
-        [books[idx - 1], books[idx]] = [books[idx], books[idx - 1]];
-        dirty = true;
-        syncLibraryToAllDraftSlots();
-        desk.applySlots(draftSlots);
-        renderSelectedProps();
-        renderBookLibraryUI();
-        renderBookManagerList();
-      });
+          const sw = document.createElement('span');
+          sw.className = 'sbe-swatch';
+          sw.style.background = b.color || '#8f3d32';
 
-      const dnBtn = document.createElement('button');
-      dnBtn.type = 'button';
-      dnBtn.className = 'sbe-mini-btn';
-      dnBtn.textContent = '↓';
-      dnBtn.disabled = idx === books.length - 1;
-      dnBtn.title = '아래로 이동';
-      dnBtn.addEventListener('click', () => {
-        [books[idx + 1], books[idx]] = [books[idx], books[idx + 1]];
-        dirty = true;
-        syncLibraryToAllDraftSlots();
-        desk.applySlots(draftSlots);
-        renderSelectedProps();
-        renderBookLibraryUI();
-        renderBookManagerList();
-      });
+          const info = document.createElement('div');
+          info.className = 'sbe-row-info';
+          const t = document.createElement('strong');
+          t.className = 'sbe-row-title';
+          t.textContent = b.title;
+          if (b.tag) {
+            const tp = document.createElement('span');
+            tp.className = 'sbp-tag-pill';
+            tp.textContent = `#${b.tag}`;
+            t.append(tp);
+          }
+          const sub = document.createElement('span');
+          sub.className = 'sbe-row-sub';
+          sub.textContent = [b.author, b.comment].filter(Boolean).join(' · ') || '한줄평 없음';
+          info.append(t, sub);
 
-      const edBtn = document.createElement('button');
-      edBtn.type = 'button';
-      edBtn.className = 'sbe-mini-btn';
-      edBtn.textContent = '수정';
-      edBtn.addEventListener('click', () => {
-        editingBookIdx = idx;
-        if (sbeTitleInput) sbeTitleInput.value = b.title || '';
-        if (sbeAuthorInput) sbeAuthorInput.value = b.author || '';
-        if (sbeCommentInput) sbeCommentInput.value = b.comment || '';
-        if (sbeLinkInput) sbeLinkInput.value = b.link || '';
-        selectedBookColor = b.color || BOOK_COLORS[0];
-        renderBookColorSwatches();
-        if (sbeCancelEditBtn) sbeCancelEditBtn.hidden = false;
-        if (sbeSubmitBtn) sbeSubmitBtn.textContent = '수정 반영';
-        renderBookManagerList();
-        if (sbeTitleInput) sbeTitleInput.focus();
-      });
+          const badge = document.createElement('span');
+          badge.className = 'sbp-pick-badge';
+          badge.textContent = isPicked ? '꽂힘' : '+ 꽂기';
 
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'sbe-mini-btn is-del';
-      delBtn.textContent = '삭제';
-      delBtn.addEventListener('click', () => {
-        books.splice(idx, 1);
-        if (editingBookIdx === idx) resetBookForm();
-        else if (editingBookIdx > idx) editingBookIdx--;
-        dirty = true;
-        syncLibraryToAllDraftSlots();
-        desk.applySlots(draftSlots);
-        renderSelectedProps();
-        renderBookLibraryUI();
-        renderBookManagerList();
-      });
-
-      acts.append(upBtn, dnBtn, edBtn, delBtn);
-      row.append(sw, info, acts);
-      sbeListEl.append(row);
-    });
+          row.append(chk, sw, info, badge);
+          row.addEventListener('click', () => toggleBookInSelectedShelf(b.id));
+          sbePickerListEl.append(row);
+        }
+      }
+    }
   }
 
   function setBookEditorStatus(text, isError = false) {
@@ -1476,12 +1540,15 @@
   function openBookEditor(directMode = false) {
     if (!bookEditorModal || !draftSlots || !draftSlots[selectedKey]) return;
     isDirectBookEdit = Boolean(directMode);
+    pickerQuery = '';
+    pickerTag = '전체';
+    if (sbePickerSearchInput) sbePickerSearchInput.value = '';
     if (sbeShelfNameInput) sbeShelfNameInput.value = draftSlots[selectedKey].name || '';
-    renderBookLibraryUI();
-    resetBookForm();
-    renderBookManagerList();
+    resetQuickAddForm(true);
+    renderShelfPickerUI();
+
     if (isDirectBookEdit) {
-      setBookEditorStatus('책 추가·수정 후 \'저장\'을 누르면 모든 방문객에게 바로 반영됩니다.');
+      setBookEditorStatus('책을 골라 꽂은 뒤 \'저장\'을 누르면 모든 방문객에게 바로 반영됩니다.');
       if (sbeDoneBtn) {
         sbeDoneBtn.textContent = '저장';
         sbeDoneBtn.disabled = false;
@@ -1501,7 +1568,7 @@
     bookEditorModal.hidden = false;
     bookEditorModal.setAttribute('aria-hidden', 'false');
     requestAnimationFrame(() => bookEditorModal.classList.add('is-open'));
-    setTimeout(() => { if (sbeTitleInput) sbeTitleInput.focus(); }, 60);
+    setTimeout(() => { if (sbePickerSearchInput) sbePickerSearchInput.focus(); }, 60);
   }
 
   function openDirectBookEditor(item) {
@@ -1584,102 +1651,711 @@
       if (e.target === bookEditorModal) closeBookEditor(false);
     });
   }
-  if (bookColSelect) {
-    bookColSelect.addEventListener('change', () => {
-      if (!draftSlots || !draftSlots[selectedKey]) return;
-      const val = bookColSelect.value;
-      if (val === '__new__') {
-        createNewCollectionForSelectedSlot();
-        openBookEditor(false);
-      } else {
-        linkCollectionToSelectedSlot(val);
-        const col = findCollectionById(val);
-        setHudStatus(col ? `'${col.name}' 책 모음을 이 책꽂이에 끼웠습니다 · 저장을 눌러 확정하세요` : '이 책꽂이의 책 모음 연결을 해제했습니다');
-      }
-    });
-  }
-  if (sbeNewColBtn) {
-    sbeNewColBtn.addEventListener('click', () => {
-      createNewCollectionForSelectedSlot();
-      setBookEditorStatus('새 책 모음을 만들었습니다. 이름표를 적고 책을 꽂아보세요!');
-    });
-  }
-  if (sbeDelColBtn) {
-    sbeDelColBtn.addEventListener('click', () => {
-      const cfg = draftSlots && draftSlots[selectedKey];
-      const col = cfg && findCollectionById(cfg.collectionId);
-      if (!col) return;
-      if (!confirm(`'${col.name}' 책 모음(${col.books.length}권)을 보관함에서 완전히 삭제할까요?`)) return;
-      const lib = ensureBookLibrary();
-      const idx = lib.findIndex(c => c.id === col.id);
-      if (idx >= 0) lib.splice(idx, 1);
-      syncLibraryToAllDraftSlots();
-      dirty = true;
-      desk.applySlots(draftSlots);
-      renderSelectedProps();
-      renderBookLibraryUI();
-      resetBookForm();
-      renderBookManagerList();
-      setBookEditorStatus(`'${col.name}' 모음을 보관함에서 삭제했습니다.`);
-    });
-  }
   if (sbeShelfNameInput) {
     sbeShelfNameInput.addEventListener('input', () => {
       if (!draftSlots || !draftSlots[selectedKey]) return;
-      const nextName = sbeShelfNameInput.value.slice(0, 28);
-      draftSlots[selectedKey].name = nextName;
-      const col = findCollectionById(draftSlots[selectedKey].collectionId);
-      if (col && nextName.trim()) col.name = nextName.trim();
+      draftSlots[selectedKey].name = sbeShelfNameInput.value.slice(0, 28);
       dirty = true;
       desk.applySlots(draftSlots);
       renderSelectedProps();
-      renderBookLibraryUI();
+    });
+  }
+  if (sbeClearShelfBooksBtn) {
+    sbeClearShelfBooksBtn.addEventListener('click', () => {
+      if (!draftSlots || !draftSlots[selectedKey]) return;
+      if (!confirm('이 책꽂이에 꽂힌 책들을 모두 뺄까요? (내 책 창고에는 그대로 남아 있습니다)')) return;
+      draftSlots[selectedKey].bookIds = [];
+      draftSlots[selectedKey].books = [];
+      dirty = true;
+      desk.applySlots(draftSlots);
+      renderSelectedProps();
+      renderShelfPickerUI();
+    });
+  }
+  if (sbePickAllFilteredBtn) {
+    sbePickAllFilteredBtn.addEventListener('click', () => {
+      const cfg = draftSlots && draftSlots[selectedKey];
+      if (!cfg) return;
+      if (!Array.isArray(cfg.bookIds)) cfg.bookIds = [];
+      const set = new Set(cfg.bookIds);
+      let added = 0;
+      for (const b of getFilteredPickerBooks()) {
+        if (set.has(b.id)) continue;
+        if (cfg.bookIds.length >= MAX_BOOKS_PER_SHELF) break;
+        cfg.bookIds.push(b.id);
+        set.add(b.id);
+        added++;
+      }
+      if (!added) return;
+      dirty = true;
+      syncMasterBooksToSlots(draftSlots);
+      desk.applySlots(draftSlots);
+      renderSelectedProps();
+      renderShelfPickerUI();
+      setBookEditorStatus(`${added}권을 이 책꽂이에 한 번에 꽂았습니다.`);
+    });
+  }
+  if (sbeToggleQuickAddBtn) {
+    sbeToggleQuickAddBtn.addEventListener('click', () => {
+      if (!sbeForm) return;
+      sbeForm.hidden = !sbeForm.hidden;
+      if (!sbeForm.hidden) {
+        resetQuickAddForm(false);
+        if (sbeTitleInput) sbeTitleInput.focus();
+      }
+    });
+  }
+  if (sbePickerSearchInput) {
+    sbePickerSearchInput.addEventListener('input', () => {
+      pickerQuery = sbePickerSearchInput.value;
+      renderShelfPickerUI();
     });
   }
   if (sbeCustomColor) {
     sbeCustomColor.addEventListener('input', () => {
       selectedBookColor = sbeCustomColor.value;
-      renderBookColorSwatches();
+      renderQuickAddSwatches();
     });
   }
-  if (sbeCancelEditBtn) sbeCancelEditBtn.addEventListener('click', resetBookForm);
+  if (sbeCancelEditBtn) {
+    sbeCancelEditBtn.addEventListener('click', () => resetQuickAddForm(true));
+  }
   if (sbeForm) {
     sbeForm.addEventListener('submit', e => {
       e.preventDefault();
+      if (!draftSlots || !draftSlots[selectedKey]) return;
       const title = sbeTitleInput ? sbeTitleInput.value.trim() : '';
       if (!title) {
         if (sbeTitleInput) sbeTitleInput.focus();
         return;
       }
-      const books = getActiveBooksList(true);
-      if (editingBookIdx < 0 && books.length >= MAX_BOOKS_PER_SHELF) {
-        alert(`한 책꽂이에는 최대 ${MAX_BOOKS_PER_SHELF}권까지 등록할 수 있습니다.`);
+      const master = ensureMasterBooks(draftSlots);
+      if (master.length >= MAX_MASTER_BOOKS) {
+        alert(`내 책 창고에는 최대 ${MAX_MASTER_BOOKS}권까지 등록할 수 있습니다.`);
         return;
       }
-      const entry = {
+      const newBook = {
+        id: makeBookId(master),
         title: title.slice(0, 48),
         author: sbeAuthorInput ? sbeAuthorInput.value.trim().slice(0, 32) : '',
+        tag: sbeTagInput ? sbeTagInput.value.trim().slice(0, 20) : '',
         color: selectedBookColor || '#8f3d32',
         comment: sbeCommentInput ? sbeCommentInput.value.trim().slice(0, 240) : '',
         link: sbeLinkInput ? sbeLinkInput.value.trim().slice(0, 300) : ''
       };
-      if (editingBookIdx >= 0 && editingBookIdx < books.length) {
-        books[editingBookIdx] = entry;
-      } else {
-        books.push(entry);
+      master.unshift(newBook);
+
+      const cfg = draftSlots[selectedKey];
+      if (!Array.isArray(cfg.bookIds)) cfg.bookIds = [];
+      if (cfg.bookIds.length < MAX_BOOKS_PER_SHELF) {
+        cfg.bookIds.push(newBook.id);
       }
+
       dirty = true;
-      syncLibraryToAllDraftSlots();
+      syncMasterBooksToSlots(draftSlots);
       desk.applySlots(draftSlots);
       renderSelectedProps();
-      renderBookLibraryUI();
-      resetBookForm();
-      renderBookManagerList();
-      setHudStatus(`책꽂이에 '${entry.title}' 반영됨 (총 ${books.length}권) · 저장을 눌러 확정하세요`);
-      if (isDirectBookEdit) {
-        setBookEditorStatus(`'${entry.title}' 반영됨 (총 ${books.length}권) · '저장'을 눌러 확정하세요`);
-      }
+      resetQuickAddForm(false);
+      renderShelfPickerUI();
+      setBookEditorStatus(`'${newBook.title}'을(를) 책 창고에 등록하고 이 책꽂이에 꽂았습니다.`);
       if (sbeTitleInput) sbeTitleInput.focus();
+    });
+  }
+
+  /* ── 주인장 아지트 관리 허브 (꾸미기 · Works 관리 · 내 책 창고) ─────── */
+  function setHubStatus(text, isError = false) {
+    if (!hubStatusEl) return;
+    hubStatusEl.textContent = text;
+    hubStatusEl.classList.toggle('is-error', isError);
+  }
+
+  function syncHubFooter() {
+    if (hubSaveBtn) hubSaveBtn.hidden = !hubDirty;
+    if (hubDiscardBtn) hubDiscardBtn.hidden = !hubDirty;
+  }
+
+  function ensureHubWorksList() {
+    if (!hubDraftSlots) return [];
+    if (!Array.isArray(hubDraftSlots._works)) {
+      const seeded = desk.getDefaultWorks ? desk.getDefaultWorks() : [];
+      const seen = new Set(seeded.map(w => String(w.href || '').trim().replace(/\/+$/, '').toLowerCase()));
+      for (const m of desk.SLOT_META) {
+        const s = hubDraftSlots[m.key];
+        if (!s || !s.showInWorks || !s.name || !s.href) continue;
+        const nh = String(s.href).trim().replace(/\/+$/, '').toLowerCase();
+        if (seen.has(nh)) continue;
+        seen.add(nh);
+        seeded.push({
+          id: s.id || `wk-${m.key}`,
+          name: s.name,
+          href: s.href,
+          category: s.category || 'Project',
+          desc: s.desc || s.note || '',
+          cta: ''
+        });
+      }
+      hubDraftSlots._works = seeded;
+    }
+    return hubDraftSlots._works;
+  }
+
+  function renderHubDecorPane() {
+    if (!hubDecorStatsEl || !hubDraftSlots) return;
+    let placedCount = 0;
+    let shelfCount = 0;
+    for (const m of desk.SLOT_META) {
+      const s = hubDraftSlots[m.key];
+      if (!s) continue;
+      placedCount++;
+      if (desk.BOOKSHELF_OBJECTS && desk.BOOKSHELF_OBJECTS.has(s.object)) shelfCount++;
+    }
+    const worksCnt = Array.isArray(hubDraftSlots._works)
+      ? hubDraftSlots._works.length
+      : (desk.getDefaultWorks ? desk.getDefaultWorks().length : 0);
+    const booksCnt = ensureMasterBooks(hubDraftSlots).length;
+
+    hubDecorStatsEl.innerHTML = '';
+    for (const txt of [
+      `배치된 소품 ${placedCount}개`,
+      `책꽂이 ${shelfCount}개`,
+      `Works ${worksCnt}개`,
+      `내 책 창고 ${booksCnt}권`
+    ]) {
+      const pill = document.createElement('span');
+      pill.className = 'shub-stat-pill';
+      pill.textContent = txt;
+      hubDecorStatsEl.append(pill);
+    }
+  }
+
+  function renderHubWorkCatChips() {
+    if (!hubWorkCatChips || !desk.getWorkCategories) return;
+    hubWorkCatChips.innerHTML = '';
+    const cats = desk.getWorkCategories(hubDraftSlots);
+    if (!cats.length) return;
+    const lbl = document.createElement('span');
+    lbl.className = 'sd-cat-label';
+    lbl.textContent = '기존 카테고리:';
+    hubWorkCatChips.append(lbl);
+    const cur = String((hubWorkCategory && hubWorkCategory.value) || '').trim().toLowerCase();
+    for (const cat of cats) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sd-cat-chip' + (cur && cur === cat.toLowerCase() ? ' is-active' : '');
+      btn.textContent = cat;
+      btn.addEventListener('click', () => {
+        if (hubWorkCategory) hubWorkCategory.value = cat;
+        renderHubWorkCatChips();
+      });
+      hubWorkCatChips.append(btn);
+    }
+  }
+
+  function resetHubWorkForm() {
+    editingWorkIdx = -1;
+    if (hubWorkName) hubWorkName.value = '';
+    if (hubWorkHref) hubWorkHref.value = '';
+    if (hubWorkCategory) hubWorkCategory.value = '';
+    if (hubWorkCta) hubWorkCta.value = '';
+    if (hubWorkDesc) hubWorkDesc.value = '';
+    if (hubWorkCancelBtn) hubWorkCancelBtn.hidden = true;
+    if (hubWorkSubmitBtn) hubWorkSubmitBtn.textContent = '+ Works 추가';
+    renderHubWorkCatChips();
+  }
+
+  function renderHubWorksPane() {
+    const works = ensureHubWorksList();
+    if (hubWorksCountEl) hubWorksCountEl.textContent = String(works.length);
+    renderHubWorkCatChips();
+    if (!hubWorkList) return;
+    hubWorkList.innerHTML = '';
+    if (!works.length) {
+      const empty = document.createElement('div');
+      empty.className = 'sd-tray-empty';
+      empty.textContent = '등록된 Works 프로젝트가 없습니다. 위에서 새 프로젝트를 추가해 보세요!';
+      hubWorkList.append(empty);
+      return;
+    }
+
+    works.forEach((w, idx) => {
+      const row = document.createElement('div');
+      row.className = 'sbe-row' + (editingWorkIdx === idx ? ' is-editing' : '');
+
+      const info = document.createElement('div');
+      info.className = 'sbe-row-info';
+      const t = document.createElement('strong');
+      t.className = 'sbe-row-title';
+      t.textContent = `${String(idx + 1).padStart(2, '0')}. ${w.name}`;
+      if (w.category) {
+        const tp = document.createElement('span');
+        tp.className = 'sbp-tag-pill';
+        tp.textContent = w.category;
+        t.append(tp);
+      }
+      const sub = document.createElement('span');
+      sub.className = 'sbe-row-sub';
+      sub.textContent = [w.href, w.desc].filter(Boolean).join(' · ');
+      info.append(t, sub);
+
+      const acts = document.createElement('div');
+      acts.className = 'sbe-row-actions';
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'sbe-mini-btn';
+      upBtn.textContent = '↑';
+      upBtn.disabled = idx === 0;
+      upBtn.addEventListener('click', () => {
+        [works[idx - 1], works[idx]] = [works[idx], works[idx - 1]];
+        hubDirty = true;
+        desk.applySlots(hubDraftSlots);
+        syncHubFooter();
+        renderHubWorksPane();
+        setHubStatus('Works 순서를 변경했습니다 · 저장을 눌러 확정하세요');
+      });
+
+      const dnBtn = document.createElement('button');
+      dnBtn.type = 'button';
+      dnBtn.className = 'sbe-mini-btn';
+      dnBtn.textContent = '↓';
+      dnBtn.disabled = idx === works.length - 1;
+      dnBtn.addEventListener('click', () => {
+        [works[idx + 1], works[idx]] = [works[idx], works[idx + 1]];
+        hubDirty = true;
+        desk.applySlots(hubDraftSlots);
+        syncHubFooter();
+        renderHubWorksPane();
+        setHubStatus('Works 순서를 변경했습니다 · 저장을 눌러 확정하세요');
+      });
+
+      const edBtn = document.createElement('button');
+      edBtn.type = 'button';
+      edBtn.className = 'sbe-mini-btn';
+      edBtn.textContent = '수정';
+      edBtn.addEventListener('click', () => {
+        editingWorkIdx = idx;
+        if (hubWorkName) hubWorkName.value = w.name || '';
+        if (hubWorkHref) hubWorkHref.value = w.href || '';
+        if (hubWorkCategory) hubWorkCategory.value = w.category || '';
+        if (hubWorkCta) hubWorkCta.value = w.cta || '';
+        if (hubWorkDesc) hubWorkDesc.value = w.desc || '';
+        if (hubWorkCancelBtn) hubWorkCancelBtn.hidden = false;
+        if (hubWorkSubmitBtn) hubWorkSubmitBtn.textContent = '수정 반영';
+        renderHubWorksPane();
+        if (hubWorkName) hubWorkName.focus();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'sbe-mini-btn is-del';
+      delBtn.textContent = '삭제';
+      delBtn.addEventListener('click', () => {
+        if (!confirm(`'${w.name}'을(를) Works 목록에서 삭제할까요?`)) return;
+        works.splice(idx, 1);
+        if (editingWorkIdx === idx) resetHubWorkForm();
+        else if (editingWorkIdx > idx) editingWorkIdx--;
+        hubDirty = true;
+        desk.applySlots(hubDraftSlots);
+        syncHubFooter();
+        renderHubWorksPane();
+        renderHubDecorPane();
+        setHubStatus(`'${w.name}'을(를) Works에서 삭제했습니다 · 저장을 눌러 확정하세요`);
+      });
+
+      acts.append(upBtn, dnBtn, edBtn, delBtn);
+      row.append(info, acts);
+      hubWorkList.append(row);
+    });
+  }
+
+  function renderHubBookSwatches() {
+    renderColorSwatchesInto(hubBookColors, hubBookCustomColor, hubBookColor, hex => {
+      hubBookColor = hex;
+      renderHubBookSwatches();
+    });
+  }
+
+  function resetHubBookForm() {
+    editingMasterBookId = null;
+    if (hubBookTitle) hubBookTitle.value = '';
+    if (hubBookAuthor) hubBookAuthor.value = '';
+    if (hubBookTag) hubBookTag.value = '';
+    if (hubBookComment) hubBookComment.value = '';
+    if (hubBookLink) hubBookLink.value = '';
+    if (hubBookCancelBtn) hubBookCancelBtn.hidden = true;
+    if (hubBookSubmitBtn) hubBookSubmitBtn.textContent = '+ 창고에 추가';
+    const master = ensureMasterBooks(hubDraftSlots);
+    hubBookColor = BOOK_COLORS[master.length % BOOK_COLORS.length];
+    renderHubBookSwatches();
+  }
+
+  function findShelvesContainingBook(slotsObj, bookId) {
+    const names = [];
+    if (!slotsObj) return names;
+    for (const m of desk.SLOT_META) {
+      const s = slotsObj[m.key];
+      if (!s || !Array.isArray(s.bookIds)) continue;
+      if (s.bookIds.includes(bookId)) {
+        names.push(s.name || m.label);
+      }
+    }
+    return names;
+  }
+
+  function renderHubBooksPane() {
+    const master = ensureMasterBooks(hubDraftSlots);
+    if (hubBooksCountEl) hubBooksCountEl.textContent = String(master.length);
+
+    const tags = getAllMasterTags(hubDraftSlots);
+    if (hubBookFilterTag !== '전체' && !tags.includes(hubBookFilterTag)) hubBookFilterTag = '전체';
+    if (hubBookTags) {
+      hubBookTags.innerHTML = '';
+      if (tags.length) {
+        for (const tag of ['전체', ...tags]) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sbp-tag-chip' + (hubBookFilterTag === tag ? ' is-active' : '');
+          btn.textContent = tag === '전체' ? `전체 (${master.length})` : `#${tag}`;
+          btn.addEventListener('click', () => {
+            hubBookFilterTag = tag;
+            renderHubBooksPane();
+          });
+          hubBookTags.append(btn);
+        }
+      }
+    }
+
+    if (!hubBookList) return;
+    hubBookList.innerHTML = '';
+    const q = hubBookQuery.trim().toLowerCase();
+    const filtered = master.filter(b => {
+      if (hubBookFilterTag !== '전체' && String(b.tag || '').trim() !== hubBookFilterTag) return false;
+      if (!q) return true;
+      const hay = `${b.title} ${b.author || ''} ${b.tag || ''} ${b.comment || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (!master.length) {
+      const empty = document.createElement('div');
+      empty.className = 'sd-tray-empty';
+      empty.textContent = '아직 창고에 등록된 책이 없습니다. 위에서 좋아하는 책들을 자유롭게 추가해 두세요!';
+      hubBookList.append(empty);
+      return;
+    }
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'sd-tray-empty';
+      empty.textContent = '검색 조건과 일치하는 책이 없습니다.';
+      hubBookList.append(empty);
+      return;
+    }
+
+    for (const b of filtered) {
+      const row = document.createElement('div');
+      row.className = 'sbe-row' + (editingMasterBookId === b.id ? ' is-editing' : '');
+
+      const sw = document.createElement('span');
+      sw.className = 'sbe-swatch';
+      sw.style.background = b.color || '#8f3d32';
+
+      const info = document.createElement('div');
+      info.className = 'sbe-row-info';
+      const t = document.createElement('strong');
+      t.className = 'sbe-row-title';
+      t.textContent = b.title;
+      if (b.tag) {
+        const tp = document.createElement('span');
+        tp.className = 'sbp-tag-pill';
+        tp.textContent = `#${b.tag}`;
+        t.append(tp);
+      }
+      const placed = findShelvesContainingBook(hubDraftSlots, b.id);
+      if (placed.length) {
+        const pp = document.createElement('span');
+        pp.className = 'sbp-tag-pill';
+        pp.textContent = `꽂힘: ${placed.join(', ')}`;
+        t.append(pp);
+      }
+      const sub = document.createElement('span');
+      sub.className = 'sbe-row-sub';
+      sub.textContent = [b.author, b.comment].filter(Boolean).join(' · ') || '한줄평 없음';
+      info.append(t, sub);
+
+      const acts = document.createElement('div');
+      acts.className = 'sbe-row-actions';
+
+      const edBtn = document.createElement('button');
+      edBtn.type = 'button';
+      edBtn.className = 'sbe-mini-btn';
+      edBtn.textContent = '수정';
+      edBtn.addEventListener('click', () => {
+        editingMasterBookId = b.id;
+        if (hubBookTitle) hubBookTitle.value = b.title || '';
+        if (hubBookAuthor) hubBookAuthor.value = b.author || '';
+        if (hubBookTag) hubBookTag.value = b.tag || '';
+        if (hubBookComment) hubBookComment.value = b.comment || '';
+        if (hubBookLink) hubBookLink.value = b.link || '';
+        hubBookColor = b.color || BOOK_COLORS[0];
+        renderHubBookSwatches();
+        if (hubBookCancelBtn) hubBookCancelBtn.hidden = false;
+        if (hubBookSubmitBtn) hubBookSubmitBtn.textContent = '수정 반영';
+        renderHubBooksPane();
+        if (hubBookTitle) hubBookTitle.focus();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'sbe-mini-btn is-del';
+      delBtn.textContent = '삭제';
+      delBtn.addEventListener('click', () => {
+        const msg = placed.length
+          ? `'${b.title}'을(를) 책 창고에서 삭제할까요? (꽂혀 있는 책꽂이에서도 함께 빠집니다)`
+          : `'${b.title}'을(를) 책 창고에서 삭제할까요?`;
+        if (!confirm(msg)) return;
+        const idx = master.findIndex(x => x.id === b.id);
+        if (idx >= 0) master.splice(idx, 1);
+        if (editingMasterBookId === b.id) resetHubBookForm();
+        hubDirty = true;
+        syncMasterBooksToSlots(hubDraftSlots);
+        desk.applySlots(hubDraftSlots);
+        syncHubFooter();
+        renderHubBooksPane();
+        renderHubDecorPane();
+        setHubStatus(`'${b.title}'을(를) 책 창고에서 삭제했습니다 · 저장을 눌러 확정하세요`);
+      });
+
+      acts.append(edBtn, delBtn);
+      row.append(sw, info, acts);
+      hubBookList.append(row);
+    }
+  }
+
+  function syncHubTabUI() {
+    const tabs = [
+      { key: 'decor', btn: hubTabDecor, pane: hubPaneDecor },
+      { key: 'works', btn: hubTabWorks, pane: hubPaneWorks },
+      { key: 'books', btn: hubTabBooks, pane: hubPaneBooks }
+    ];
+    for (const t of tabs) {
+      const active = hubTab === t.key;
+      if (t.btn) {
+        t.btn.classList.toggle('is-active', active);
+        t.btn.setAttribute('aria-selected', String(active));
+      }
+      if (t.pane) t.pane.hidden = !active;
+    }
+    if (hubTab === 'decor') renderHubDecorPane();
+    else if (hubTab === 'works') renderHubWorksPane();
+    else if (hubTab === 'books') renderHubBooksPane();
+  }
+
+  function openStudioHub(initialTab = 'decor') {
+    if (!hubModal) {
+      enterDecoratingMode();
+      return;
+    }
+    closeAuthGate();
+    hubOpen = true;
+    hubTab = initialTab;
+    hubOriginalSlots = desk.getSlots();
+    hubDraftSlots = JSON.parse(JSON.stringify(hubOriginalSlots));
+    hubDirty = false;
+    hubBookQuery = '';
+    hubBookFilterTag = '전체';
+    if (hubBookSearch) hubBookSearch.value = '';
+    resetHubWorkForm();
+    resetHubBookForm();
+
+    const worksCnt = Array.isArray(hubDraftSlots._works)
+      ? hubDraftSlots._works.length
+      : (desk.getDefaultWorks ? desk.getDefaultWorks().length : 0);
+    if (hubWorksCountEl) hubWorksCountEl.textContent = String(worksCnt);
+    if (hubBooksCountEl) hubBooksCountEl.textContent = String(ensureMasterBooks(hubDraftSlots).length);
+
+    syncHubTabUI();
+    syncHubFooter();
+    setHubStatus('꾸미기 · Works · 내 책 창고를 한곳에서 관리할 수 있어요');
+
+    hubModal.hidden = false;
+    hubModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('gb-open');
+    requestAnimationFrame(() => hubModal.classList.add('is-open'));
+  }
+
+  function closeStudioHub(skipRevert = false) {
+    if (!hubModal || !hubOpen) return;
+    if (!skipRevert && hubDirty) {
+      if (!confirm('저장하지 않은 변경 내용을 취소하고 닫을까요?')) return;
+      if (hubOriginalSlots) desk.applySlots(hubOriginalSlots);
+    }
+    hubOpen = false;
+    hubDirty = false;
+    hubModal.classList.remove('is-open');
+    hubModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('gb-open');
+    setTimeout(() => {
+      if (!hubModal.classList.contains('is-open')) hubModal.hidden = true;
+    }, 240);
+  }
+
+  async function saveStudioHub() {
+    if (!hubDraftSlots) return;
+    if (hubSaveBtn) {
+      hubSaveBtn.disabled = true;
+      hubSaveBtn.textContent = '저장 중...';
+    }
+    setHubStatus('변경 내용을 저장하는 중...');
+    try {
+      syncMasterBooksToSlots(hubDraftSlots);
+      await auth.sbFetch('rpc/studio_save_shelf', {
+        method: 'POST',
+        body: JSON.stringify({ p_slots: hubDraftSlots })
+      }, true);
+      hubOriginalSlots = JSON.parse(JSON.stringify(hubDraftSlots));
+      hubDirty = false;
+      desk.applySlots(hubOriginalSlots);
+      syncHubFooter();
+      setHubStatus('저장 완료! 모든 방문객에게 바로 반영됩니다.');
+    } catch (err) {
+      setHubStatus(`저장 실패: ${err.message}`, true);
+    } finally {
+      if (hubSaveBtn) {
+        hubSaveBtn.disabled = false;
+        hubSaveBtn.textContent = '저장';
+      }
+    }
+  }
+
+  if (hubTabDecor) hubTabDecor.addEventListener('click', () => { hubTab = 'decor'; syncHubTabUI(); });
+  if (hubTabWorks) hubTabWorks.addEventListener('click', () => { hubTab = 'works'; syncHubTabUI(); });
+  if (hubTabBooks) hubTabBooks.addEventListener('click', () => { hubTab = 'books'; syncHubTabUI(); });
+  if (hubCloseBtn) hubCloseBtn.addEventListener('click', () => closeStudioHub(false));
+  if (hubModal) {
+    hubModal.addEventListener('click', e => {
+      if (e.target === hubModal) closeStudioHub(false);
+    });
+  }
+  if (hubLogoutBtn) {
+    hubLogoutBtn.addEventListener('click', () => {
+      if (hubDirty && !confirm('저장하지 않은 변경 내용을 취소하고 로그아웃할까요?')) return;
+      if (hubDirty && hubOriginalSlots) desk.applySlots(hubOriginalSlots);
+      closeStudioHub(true);
+      auth.logout();
+    });
+  }
+  if (hubEnterDecorBtn) {
+    hubEnterDecorBtn.addEventListener('click', () => {
+      if (hubDirty && !confirm('아직 저장하지 않은 Works/책 창고 변경이 있습니다. 취소하고 꾸미기 모드로 이동할까요?')) return;
+      if (hubDirty && hubOriginalSlots) desk.applySlots(hubOriginalSlots);
+      closeStudioHub(true);
+      enterDecoratingMode();
+    });
+  }
+  if (hubSaveBtn) hubSaveBtn.addEventListener('click', saveStudioHub);
+  if (hubDiscardBtn) {
+    hubDiscardBtn.addEventListener('click', () => {
+      if (!confirm('저장하지 않은 변경 내용을 모두 되돌릴까요?')) return;
+      hubDraftSlots = JSON.parse(JSON.stringify(hubOriginalSlots));
+      hubDirty = false;
+      desk.applySlots(hubDraftSlots);
+      resetHubWorkForm();
+      resetHubBookForm();
+      syncHubTabUI();
+      syncHubFooter();
+      setHubStatus('변경 내용을 되돌렸습니다.');
+    });
+  }
+
+  if (hubWorkCategory) {
+    hubWorkCategory.addEventListener('input', renderHubWorkCatChips);
+  }
+  if (hubWorkCancelBtn) hubWorkCancelBtn.addEventListener('click', () => { resetHubWorkForm(); renderHubWorksPane(); });
+  if (hubWorkForm) {
+    hubWorkForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = hubWorkName ? hubWorkName.value.trim() : '';
+      const href = hubWorkHref ? hubWorkHref.value.trim() : '';
+      if (!name) { if (hubWorkName) hubWorkName.focus(); return; }
+      if (!href || !/^(https?:\/\/|\/)/i.test(href)) {
+        setHubStatus('링크 URL은 /경로 또는 https://... 형식으로 입력해 주세요.', true);
+        if (hubWorkHref) hubWorkHref.focus();
+        return;
+      }
+      const works = ensureHubWorksList();
+      if (editingWorkIdx < 0 && works.length >= MAX_WORKS) {
+        alert(`Works는 최대 ${MAX_WORKS}개까지 등록할 수 있습니다.`);
+        return;
+      }
+      const entry = {
+        id: (editingWorkIdx >= 0 && works[editingWorkIdx] && works[editingWorkIdx].id)
+          || `wk-${Date.now().toString(36)}`,
+        name: name.slice(0, 40),
+        href: href.slice(0, 300),
+        category: (hubWorkCategory ? hubWorkCategory.value.trim().slice(0, 28) : '') || 'Project',
+        desc: hubWorkDesc ? hubWorkDesc.value.trim().slice(0, 160) : '',
+        cta: hubWorkCta ? hubWorkCta.value.trim().slice(0, 28) : ''
+      };
+      if (editingWorkIdx >= 0 && editingWorkIdx < works.length) {
+        works[editingWorkIdx] = entry;
+      } else {
+        works.push(entry);
+      }
+      hubDirty = true;
+      desk.applySlots(hubDraftSlots);
+      resetHubWorkForm();
+      syncHubFooter();
+      renderHubWorksPane();
+      renderHubDecorPane();
+      setHubStatus(`'${entry.name}' 반영됨 · 오른쪽 아래 '저장'을 눌러 확정하세요`);
+    });
+  }
+
+  if (hubBookCustomColor) {
+    hubBookCustomColor.addEventListener('input', () => {
+      hubBookColor = hubBookCustomColor.value;
+      renderHubBookSwatches();
+    });
+  }
+  if (hubBookSearch) {
+    hubBookSearch.addEventListener('input', () => {
+      hubBookQuery = hubBookSearch.value;
+      renderHubBooksPane();
+    });
+  }
+  if (hubBookCancelBtn) hubBookCancelBtn.addEventListener('click', () => { resetHubBookForm(); renderHubBooksPane(); });
+  if (hubBookForm) {
+    hubBookForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const title = hubBookTitle ? hubBookTitle.value.trim() : '';
+      if (!title) { if (hubBookTitle) hubBookTitle.focus(); return; }
+      const master = ensureMasterBooks(hubDraftSlots);
+      if (!editingMasterBookId && master.length >= MAX_MASTER_BOOKS) {
+        alert(`내 책 창고에는 최대 ${MAX_MASTER_BOOKS}권까지 등록할 수 있습니다.`);
+        return;
+      }
+      const data = {
+        title: title.slice(0, 48),
+        author: hubBookAuthor ? hubBookAuthor.value.trim().slice(0, 32) : '',
+        tag: hubBookTag ? hubBookTag.value.trim().slice(0, 20) : '',
+        color: hubBookColor || '#8f3d32',
+        comment: hubBookComment ? hubBookComment.value.trim().slice(0, 240) : '',
+        link: hubBookLink ? hubBookLink.value.trim().slice(0, 300) : ''
+      };
+      if (editingMasterBookId) {
+        const target = master.find(b => b.id === editingMasterBookId);
+        if (target) Object.assign(target, data);
+      } else {
+        master.unshift({ id: makeBookId(master), ...data });
+      }
+      hubDirty = true;
+      syncMasterBooksToSlots(hubDraftSlots);
+      desk.applySlots(hubDraftSlots);
+      resetHubBookForm();
+      syncHubFooter();
+      renderHubBooksPane();
+      renderHubDecorPane();
+      setHubStatus(`'${data.title}' 창고 반영됨 · 오른쪽 아래 '저장'을 눌러 확정하세요`);
+      if (hubBookTitle) hubBookTitle.focus();
     });
   }
 
@@ -1696,7 +2372,7 @@
       passInput.value = '';
       otpInput.value = '';
       setAuthMsg('');
-      enterDecoratingMode();
+      openStudioHub('decor');
     } catch (err) {
       setAuthMsg(err.message, true);
     } finally {
@@ -1732,6 +2408,8 @@
     if (e.key === 'Escape') {
       if (bookEditorModal && !bookEditorModal.hidden) {
         closeBookEditor();
+      } else if (hubOpen) {
+        closeStudioHub(false);
       } else if (booksModal && !booksModal.hidden) {
         closeStudioBookshelf();
       } else if (isDecorating) {
@@ -1748,5 +2426,6 @@
     if (settingsBtn) settingsBtn.classList.toggle('is-owner', isOwner);
     if (sbEditBtn) sbEditBtn.hidden = !isOwner;
     if (!isOwner && isDecorating) exitDecoratingMode(true);
+    if (!isOwner && hubOpen) closeStudioHub(true);
   });
 })();

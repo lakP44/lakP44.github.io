@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261224ap">
+<link rel="stylesheet" href="style.css?v=20261224aq">
 </head>
 <body>
 <header class="site-header">
@@ -308,19 +308,19 @@
   </div>
 </div>
 
-<!-- 주인장 전용 책꽂이 책 관리 모달 (꾸미기 모드에서 책꽂이 선택 시 열기) -->
+<!-- 주인장 전용 책꽂이 구성 모달 (내 책 창고에서 검색·선택해 꽂기) -->
 <div class="gb-backdrop sbe-backdrop" id="studioBookEditorModal" hidden aria-hidden="true">
   <div class="gb-sheet sbe-sheet" role="dialog" aria-modal="true" aria-labelledby="sbeTitle">
     <div class="gb-handle" aria-hidden="true"><span></span></div>
     <header class="gb-header">
       <div class="gb-heading">
-        <span class="gb-eyebrow">BOOKSHELF MANAGER</span>
+        <span class="gb-eyebrow">BOOKSHELF PICKER</span>
         <div class="gb-title-row">
-          <h2 class="gb-title" id="sbeTitle">책꽂이 책 관리</h2>
+          <h2 class="gb-title" id="sbeTitle">책꽂이 책 고르기</h2>
           <span class="gb-total" id="sbeCount">0 / 30</span>
         </div>
       </div>
-      <button type="button" class="gb-icon-btn gb-close-btn" id="sbeCloseBtn" aria-label="책 관리 닫기">
+      <button type="button" class="gb-icon-btn gb-close-btn" id="sbeCloseBtn" aria-label="책 고르기 닫기">
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
           <path d="M5 5l10 10M15 5 5 15"/>
         </svg>
@@ -328,50 +328,173 @@
     </header>
 
     <div class="sbe-scroll">
-      <div class="sbe-lib-box" id="sbeLibBox">
-        <div class="sbe-lib-head">
-          <span class="sbe-lib-title">📚 책 모음 보관함 <small>짧은·긴 책꽂이 어디든 바로 끼워 넣기</small></span>
-          <div class="sbe-lib-actions">
-            <button type="button" class="sbe-mini-btn" id="sbeNewColBtn">+ 새 모음</button>
-            <button type="button" class="sbe-mini-btn is-del" id="sbeDelColBtn" hidden>모음 삭제</button>
-          </div>
-        </div>
-        <div class="sbe-lib-chips" id="sbeLibChips" role="group" aria-label="저장된 책 모음 선택"></div>
-      </div>
-
       <div class="sbe-shelf-name-row">
         <label class="sbe-shelf-name-label" for="sbeShelfName">책꽂이 이름표</label>
         <input type="text" id="sbeShelfName" class="gb-input sbe-shelf-name-input" maxlength="28" placeholder="선반 아래 표시될 제목 (예: 인생책 · 비우면 숨김)">
       </div>
-      <form class="sbe-form" id="sbeForm" novalidate>
-        <div class="sbe-form-row">
-          <input type="text" id="sbeBookTitle" class="gb-input" maxlength="48" placeholder="책 제목 (필수 · 예: 사피엔스)" required>
-          <input type="text" id="sbeBookAuthor" class="gb-input" maxlength="32" placeholder="저자 (선택 · 예: 유발 하라리)">
+
+      <!-- 현재 이 책꽂이에 꽂힌 책 (순서 조정 · 빼기) -->
+      <div class="sbp-section">
+        <div class="sbp-sec-head">
+          <strong class="sbp-sec-title">꽂혀 있는 책 <small>순서대로 책장에 표시됩니다</small></strong>
+          <button type="button" class="sbe-mini-btn is-del" id="sbeClearShelfBooksBtn" hidden>모두 빼기</button>
         </div>
-        <div class="sbe-color-row">
-          <span class="ss-prop-label">책등 색</span>
-          <div class="sbe-colors" id="sbeColors"></div>
-          <label class="sbe-custom-color" title="직접 색상 고르기">
-            <input type="color" id="sbeCustomColor" value="#8f3d32" aria-label="책등 직접 색상 선택">
-            <span>직접</span>
-          </label>
-        </div>
-        <textarea id="sbeBookComment" class="gb-textarea" rows="2" maxlength="240" placeholder="짧은 한줄평 또는 기억에 남은 문장 (선택)"></textarea>
-        <div class="sbe-form-foot">
-          <input type="url" id="sbeBookLink" class="gb-input sbe-link-input" maxlength="300" placeholder="관련 링크 URL (선택 · 인스타 서평/책 링크)">
-          <div class="sbe-form-btns">
-            <button type="button" class="gb-btn-ghost" id="sbeCancelEditBtn" hidden>취소</button>
-            <button type="submit" class="gb-submit sbe-submit" id="sbeSubmitBtn">+ 책 꽂기</button>
+        <div class="sbe-list" id="sbeList"></div>
+      </div>
+
+      <!-- 내 책 창고에서 검색해서 골라 꽂기 -->
+      <div class="sbp-section">
+        <div class="sbp-sec-head">
+          <strong class="sbp-sec-title">📚 내 책 창고에서 고르기</strong>
+          <div class="sbp-sec-acts">
+            <button type="button" class="sbe-mini-btn" id="sbePickAllFilteredBtn" hidden>검색 결과 모두 꽂기</button>
+            <button type="button" class="sbe-mini-btn is-accent" id="sbeToggleQuickAddBtn">+ 새 책 등록</button>
           </div>
         </div>
-      </form>
 
-      <div class="sbe-list" id="sbeList"></div>
+        <!-- 빠른 새 책 등록 폼 (접힘 기본 · 바로 창고 등록 + 이 책꽂이에 꽂기) -->
+        <form class="sbe-form sbp-quick-form" id="sbeForm" hidden novalidate>
+          <div class="sbe-form-row sbe-form-row-3">
+            <input type="text" id="sbeBookTitle" class="gb-input" maxlength="48" placeholder="책 제목 (필수 · 예: 사피엔스)" required>
+            <input type="text" id="sbeBookAuthor" class="gb-input" maxlength="32" placeholder="저자 (선택)">
+            <input type="text" id="sbeBookTag" class="gb-input" maxlength="20" placeholder="태그 (선택 · 예: 인생책)">
+          </div>
+          <div class="sbe-color-row">
+            <span class="ss-prop-label">책등 색</span>
+            <div class="sbe-colors" id="sbeColors"></div>
+            <label class="sbe-custom-color" title="직접 색상 고르기">
+              <input type="color" id="sbeCustomColor" value="#8f3d32" aria-label="책등 직접 색상 선택">
+              <span>직접</span>
+            </label>
+          </div>
+          <textarea id="sbeBookComment" class="gb-textarea" rows="2" maxlength="240" placeholder="짧은 한줄평 또는 기억에 남은 문장 (선택)"></textarea>
+          <div class="sbe-form-foot">
+            <input type="url" id="sbeBookLink" class="gb-input sbe-link-input" maxlength="300" placeholder="관련 링크 URL (선택 · 인스타 서평/책 링크)">
+            <div class="sbe-form-btns">
+              <button type="button" class="gb-btn-ghost" id="sbeCancelEditBtn">닫기</button>
+              <button type="submit" class="gb-submit sbe-submit" id="sbeSubmitBtn">창고 등록 + 꽂기</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="sbp-search-row">
+          <input type="search" id="sbePickerSearch" class="gb-input sbp-search-input" placeholder="창고에서 책 제목 · 저자 · 태그 검색..." autocomplete="off">
+        </div>
+        <div class="sbp-tag-chips" id="sbePickerTags" role="tablist" aria-label="책 태그 필터"></div>
+        <div class="sbp-vault-list" id="sbePickerList"></div>
+      </div>
     </div>
 
     <footer class="ss-footer">
       <span class="gb-status" id="sbeFooterStatus">변경 내용은 위 책장에 즉시 반영됩니다 · 꾸미기 바에서 '저장'을 눌러 확정하세요</span>
       <button type="button" class="gb-btn-secondary" id="sbeDoneBtn">완료</button>
+    </footer>
+  </div>
+</div>
+
+<!-- 주인장 아지트 관리 허브 (꾸미기 · Works 관리 · 내 책 창고) -->
+<div class="gb-backdrop" id="studioHubModal" hidden aria-hidden="true">
+  <div class="gb-sheet shub-sheet" role="dialog" aria-modal="true" aria-labelledby="shubTitle">
+    <div class="gb-handle" aria-hidden="true"><span></span></div>
+    <header class="gb-header">
+      <div class="gb-heading">
+        <span class="gb-eyebrow">OWNER STUDIO HUB</span>
+        <h2 class="gb-title" id="shubTitle">아지트 설정</h2>
+      </div>
+      <div class="gb-header-actions">
+        <button type="button" class="gb-link-btn" id="shubLogoutBtn">로그아웃</button>
+        <button type="button" class="gb-icon-btn gb-close-btn" id="shubCloseBtn" aria-label="아지트 설정 닫기">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 5l10 10M15 5 5 15"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="shub-tabs" role="tablist" aria-label="아지트 관리 메뉴">
+      <button type="button" class="shub-tab is-active" id="shubTabDecor" role="tab" aria-selected="true">🎨 꾸미기 관리</button>
+      <button type="button" class="shub-tab" id="shubTabWorks" role="tab" aria-selected="false">🗂️ Works 관리 <span class="shub-badge" id="shubWorksCount">0</span></button>
+      <button type="button" class="shub-tab" id="shubTabBooks" role="tab" aria-selected="false">📚 내 책 창고 <span class="shub-badge" id="shubBooksCount">0</span></button>
+    </div>
+
+    <div class="shub-body">
+      <!-- 탭 1: 꾸미기 관리 -->
+      <section class="shub-pane" id="shubPaneDecor">
+        <div class="shub-decor-card">
+          <div class="shub-decor-copy">
+            <strong>실시간 책장 & 책상 꾸미기</strong>
+            <p>102가지 소품과 프로젝트 오브젝트, 미니·와이드 책꽂이를 드래그해서 배치하고 이름표·링크·메모를 바로 편집할 수 있습니다.</p>
+          </div>
+          <div class="shub-decor-stats" id="shubDecorStats"></div>
+          <div class="shub-decor-actions">
+            <button type="button" class="gb-submit shub-launch-btn" id="shubEnterDecorBtn">🎨 꾸미기 모드 열기 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 탭 2: Works 관리 -->
+      <section class="shub-pane" id="shubPaneWorks" hidden>
+        <form class="sbe-form" id="shubWorkForm" novalidate>
+          <div class="sbe-form-row">
+            <input type="text" id="shubWorkName" class="gb-input" maxlength="40" placeholder="프로젝트 이름 (필수 · 예: LingoDock)" required>
+            <input type="url" id="shubWorkHref" class="gb-input" maxlength="300" placeholder="링크 URL (예: /orbital_english/ 또는 https://...)" required>
+          </div>
+          <div class="sd-cat-chips" id="shubWorkCatChips" role="group" aria-label="기존 카테고리 빠른 선택"></div>
+          <div class="sbe-form-row">
+            <input type="text" id="shubWorkCategory" class="gb-input" maxlength="28" placeholder="카테고리 선택 또는 새 카테고리 입력 (예: Web App)">
+            <input type="text" id="shubWorkCta" class="gb-input" maxlength="28" placeholder="버튼 문구 (선택 · 비우면 Open Project / Visit Site)">
+          </div>
+          <div class="sbe-form-foot">
+            <input type="text" id="shubWorkDesc" class="gb-input sbe-link-input" maxlength="160" placeholder="Works 카드에 표시할 한 줄 설명">
+            <div class="sbe-form-btns">
+              <button type="button" class="gb-btn-ghost" id="shubWorkCancelBtn" hidden>취소</button>
+              <button type="submit" class="gb-submit sbe-submit" id="shubWorkSubmitBtn">+ Works 추가</button>
+            </div>
+          </div>
+        </form>
+        <div class="sbe-list" id="shubWorkList"></div>
+      </section>
+
+      <!-- 탭 3: 내 책 창고 -->
+      <section class="shub-pane" id="shubPaneBooks" hidden>
+        <form class="sbe-form" id="shubBookForm" novalidate>
+          <div class="sbe-form-row sbe-form-row-3">
+            <input type="text" id="shubBookTitle" class="gb-input" maxlength="48" placeholder="책 제목 (필수 · 예: 삼체)" required>
+            <input type="text" id="shubBookAuthor" class="gb-input" maxlength="32" placeholder="저자 (선택 · 예: 류츠신)">
+            <input type="text" id="shubBookTag" class="gb-input" maxlength="20" placeholder="태그 (선택 · 예: 인생책, SF)">
+          </div>
+          <div class="sbe-color-row">
+            <span class="ss-prop-label">책등 색</span>
+            <div class="sbe-colors" id="shubBookColors"></div>
+            <label class="sbe-custom-color" title="직접 색상 고르기">
+              <input type="color" id="shubBookCustomColor" value="#8f3d32" aria-label="책등 직접 색상 선택">
+              <span>직접</span>
+            </label>
+          </div>
+          <textarea id="shubBookComment" class="gb-textarea" rows="2" maxlength="240" placeholder="짧은 한줄평 또는 기억에 남은 문장 (선택)"></textarea>
+          <div class="sbe-form-foot">
+            <input type="url" id="shubBookLink" class="gb-input sbe-link-input" maxlength="300" placeholder="관련 링크 URL (선택 · 인스타 서평/책 링크)">
+            <div class="sbe-form-btns">
+              <button type="button" class="gb-btn-ghost" id="shubBookCancelBtn" hidden>취소</button>
+              <button type="submit" class="gb-submit sbe-submit" id="shubBookSubmitBtn">+ 창고에 추가</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="sbp-search-row">
+          <input type="search" id="shubBookSearch" class="gb-input sbp-search-input" placeholder="책 제목 · 저자 · 태그 검색..." autocomplete="off">
+        </div>
+        <div class="sbp-tag-chips" id="shubBookTags" role="tablist" aria-label="창고 태그 필터"></div>
+        <div class="sbe-list" id="shubBookList"></div>
+      </section>
+    </div>
+
+    <footer class="ss-footer" id="shubFooter">
+      <span class="gb-status" id="shubStatus">원하는 관리 메뉴를 선택해 주세요</span>
+      <div class="sbe-form-btns">
+        <button type="button" class="gb-btn-ghost" id="shubDiscardBtn" hidden>변경 취소</button>
+        <button type="button" class="gb-submit" id="shubSaveBtn" hidden>저장</button>
+      </div>
     </footer>
   </div>
 </div>
@@ -415,6 +538,7 @@
     <span class="sd-hud-status" id="sdHudStatus" role="status" aria-live="polite">소품을 책장으로 끌어놓거나 칸을 눌러 배치하세요</span>
   </div>
   <div class="sd-hud-actions">
+    <button type="button" class="sd-hud-btn" id="sdHubBtn" title="아지트 설정 허브로 돌아가기">⚙ 설정 허브</button>
     <button type="button" class="sd-hud-btn" id="sdResetBtn" title="기본 배치 복원">복원</button>
     <button type="button" class="sd-hud-btn" id="sdLogoutBtn" title="주인장 로그아웃">로그아웃</button>
     <button type="button" class="sd-hud-btn" id="sdCancelBtn">취소</button>
@@ -441,8 +565,7 @@
         <button type="button" class="sd-mode-tab is-active" id="sdTabItems" role="tab" aria-selected="true">소품 100</button>
         <button type="button" class="sd-mode-tab" id="sdTabProps" role="tab" aria-selected="false">이름 · 링크 · 메모</button>
       </div>
-      <select id="sdBookColSelect" class="sd-book-col-select" aria-label="이 책꽂이에 끼울 책 모음 선택" hidden></select>
-      <button type="button" class="sd-books-btn" id="sdEditBooksBtn" hidden>📚 책 관리 (0)</button>
+      <button type="button" class="sd-books-btn" id="sdEditBooksBtn" hidden>📚 책 고르기 (0)</button>
     </div>
     <div class="sd-dock-right">
       <div class="sd-search-wrap" id="sdSearchWrap">
@@ -497,12 +620,12 @@
   <span class="sd-drag-label" id="sdDragLabel"></span>
 </div>
 
-<script src="studio-auth.js?v=20261224ap"></script>
-<script src="motion.js?v=20261224ap"></script>
-<script src="studio-objects.js?v=20261224ap"></script>
-<script src="desk.js?v=20261224ap"></script>
-<script src="guestbook.js?v=20261224ap"></script>
-<script src="studio-editor.js?v=20261224ap"></script>
-<script src="studio-audio.js?v=20261224ap"></script>
+<script src="studio-auth.js?v=20261224aq"></script>
+<script src="motion.js?v=20261224aq"></script>
+<script src="studio-objects.js?v=20261224aq"></script>
+<script src="desk.js?v=20261224aq"></script>
+<script src="guestbook.js?v=20261224aq"></script>
+<script src="studio-editor.js?v=20261224aq"></script>
+<script src="studio-audio.js?v=20261224aq"></script>
 </body>
 </html>
