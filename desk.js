@@ -87,6 +87,21 @@
   let lastPageSize = 6;
   let guestbookCount = null;
   let customSlots = null;
+  let lastWide = true;
+
+  const MOBILE_DECOR_GROUPS = [
+    { label: '왼쪽 책장 · 좌', slots: ['left-0-0', 'left-1-0', 'left-2-0'] },
+    { label: '왼쪽 책장 · 우', slots: ['left-0-1', 'left-1-1', 'left-2-1'] },
+    { label: '오른쪽 책장 · 좌', slots: ['right-0-0', 'right-1-0', 'right-2-0'] },
+    { label: '오른쪽 책장 · 우', slots: ['right-0-1', 'right-1-1', 'right-2-1'] }
+  ];
+
+  let decoratorState = {
+    active: false,
+    selectedKey: 'left-1-0',
+    hoverKey: null,
+    mobileGroup: 0
+  };
 
   const STUDIO_SLOT_META = [
     { key: 'left-0-0',  bayId: 'left-0',  subIdx: 0, label: '좌 상단 · 좌' },
@@ -1814,6 +1829,8 @@
     const aspect = vw / Math.max(1, vh);
     const wide = vw >= 960 && aspect >= 1.15;
     const compact = !wide;
+    lastWide = wide;
+    const isDecor = decoratorState.active;
 
     if (stageEl) stageEl.classList.toggle('is-compact', compact);
 
@@ -1835,8 +1852,8 @@
     let curtainBand = 0;
 
     if (wide) {
-      sceneH = Math.max(vh, 580);
-      const stageTop = headerH + clamp(sceneH * .02, 12, 22);
+      sceneH = isDecor ? Math.max(430, vh - 192) : Math.max(vh, 580);
+      const stageTop = isDecor ? (headerH + 46) : (headerH + clamp(sceneH * .02, 12, 22));
       const designW = Math.min(vw, 1520);
       const sidePad = clamp(designW * .028, 22, 46);
       const stageLeft = (vw - designW) / 2 + sidePad;
@@ -1853,8 +1870,8 @@
       centerW = centerR - centerL;
       centerMid = (centerL + centerR) / 2;
 
-      deskH = clamp(sceneH * .162, 112, 144);
-      deskPlaneH = clamp(deskH * .29, 30, 42);
+      deskH = isDecor ? clamp(sceneH * .11, 56, 82) : clamp(sceneH * .162, 112, 144);
+      deskPlaneH = clamp(deskH * .29, 20, 42);
       deskTop = sceneH - deskH;
       deskLeft = leftX - 6;
       deskRight = rightX + shelfW + 6;
@@ -1939,15 +1956,22 @@
       const stageW = Math.min(vw - sidePad * 2, 660);
       const stageLeft = (vw - stageW) / 2;
       const stageRight = stageLeft + stageW;
-      const stageTop = headerH + 18;
+      const stageTop = isDecor ? (headerH + 44) : (headerH + 18);
 
       const colGap = clamp(stageW * .038, 12, 24);
-      const shelfW = clamp(stageW * .385, 126, 214);
+      const shelfW = clamp(stageW * (isDecor ? .42 : .385), 126, 214);
       const rightX = stageRight - shelfW;
       const innerX = rightX + mobFrame;
       const innerW = shelfW - mobFrame * 2;
-      const bayH = clamp(innerW * .94, 96, 144);
-      const plankH = clamp(bayH * .22, 22, 27);
+      let bayH = clamp(innerW * .94, 96, 144);
+      let plankH = clamp(bayH * .22, 22, 27);
+      if (isDecor) {
+        const maxStageH = Math.max(330, vh - 226);
+        const maxShelfH = Math.max(230, maxStageH - stageTop - 58);
+        const maxRowH = (maxShelfH - mobFrame * 2) / 3;
+        plankH = clamp(maxRowH * .19, 18, 24);
+        bayH = clamp(maxRowH - plankH, 62, 120);
+      }
       const rowH = bayH + plankH;
       const shelfTop = stageTop;
       const shelfH = rowH * 3 + mobFrame * 2;
@@ -2070,6 +2094,12 @@
       const extraClass = type === 'phone' ? ' instagram-phone' : '';
       const plateMarkup = item.name ? shelfPlate(subBay, item) : '';
 
+      if (isDecor) {
+        return `<g class="shelf-decor-item" pointer-events="none">
+          ${objSvg}${plateMarkup}
+        </g>`;
+      }
+
       if (item.href) {
         const targetAttr = item.target ? ` target="${esc(item.target)}"` : '';
         const relAttr = item.rel ? ` rel="${esc(item.rel)}"` : '';
@@ -2090,14 +2120,41 @@
 
     let projectAnchorsMarkup = '';
     let decorMarkup = '';
+    let decorOverlayMarkup = '';
+
+    const buildDecorSlotOverlay = (slotKey, subBay, hasItem) => {
+      const meta = slotMetaMap.get(slotKey);
+      const sel = decoratorState.selectedKey === slotKey ? ' is-selected' : '';
+      const hov = decoratorState.hoverKey === slotKey ? ' is-drop-target' : '';
+      const emp = hasItem ? '' : ' is-empty';
+      const pad = wide ? 3.5 : 3;
+      const bx = subBay.x + pad;
+      const by = subBay.y + pad;
+      const bw = Math.max(24, subBay.w - pad * 2);
+      const bh = Math.max(24, subBay.h + subBay.plankH - pad * 2);
+      const shortLabel = meta ? meta.label.replace(' · ', ' ') : slotKey;
+      const plusY = subBay.y + subBay.h * .52;
+      const badgeW = Math.min(bw - 8, wide ? 78 : 74);
+      const badgeX = subBay.cx - badgeW / 2;
+      const badgeY = subBay.y + subBay.h * .5 - 11;
+      return `<g class="decor-slot${sel}${hov}${emp}" data-slot-key="${esc(slotKey)}" data-has-item="${hasItem ? '1' : '0'}" role="button" tabindex="0" aria-label="${esc(meta ? meta.label : slotKey)} 슬롯">
+        <rect class="decor-slot-bg" x="${f(bx)}" y="${f(by)}" width="${f(bw)}" height="${f(bh)}" rx="6"/>
+        ${!hasItem ? `<g class="decor-slot-empty-hint" pointer-events="none">
+          <text x="${f(subBay.cx)}" y="${f(plusY + 6)}" text-anchor="middle" font-size="${wide ? '22' : '20'}" font-weight="600" fill="#f7e8cc" opacity=".62">+</text>
+          <text x="${f(subBay.cx)}" y="${f(subBay.y + subBay.h - 6)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#f7e8cc" opacity=".56">${esc(shortLabel)}</text>
+        </g>` : ''}
+        <g class="decor-drop-pill" pointer-events="none">
+          <rect x="${f(badgeX)}" y="${f(badgeY)}" width="${f(badgeW)}" height="22" rx="11" fill="#e8b66c"/>
+          <text x="${f(subBay.cx)}" y="${f(badgeY + 14.5)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17120c">여기에 놓기</text>
+        </g>
+      </g>`;
+    };
 
     if (wide) {
       totalPages = 1;
       shelfPage = 0;
       let interactiveSeq = 1;
       for (const slotKey of STUDIO_DISPLAY_ORDER) {
-        const cfg = activeSlots[slotKey];
-        if (!cfg) continue;
         const meta = slotMetaMap.get(slotKey);
         if (!meta) continue;
         const parentBay = baysById[meta.bayId];
@@ -2113,13 +2170,33 @@
           cx: sxPos + halfW / 2
         };
 
-        const item = makeSlotItem(slotKey, cfg, interactiveSeq);
-        if (item.interactive) {
-          interactiveSeq++;
-          pageItems.push(item);
+        const cfg = activeSlots[slotKey];
+        if (cfg) {
+          const item = makeSlotItem(slotKey, cfg, interactiveSeq);
+          if (item.interactive) {
+            interactiveSeq++;
+            pageItems.push(item);
+          }
+          projectAnchorsMarkup += renderShelfEntry(parentBay, subBay, item);
         }
-        projectAnchorsMarkup += renderShelfEntry(parentBay, subBay, item);
+        if (isDecor) {
+          decorOverlayMarkup += buildDecorSlotOverlay(slotKey, subBay, Boolean(cfg));
+        }
       }
+    } else if (isDecor) {
+      // 모바일 꾸미기 모드: 선택한 그룹(3칸)을 실제 세로 3단 책장에 그대로 표시 + 드롭존 활성화
+      totalPages = 1;
+      const grp = MOBILE_DECOR_GROUPS[decoratorState.mobileGroup] || MOBILE_DECOR_GROUPS[0];
+      grp.slots.forEach((slotKey, i) => {
+        const parentBay = baysById[bayOrder[i]];
+        if (!parentBay) return;
+        const cfg = activeSlots[slotKey];
+        if (cfg) {
+          const item = makeSlotItem(slotKey, cfg, i + 1);
+          projectAnchorsMarkup += renderShelfEntry(parentBay, parentBay, item);
+        }
+        decorOverlayMarkup += buildDecorSlotOverlay(slotKey, parentBay, Boolean(cfg));
+      });
     } else {
       // 모바일: 링크나 메모(또는 이름표)가 있는 오브젝트를 우선 모아 3단 책장에 페이지 단위로 표시
       const primary = [];
@@ -2528,6 +2605,7 @@
     ${wide ? `<g class="sky-ring" transform="translate(${f(wx)} ${f(wy)})" pointer-events="none"><rect class="ring" x="${-winFrame - 4}" y="${-winFrame - 4}" width="${f(ww + winFrame * 2 + 8)}" height="${f(wh + winFrame * 2 + 8)}" rx="7"/></g>` : ''}
     ${glowMarkup}
     ${projectAnchorsMarkup}
+    ${decorOverlayMarkup}
     ${compactLampMarkup}
     ${mugMarkup}
     ${lampMarkup}
@@ -2630,15 +2708,48 @@
     return `<svg viewBox="0 0 120 98" aria-hidden="true"><defs><clipPath id="clip-prev"><rect width="120" height="98"/></clipPath></defs>${body}</svg>`;
   }
 
+  function syncDecorOverlayClasses() {
+    for (const el of svg.querySelectorAll('.decor-slot')) {
+      const k = el.dataset.slotKey;
+      el.classList.toggle('is-selected', k === decoratorState.selectedKey);
+      el.classList.toggle('is-drop-target', k === decoratorState.hoverKey);
+    }
+  }
+
+  function getSlotKeyAtPoint(clientX, clientY) {
+    const pad = 8;
+    for (const el of svg.querySelectorAll('.decor-slot')) {
+      const r = el.getBoundingClientRect();
+      if (clientX >= r.left - pad && clientX <= r.right + pad && clientY >= r.top - pad && clientY <= r.bottom + pad) {
+        return el.dataset.slotKey || null;
+      }
+    }
+    return null;
+  }
+
   window.studioDesk = {
     CATALOG: OBJECT_CATALOG,
     SLOT_META: STUDIO_SLOT_META,
+    MOBILE_GROUPS: MOBILE_DECOR_GROUPS,
+    isWide: () => lastWide,
+    getSvg: () => svg,
     getDefaultSlots: () => JSON.parse(JSON.stringify(buildDefaultSlots())),
     getSlots: () => JSON.parse(JSON.stringify(customSlots || buildDefaultSlots())),
     applySlots(nextSlots) {
       customSlots = nextSlots ? normalizeSlots(nextSlots) : null;
       draw();
     },
+    setDecoratorState(patch) {
+      const prevActive = decoratorState.active;
+      const prevGroup = decoratorState.mobileGroup;
+      decoratorState = { ...decoratorState, ...patch };
+      if (decoratorState.active !== prevActive || decoratorState.mobileGroup !== prevGroup) {
+        draw();
+      } else {
+        syncDecorOverlayClasses();
+      }
+    },
+    getSlotKeyAtPoint,
     renderPreviewSvg
   };
 

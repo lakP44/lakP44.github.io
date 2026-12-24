@@ -1,4 +1,4 @@
-// 락락의 아지트 책장 꾸미기 설정(주인장 이메일 인증 전용) + 소품 메모 팝업
+// 락락의 아지트 실시간 게임형 책장 꾸미기 모드 (PC 마우스 + 모바일 터치 드래그&드롭) + 소품 메모 팝업
 (() => {
   'use strict';
 
@@ -49,13 +49,10 @@
     });
   }
 
-  // ── 2) 주인장 전용 책장 꾸미기 설정 모달 ────────────────────────────────
+  // ── 2) 주인장 2단계 인증 게이트 & 실시간 게임형 책장 꾸미기 모드 ──────────
   const settingsBtn = document.getElementById('studioSettingsBtn');
-  const modal = document.getElementById('studioSettingsModal');
-  const closeBtn = document.getElementById('ssCloseBtn');
-  const authGate = document.getElementById('ssAuthGate');
-  const editorWrap = document.getElementById('ssEditorWrap');
-
+  const authModal = document.getElementById('studioSettingsModal');
+  const authCloseBtn = document.getElementById('ssCloseBtn');
   const passInput = document.getElementById('ssPassInput');
   const sendOtpBtn = document.getElementById('ssSendOtpBtn');
   const otpRow = document.getElementById('ssOtpRow');
@@ -63,26 +60,38 @@
   const verifyOtpBtn = document.getElementById('ssVerifyOtpBtn');
   const authMsgEl = document.getElementById('ssAuthMsg');
 
-  const ownerEmailBadge = document.getElementById('ssOwnerEmail');
-  const logoutBtn = document.getElementById('ssLogoutBtn');
-  const slotMapLeft = document.getElementById('ssSlotMapLeft');
-  const slotMapRight = document.getElementById('ssSlotMapRight');
-  const selectedLabelEl = document.getElementById('ssSelectedLabel');
-  const swapBtn = document.getElementById('ssSwapBtn');
-  const clearSlotBtn = document.getElementById('ssClearSlotBtn');
-  const invSearchInput = document.getElementById('ssInvSearch');
-  const invCountEl = document.getElementById('ssInvCount');
-  const invCatsEl = document.getElementById('ssInvCats');
-  const inventoryEl = document.getElementById('ssInventory');
-  const accentRowEl = document.getElementById('ssAccentRow');
-  const nameInput = document.getElementById('ssItemName');
-  const hrefInput = document.getElementById('ssItemHref');
-  const noteInput = document.getElementById('ssItemNote');
-  const resetBtn = document.getElementById('ssResetBtn');
-  const saveBtn = document.getElementById('ssSaveBtn');
-  const saveStatusEl = document.getElementById('ssSaveStatus');
+  const hudEl = document.getElementById('studioDecorHud');
+  const hudStatusEl = document.getElementById('sdHudStatus');
+  const resetBtn = document.getElementById('sdResetBtn');
+  const logoutBtn = document.getElementById('sdLogoutBtn');
+  const cancelBtn = document.getElementById('sdCancelBtn');
+  const saveBtn = document.getElementById('sdSaveBtn');
 
-  if (!modal || !desk || !auth) return;
+  const dockEl = document.getElementById('studioDecorDock');
+  const slotBadgeEl = document.getElementById('sdSlotBadge');
+  const mobPrevBtn = document.getElementById('sdMobPrev');
+  const mobNextBtn = document.getElementById('sdMobNext');
+  const mobGroupLabelEl = document.getElementById('sdMobGroupLabel');
+  const tabItemsBtn = document.getElementById('sdTabItems');
+  const tabPropsBtn = document.getElementById('sdTabProps');
+  const searchWrapEl = document.getElementById('sdSearchWrap');
+  const invSearchInput = document.getElementById('sdInvSearch');
+  const invCountEl = document.getElementById('sdInvCount');
+  const clearSlotBtn = document.getElementById('sdClearSlotBtn');
+  const itemsPaneEl = document.getElementById('sdItemsPane');
+  const propsPaneEl = document.getElementById('sdPropsPane');
+  const invCatsEl = document.getElementById('sdInvCats');
+  const trayEl = document.getElementById('sdTray');
+  const accentRowEl = document.getElementById('sdAccentRow');
+  const nameInput = document.getElementById('sdItemName');
+  const hrefInput = document.getElementById('sdItemHref');
+  const noteInput = document.getElementById('sdItemNote');
+
+  const dragGhostEl = document.getElementById('studioDragGhost');
+  const dragPreviewEl = document.getElementById('sdDragPreview');
+  const dragLabelEl = document.getElementById('sdDragLabel');
+
+  if (!authModal || !hudEl || !dockEl || !desk || !auth) return;
 
   const ACCENTS = [
     '#d69952', '#b84a35', '#cf6a52', '#538679',
@@ -98,12 +107,15 @@
     return previewCache.get(obj.id);
   }
 
+  let isDecorating = false;
   let draftSlots = null;
   let originalSlots = null;
   let selectedKey = 'left-1-0';
-  let swapSourceKey = null;
+  let mobileGroup = 0;
+  let activeDockTab = 'items';
   let activeInvGroup = '전체';
   let invQuery = '';
+  let dirty = false;
 
   function setAuthMsg(text, isError = false) {
     if (!authMsgEl) return;
@@ -112,158 +124,190 @@
     authMsgEl.hidden = !text;
   }
 
-  function setSaveStatus(text, isError = false) {
-    if (!saveStatusEl) return;
-    saveStatusEl.textContent = text;
-    saveStatusEl.classList.toggle('is-error', isError);
+  function setHudStatus(text, isError = false) {
+    if (!hudStatusEl) return;
+    hudStatusEl.textContent = text || '소품을 책장으로 끌어놓거나 칸을 눌러 배치하세요';
+    hudStatusEl.classList.toggle('is-error', isError);
   }
 
-  function syncAuthView() {
-    const ok = auth.isOwner();
-    if (settingsBtn) settingsBtn.classList.toggle('is-owner', ok);
-    if (authGate) authGate.hidden = ok;
-    if (editorWrap) editorWrap.hidden = !ok;
-    if (ownerEmailBadge) {
-      ownerEmailBadge.textContent = auth.getEmail() ? `✦ ${auth.getEmail()}` : '✦ 주인장 인증됨';
-    }
-    if (ok && !draftSlots) {
-      originalSlots = desk.getSlots();
-      draftSlots = JSON.parse(JSON.stringify(originalSlots));
-      renderEditor();
-    }
+  function getSlotLabel(key) {
+    const meta = desk.SLOT_META.find(m => m.key === key);
+    return meta ? meta.label : key;
   }
 
-  function openStudioSettings() {
+  /* ── 2단계 인증 모달 열기 / 닫기 ────────────────────────────────────── */
+  function openAuthGate() {
+    setAuthMsg('');
+    if (otpRow) otpRow.hidden = true;
+    authModal.hidden = false;
+    authModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('gb-open');
+    requestAnimationFrame(() => authModal.classList.add('is-open'));
+    setTimeout(() => { if (passInput) passInput.focus(); }, 60);
+  }
+
+  function closeAuthGate() {
+    authModal.classList.remove('is-open');
+    authModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('gb-open');
+    setTimeout(() => {
+      if (!authModal.classList.contains('is-open')) authModal.hidden = true;
+    }, 240);
+  }
+
+  /* ── 실시간 게임형 꾸미기 모드 진입 / 종료 ──────────────────────────── */
+  function enterDecoratingMode() {
+    if (isDecorating) return;
+    closeAuthGate();
+    isDecorating = true;
+    dirty = false;
     originalSlots = desk.getSlots();
     draftSlots = JSON.parse(JSON.stringify(originalSlots));
-    swapSourceKey = null;
-    setSaveStatus('');
-    setAuthMsg('');
-    syncAuthView();
-    if (auth.isOwner()) renderEditor();
-    modal.hidden = false;
-    modal.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('gb-open');
-    requestAnimationFrame(() => modal.classList.add('is-open'));
-    setTimeout(() => {
-      if (!auth.isOwner() && passInput) passInput.focus();
-      else if (closeBtn) closeBtn.focus();
-    }, 60);
+    activeDockTab = 'items';
+    mobileGroup = 0;
+    selectedKey = desk.isWide() ? 'left-1-0' : desk.MOBILE_GROUPS[0].slots[0];
+
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    document.body.classList.add('is-decorating');
+    hudEl.hidden = false;
+    dockEl.hidden = false;
+    setHudStatus('소품을 위로 끌어놓거나 칸을 눌러 배치하세요');
+
+    desk.setDecoratorState({
+      active: true,
+      selectedKey,
+      hoverKey: null,
+      mobileGroup
+    });
+    renderDockUI();
   }
 
-  function closeStudioSettings(revertUnsaved = true) {
+  function exitDecoratingMode(revertUnsaved = true) {
+    if (!isDecorating) return;
+    isDecorating = false;
+    endDragVisuals();
     if (revertUnsaved && originalSlots) {
       desk.applySlots(originalSlots);
     }
-    swapSourceKey = null;
-    modal.classList.remove('is-open');
-    modal.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('gb-open');
-    setTimeout(() => {
-      if (!modal.classList.contains('is-open')) modal.hidden = true;
-    }, 240);
+    document.body.classList.remove('is-decorating');
+    hudEl.hidden = true;
+    dockEl.hidden = true;
+    desk.setDecoratorState({ active: false, hoverKey: null });
+  }
+
+  function openStudioSettings() {
+    if (isDecorating) {
+      exitDecoratingMode(true);
+      return;
+    }
+    if (auth.isOwner()) {
+      enterDecoratingMode();
+    } else {
+      openAuthGate();
+    }
   }
 
   window.openStudioSettings = openStudioSettings;
 
-  /* ── 12슬롯 미니 책장 맵 렌더링 ─────────────────────────────────────── */
-  function renderSlotMap() {
-    if (!slotMapLeft || !slotMapRight || !draftSlots) return;
-    slotMapLeft.innerHTML = '';
-    slotMapRight.innerHTML = '';
+  /* ── 하단 인벤토리 독 렌더링 ────────────────────────────────────────── */
+  function syncDockTab() {
+    const isItems = activeDockTab === 'items';
+    if (tabItemsBtn) {
+      tabItemsBtn.classList.toggle('is-active', isItems);
+      tabItemsBtn.setAttribute('aria-selected', String(isItems));
+    }
+    if (tabPropsBtn) {
+      tabPropsBtn.classList.toggle('is-active', !isItems);
+      tabPropsBtn.setAttribute('aria-selected', String(!isItems));
+    }
+    if (itemsPaneEl) itemsPaneEl.hidden = !isItems;
+    if (propsPaneEl) propsPaneEl.hidden = isItems;
+    if (searchWrapEl) searchWrapEl.hidden = !isItems;
+  }
 
-    for (const meta of desk.SLOT_META) {
-      const cfg = draftSlots[meta.key];
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'ss-slot';
-      if (meta.key === selectedKey) btn.classList.add('is-selected');
-      if (meta.key === swapSourceKey) btn.classList.add('is-swap-src');
-      if (!cfg) btn.classList.add('is-empty');
-
-      const preview = document.createElement('span');
-      preview.className = 'ss-slot-thumb';
-      if (cfg) {
-        preview.innerHTML = desk.renderPreviewSvg(cfg.object, cfg.accent);
-      } else {
-        preview.textContent = '+';
-      }
-
-      const cap = document.createElement('span');
-      cap.className = 'ss-slot-cap';
-      if (cfg) {
-        const cat = desk.CATALOG.find(o => o.id === cfg.object);
-        cap.textContent = cfg.name || (cat ? cat.label : cfg.object);
-      } else {
-        cap.textContent = '빈 칸';
-      }
-
-      btn.title = meta.label;
-      btn.append(preview, cap);
-      btn.addEventListener('click', () => {
-        if (swapSourceKey) {
-          if (swapSourceKey !== meta.key) {
-            const tmp = draftSlots[swapSourceKey];
-            draftSlots[swapSourceKey] = draftSlots[meta.key];
-            draftSlots[meta.key] = tmp;
-            desk.applySlots(draftSlots);
-            setSaveStatus('자리를 바꿨습니다. 저장을 눌러 반영하세요.');
-          }
-          selectedKey = meta.key;
-          swapSourceKey = null;
-          renderEditor();
-          return;
-        }
-        selectedKey = meta.key;
-        renderEditor();
+  function renderCategoryTabs() {
+    if (!invCatsEl) return;
+    invCatsEl.innerHTML = '';
+    for (const grp of INV_GROUPS) {
+      const count = grp === '전체'
+        ? desk.CATALOG.length
+        : desk.CATALOG.filter(o => o.group === grp).length;
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.role = 'tab';
+      tab.className = 'ss-inv-cat' + (activeInvGroup === grp ? ' is-active' : '');
+      tab.setAttribute('aria-selected', String(activeInvGroup === grp));
+      tab.textContent = `${grp} ${count}`;
+      tab.addEventListener('click', () => {
+        activeInvGroup = grp;
+        renderCategoryTabs();
+        renderTray();
       });
-
-      if (meta.key.startsWith('left-')) slotMapLeft.append(btn);
-      else slotMapRight.append(btn);
+      invCatsEl.append(tab);
     }
   }
 
-  /* ── 선택된 슬롯의 인벤토리 & 속성 폼 렌더링 ────────────────────────── */
-  function renderSelectedControls() {
-    if (!draftSlots) return;
-    const meta = desk.SLOT_META.find(m => m.key === selectedKey);
+  function renderTray() {
+    if (!trayEl || !draftSlots) return;
     const cfg = draftSlots[selectedKey];
-    if (selectedLabelEl) {
-      selectedLabelEl.textContent = swapSourceKey
-        ? `자리 바꿀 칸을 위 책장에서 클릭하세요 (${meta ? meta.label : ''})`
-        : (meta ? meta.label : selectedKey);
+    const q = invQuery.trim().toLowerCase();
+    const list = desk.CATALOG.filter(obj => {
+      if (activeInvGroup !== '전체' && obj.group !== activeInvGroup) return false;
+      if (!q) return true;
+      return obj.label.toLowerCase().includes(q)
+        || obj.group.toLowerCase().includes(q)
+        || obj.id.toLowerCase().includes(q);
+    });
+
+    if (invCountEl) {
+      invCountEl.textContent = q || activeInvGroup !== '전체'
+        ? `${list.length}/${desk.CATALOG.length}`
+        : `${desk.CATALOG.length}`;
     }
-    if (swapBtn) {
-      swapBtn.classList.toggle('is-active', Boolean(swapSourceKey));
-      swapBtn.textContent = swapSourceKey ? '바꾸기 취소' : '자리 바꾸기';
+
+    trayEl.innerHTML = '';
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'sd-tray-empty';
+      empty.textContent = '일치하는 소품이 없습니다.';
+      trayEl.append(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (const obj of list) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'sd-item-card';
+      if (cfg && cfg.object === obj.id) card.classList.add('is-picked');
+      card.dataset.objId = obj.id;
+      card.title = `${obj.label} · 클릭 또는 책장으로 드래그`;
+
+      const thumb = document.createElement('span');
+      thumb.className = 'sd-item-thumb';
+      thumb.innerHTML = getThumbSvg(obj);
+
+      const lbl = document.createElement('span');
+      lbl.className = 'sd-item-label';
+      lbl.textContent = obj.label;
+
+      card.append(thumb, lbl);
+      attachTrayCardPointer(card, obj);
+      frag.append(card);
+    }
+    trayEl.append(frag);
+  }
+
+  function renderSelectedProps() {
+    if (!draftSlots) return;
+    const cfg = draftSlots[selectedKey];
+    if (slotBadgeEl) slotBadgeEl.textContent = getSlotLabel(selectedKey);
+    if (mobGroupLabelEl) {
+      const grp = desk.MOBILE_GROUPS[mobileGroup];
+      mobGroupLabelEl.textContent = `${grp.label} (${mobileGroup + 1}/4)`;
     }
     if (clearSlotBtn) clearSlotBtn.disabled = !cfg;
 
-    // 카테고리 탭 바 렌더링
-    if (invCatsEl) {
-      invCatsEl.innerHTML = '';
-      for (const grp of INV_GROUPS) {
-        const count = grp === '전체'
-          ? desk.CATALOG.length
-          : desk.CATALOG.filter(o => o.group === grp).length;
-        const tab = document.createElement('button');
-        tab.type = 'button';
-        tab.role = 'tab';
-        tab.className = 'ss-inv-cat' + (activeInvGroup === grp ? ' is-active' : '');
-        tab.setAttribute('aria-selected', String(activeInvGroup === grp));
-        tab.textContent = `${grp} ${count}`;
-        tab.addEventListener('click', () => {
-          activeInvGroup = grp;
-          renderInventoryGrid();
-          renderCategoryTabsState();
-        });
-        invCatsEl.append(tab);
-      }
-    }
-
-    renderInventoryGrid();
-
-    // 포인트 색상 팔레트
     if (accentRowEl) {
       accentRowEl.innerHTML = '';
       const curAccent = cfg ? cfg.accent : '';
@@ -277,141 +321,352 @@
         sw.addEventListener('click', () => {
           if (!draftSlots[selectedKey]) return;
           draftSlots[selectedKey].accent = hex;
+          dirty = true;
           desk.applySlots(draftSlots);
-          renderEditor();
+          renderSelectedProps();
         });
         accentRowEl.append(sw);
       }
     }
 
-    // 이름표 · 링크 · 메모 입력값 동기화
     const disabled = !cfg;
     if (nameInput) { nameInput.value = cfg ? cfg.name : ''; nameInput.disabled = disabled; }
     if (hrefInput) { hrefInput.value = cfg ? cfg.href : ''; hrefInput.disabled = disabled; }
     if (noteInput) { noteInput.value = cfg ? cfg.note : ''; noteInput.disabled = disabled; }
   }
 
-  function renderCategoryTabsState() {
-    if (!invCatsEl) return;
-    [...invCatsEl.children].forEach((btn, idx) => {
-      const active = INV_GROUPS[idx] === activeInvGroup;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-selected', String(active));
-    });
+  function renderDockUI() {
+    syncDockTab();
+    renderCategoryTabs();
+    renderTray();
+    renderSelectedProps();
   }
 
-  function renderInventoryGrid() {
-    if (!inventoryEl || !draftSlots) return;
-    const cfg = draftSlots[selectedKey];
-    const q = invQuery.trim().toLowerCase();
-    const list = desk.CATALOG.filter(obj => {
-      if (activeInvGroup !== '전체' && obj.group !== activeInvGroup) return false;
-      if (!q) return true;
-      return obj.label.toLowerCase().includes(q)
-        || obj.group.toLowerCase().includes(q)
-        || obj.id.toLowerCase().includes(q);
-    });
+  /* ── 배치 & 슬롯 조작 헬퍼 ──────────────────────────────────────────── */
+  function selectSlot(slotKey) {
+    selectedKey = slotKey;
+    desk.setDecoratorState({ selectedKey });
+    renderSelectedProps();
+    // 하단 트레이의 선택 표시만 빠르게 동기화
+    const curObj = draftSlots && draftSlots[selectedKey] ? draftSlots[selectedKey].object : null;
+    if (trayEl) {
+      for (const card of trayEl.querySelectorAll('.sd-item-card')) {
+        card.classList.toggle('is-picked', card.dataset.objId === curObj);
+      }
+    }
+  }
 
-    if (invCountEl) {
-      invCountEl.textContent = q || activeInvGroup !== '전체'
-        ? `${list.length} / ${desk.CATALOG.length}`
-        : `${desk.CATALOG.length}종`;
+  function placeObjectInSlot(slotKey, obj) {
+    if (!draftSlots || !slotKey || !obj) return;
+    const prev = draftSlots[slotKey];
+    draftSlots[slotKey] = {
+      id: (prev && prev.id) || `slot-${slotKey}`,
+      object: obj.id,
+      name: prev ? prev.name : '',
+      href: prev ? prev.href : '',
+      note: prev ? prev.note : '',
+      accent: obj.accent
+    };
+    selectedKey = slotKey;
+    dirty = true;
+    desk.setDecoratorState({ selectedKey, hoverKey: null });
+    desk.applySlots(draftSlots);
+    setHudStatus(`${getSlotLabel(slotKey)}에 '${obj.label}' 배치됨 · 저장을 눌러 확정하세요`);
+    renderSelectedProps();
+    if (trayEl) {
+      for (const card of trayEl.querySelectorAll('.sd-item-card')) {
+        card.classList.toggle('is-picked', card.dataset.objId === obj.id);
+      }
+    }
+  }
+
+  function moveOrSwapSlot(fromKey, toKey) {
+    if (!draftSlots || !fromKey || !toKey || fromKey === toKey) return;
+    const tmp = draftSlots[fromKey];
+    draftSlots[fromKey] = draftSlots[toKey];
+    draftSlots[toKey] = tmp;
+    selectedKey = toKey;
+    dirty = true;
+    desk.setDecoratorState({ selectedKey, hoverKey: null });
+    desk.applySlots(draftSlots);
+    setHudStatus(`${getSlotLabel(fromKey)} ↔ ${getSlotLabel(toKey)} 이동됨 · 저장을 눌러 확정하세요`);
+    renderSelectedProps();
+  }
+
+  function clearSlot(slotKey) {
+    if (!draftSlots || !draftSlots[slotKey]) return;
+    draftSlots[slotKey] = null;
+    selectedKey = slotKey;
+    dirty = true;
+    desk.setDecoratorState({ selectedKey, hoverKey: null });
+    desk.applySlots(draftSlots);
+    setHudStatus(`${getSlotLabel(slotKey)} 칸을 비웠습니다 · 저장을 눌러 확정하세요`);
+    renderSelectedProps();
+    if (trayEl) {
+      for (const card of trayEl.querySelectorAll('.sd-item-card')) {
+        card.classList.remove('is-picked');
+      }
+    }
+  }
+
+  /* ── 실시간 드래그 & 드롭 엔진 (PC 마우스 + 모바일 터치 공용) ────────── */
+  let drag = null;
+
+  function showDragGhost(objId, accent, label, x, y, isTouch) {
+    if (!dragGhostEl) return;
+    if (dragPreviewEl) dragPreviewEl.innerHTML = desk.renderPreviewSvg(objId, accent);
+    if (dragLabelEl) dragLabelEl.textContent = label;
+    dragGhostEl.hidden = false;
+    moveDragGhost(x, y, isTouch);
+  }
+
+  function moveDragGhost(x, y, isTouch) {
+    if (!dragGhostEl) return;
+    const offsetY = isTouch ? 48 : 16;
+    dragGhostEl.style.left = `${x}px`;
+    dragGhostEl.style.top = `${y - offsetY}px`;
+  }
+
+  function endDragVisuals() {
+    if (dragGhostEl) {
+      dragGhostEl.hidden = true;
+      dragGhostEl.classList.remove('is-over-slot', 'is-over-remove');
+    }
+    if (dockEl) dockEl.classList.remove('is-drop-remove');
+    desk.setDecoratorState({ hoverKey: null });
+    drag = null;
+  }
+
+  function isPointOverDock(x, y) {
+    if (!dockEl || dockEl.hidden) return false;
+    const r = dockEl.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  }
+
+  function handleGlobalPointerMove(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    const isTouch = e.pointerType === 'touch';
+
+    if (!drag.active) {
+      if (drag.source === 'tray') {
+        if (isTouch) {
+          // 모바일 터치: 좌우 스와이프는 인벤토리 가로 스크롤로 양보, 위로 끌어올리면 드래그 시작!
+          if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) {
+            drag = null;
+            return;
+          }
+          if (dy < -14 && Math.abs(dy) > Math.abs(dx) * 1.1) {
+            drag.active = true;
+            showDragGhost(drag.obj.id, drag.obj.accent, drag.obj.label, e.clientX, e.clientY, true);
+          } else {
+            return;
+          }
+        } else {
+          if (Math.hypot(dx, dy) > 6) {
+            drag.active = true;
+            showDragGhost(drag.obj.id, drag.obj.accent, drag.obj.label, e.clientX, e.clientY, false);
+          } else {
+            return;
+          }
+        }
+      } else if (drag.source === 'slot') {
+        if (Math.hypot(dx, dy) > 8) {
+          drag.active = true;
+          showDragGhost(drag.obj.id, drag.accent, drag.label, e.clientX, e.clientY, isTouch);
+        } else {
+          return;
+        }
+      }
     }
 
-    inventoryEl.innerHTML = '';
-    if (!list.length) {
-      const empty = document.createElement('div');
-      empty.className = 'ss-inv-empty';
-      empty.textContent = '일치하는 소품이 없습니다. 다른 검색어나 카테고리를 선택해 보세요.';
-      inventoryEl.append(empty);
+    if (drag.active) {
+      e.preventDefault();
+      moveDragGhost(e.clientX, e.clientY, isTouch);
+      const hitY = e.clientY - (isTouch ? 34 : 0);
+      const slotKey = desk.getSlotKeyAtPoint(e.clientX, hitY);
+      const overDock = drag.source === 'slot' && !slotKey && isPointOverDock(e.clientX, e.clientY);
+
+      drag.hoverKey = slotKey;
+      drag.overDock = overDock;
+      desk.setDecoratorState({ hoverKey: slotKey });
+
+      if (dragGhostEl) {
+        dragGhostEl.classList.toggle('is-over-slot', Boolean(slotKey));
+        dragGhostEl.classList.toggle('is-over-remove', overDock);
+      }
+      if (dragLabelEl) {
+        dragLabelEl.textContent = overDock
+          ? '놓아서 비우기'
+          : (slotKey ? `${getSlotLabel(slotKey)}에 놓기` : drag.label);
+      }
+      if (dockEl) dockEl.classList.toggle('is-drop-remove', overDock);
+    }
+  }
+
+  function handleGlobalPointerUp(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const current = drag;
+    const wasActive = current.active;
+    const hoverKey = current.hoverKey;
+    const overDock = current.overDock;
+    endDragVisuals();
+
+    if (!wasActive) {
+      // 드래그가 아닌 가벼운 탭/클릭 동작
+      if (current.source === 'tray') {
+        placeObjectInSlot(selectedKey, current.obj);
+      } else if (current.source === 'slot') {
+        selectSlot(current.fromKey);
+      }
       return;
     }
 
-    const frag = document.createDocumentFragment();
-    for (const obj of list) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'ss-inv-item';
-      if (cfg && cfg.object === obj.id) card.classList.add('is-picked');
-      card.title = `${obj.label} (${obj.group})`;
-
-      const thumb = document.createElement('span');
-      thumb.className = 'ss-inv-thumb';
-      thumb.innerHTML = getThumbSvg(obj);
-
-      const lbl = document.createElement('span');
-      lbl.className = 'ss-inv-label';
-      lbl.textContent = obj.label;
-
-      card.append(thumb, lbl);
-      card.addEventListener('click', () => {
-        const prev = draftSlots[selectedKey];
-        draftSlots[selectedKey] = {
-          id: (prev && prev.id) || `slot-${selectedKey}`,
-          object: obj.id,
-          name: prev ? prev.name : '',
-          href: prev ? prev.href : '',
-          note: prev ? prev.note : '',
-          accent: obj.accent
-        };
-        desk.applySlots(draftSlots);
-        setSaveStatus('미리보기 반영됨 · 저장을 눌러 확정하세요.');
-        renderEditor();
-      });
-      frag.append(card);
+    if (current.source === 'tray' && hoverKey) {
+      placeObjectInSlot(hoverKey, current.obj);
+    } else if (current.source === 'slot') {
+      if (hoverKey && hoverKey !== current.fromKey) {
+        moveOrSwapSlot(current.fromKey, hoverKey);
+      } else if (overDock) {
+        clearSlot(current.fromKey);
+      }
     }
-    inventoryEl.append(frag);
   }
 
-  function renderEditor() {
-    renderSlotMap();
-    renderSelectedControls();
+  window.addEventListener('pointermove', handleGlobalPointerMove, { passive: false });
+  window.addEventListener('pointerup', handleGlobalPointerUp);
+  window.addEventListener('pointercancel', () => { if (drag) endDragVisuals(); });
+
+  function attachTrayCardPointer(card, obj) {
+    card.addEventListener('dragstart', e => e.preventDefault());
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        placeObjectInSlot(selectedKey, obj);
+      }
+    });
+    card.addEventListener('pointerdown', e => {
+      if (!isDecorating || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      drag = {
+        source: 'tray',
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        active: false,
+        obj,
+        label: obj.label,
+        hoverKey: null,
+        overDock: false
+      };
+    });
+  }
+
+  // 실제 책장 SVG 위 슬롯 클릭(선택) 및 드래그(자리 이동 / 아래 독으로 끌어 비우기)
+  const svgEl = desk.getSvg();
+  if (svgEl) {
+    svgEl.addEventListener('pointerdown', e => {
+      if (!isDecorating || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const slotEl = e.target.closest('.decor-slot[data-slot-key]');
+      if (!slotEl) return;
+      const slotKey = slotEl.dataset.slotKey;
+      const cfg = draftSlots && draftSlots[slotKey];
+      if (!cfg) {
+        selectSlot(slotKey);
+        return;
+      }
+      const cat = desk.CATALOG.find(o => o.id === cfg.object) || { id: cfg.object, label: cfg.object, accent: cfg.accent };
+      drag = {
+        source: 'slot',
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        active: false,
+        fromKey: slotKey,
+        obj: cat,
+        accent: cfg.accent || cat.accent,
+        label: cfg.name || cat.label,
+        hoverKey: null,
+        overDock: false
+      };
+    });
+  }
+
+  // PC 마우스 휠로 하단 가로 인벤토리 바 편하게 스크롤
+  if (trayEl) {
+    trayEl.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        trayEl.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+  }
+
+  /* ── 컨트롤 이벤트 바인딩 ───────────────────────────────────────────── */
+  if (tabItemsBtn) {
+    tabItemsBtn.addEventListener('click', () => {
+      activeDockTab = 'items';
+      syncDockTab();
+    });
+  }
+  if (tabPropsBtn) {
+    tabPropsBtn.addEventListener('click', () => {
+      activeDockTab = 'props';
+      syncDockTab();
+      renderSelectedProps();
+    });
   }
 
   if (invSearchInput) {
     invSearchInput.addEventListener('input', () => {
       invQuery = invSearchInput.value;
-      renderInventoryGrid();
+      renderTray();
     });
   }
 
-  function bindField(el, field) {
+  function shiftMobileGroup(delta) {
+    mobileGroup = (mobileGroup + delta + desk.MOBILE_GROUPS.length) % desk.MOBILE_GROUPS.length;
+    const grp = desk.MOBILE_GROUPS[mobileGroup];
+    if (!grp.slots.includes(selectedKey)) {
+      selectedKey = grp.slots[0];
+    }
+    desk.setDecoratorState({ mobileGroup, selectedKey });
+    renderSelectedProps();
+  }
+  if (mobPrevBtn) mobPrevBtn.addEventListener('click', () => shiftMobileGroup(-1));
+  if (mobNextBtn) mobNextBtn.addEventListener('click', () => shiftMobileGroup(1));
+
+  if (clearSlotBtn) clearSlotBtn.addEventListener('click', () => clearSlot(selectedKey));
+
+  function bindPropField(el, field) {
     if (!el) return;
     el.addEventListener('input', () => {
       if (!draftSlots || !draftSlots[selectedKey]) return;
       draftSlots[selectedKey][field] = el.value;
+      dirty = true;
       desk.applySlots(draftSlots);
-      renderSlotMap();
     });
   }
-  bindField(nameInput, 'name');
-  bindField(hrefInput, 'href');
-  bindField(noteInput, 'note');
-
-  if (swapBtn) {
-    swapBtn.addEventListener('click', () => {
-      swapSourceKey = swapSourceKey ? null : selectedKey;
-      renderEditor();
-    });
-  }
-
-  if (clearSlotBtn) {
-    clearSlotBtn.addEventListener('click', () => {
-      if (!draftSlots || !draftSlots[selectedKey]) return;
-      draftSlots[selectedKey] = null;
-      desk.applySlots(draftSlots);
-      setSaveStatus('인벤토리로 내렸습니다. 저장을 눌러 확정하세요.');
-      renderEditor();
-    });
-  }
+  bindPropField(nameInput, 'name');
+  bindPropField(hrefInput, 'href');
+  bindPropField(noteInput, 'note');
 
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
       if (!confirm('책장 배치를 처음 기본 구성으로 되돌릴까요?')) return;
       draftSlots = desk.getDefaultSlots();
+      dirty = true;
       desk.applySlots(draftSlots);
-      setSaveStatus('기본 배치로 되돌렸습니다. 저장을 눌러 확정하세요.');
-      renderEditor();
+      setHudStatus('기본 배치로 되돌렸습니다 · 저장을 눌러 확정하세요');
+      renderSelectedProps();
+      renderTray();
+    });
+  }
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', () => {
+      if (dirty && !confirm('저장하지 않은 변경을 취소하고 나갈까요?')) return;
+      exitDecoratingMode(true);
     });
   }
 
@@ -421,17 +676,21 @@
       saveBtn.disabled = true;
       const prev = saveBtn.textContent;
       saveBtn.textContent = '저장 중...';
-      setSaveStatus('');
+      setHudStatus('책장 배치를 저장하는 중...');
       try {
         await auth.sbFetch('rpc/studio_save_shelf', {
           method: 'POST',
           body: JSON.stringify({ p_slots: draftSlots })
         }, true);
         originalSlots = JSON.parse(JSON.stringify(draftSlots));
+        dirty = false;
         desk.applySlots(originalSlots);
-        setSaveStatus('저장 완료! 모든 방문객에게 바로 반영됩니다.');
+        setHudStatus('저장 완료! 모든 방문객에게 바로 반영됩니다.');
+        setTimeout(() => {
+          if (isDecorating && !dirty) exitDecoratingMode(false);
+        }, 700);
       } catch (err) {
-        setSaveStatus(`저장 실패: ${err.message}`, true);
+        setHudStatus(`저장 실패: ${err.message}`, true);
       } finally {
         saveBtn.disabled = false;
         saveBtn.textContent = prev;
@@ -439,7 +698,14 @@
     });
   }
 
-  // 1단계 비밀번호 → 2단계 이메일 OTP 로그인 핸들러
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      auth.logout();
+      exitDecoratingMode(true);
+    });
+  }
+
+  /* ── 1단계 비밀번호 → 2단계 이메일 OTP 로그인 ───────────────────────── */
   async function handleStart2FA() {
     if (!passInput || !sendOtpBtn) return;
     setAuthMsg('');
@@ -476,7 +742,7 @@
       otpInput.value = '';
       if (otpRow) otpRow.hidden = true;
       setAuthMsg('');
-      syncAuthView();
+      enterDecoratingMode();
     } catch (err) {
       setAuthMsg(err.message, true);
     } finally {
@@ -491,27 +757,26 @@
     });
   }
 
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
-      auth.logout();
-      closeStudioSettings(true);
-    });
-  }
-
   if (settingsBtn) settingsBtn.addEventListener('click', openStudioSettings);
-  if (closeBtn) closeBtn.addEventListener('click', () => closeStudioSettings(true));
-  modal.addEventListener('click', e => {
-    if (e.target === modal) closeStudioSettings(true);
+  if (authCloseBtn) authCloseBtn.addEventListener('click', closeAuthGate);
+  authModal.addEventListener('click', e => {
+    if (e.target === authModal) closeAuthGate();
   });
+
   addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      if (!modal.hidden) closeStudioSettings(true);
-      else if (noteModal && !noteModal.hidden) closeStudioNote();
+      if (isDecorating) {
+        if (!dirty || confirm('저장하지 않은 변경을 취소하고 나갈까요?')) exitDecoratingMode(true);
+      } else if (!authModal.hidden) {
+        closeAuthGate();
+      } else if (noteModal && !noteModal.hidden) {
+        closeStudioNote();
+      }
     }
   });
 
   auth.onChange(({ isOwner }) => {
     if (settingsBtn) settingsBtn.classList.toggle('is-owner', isOwner);
-    if (!modal.hidden) syncAuthView();
+    if (!isOwner && isDecorating) exitDecoratingMode(true);
   });
 })();
