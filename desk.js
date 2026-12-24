@@ -1481,8 +1481,9 @@
       const clockW = clamp(boardW * .70, 98, 130);
       const clockH = clamp(clockW * .31, 32, 42);
       const boardH = clamp(winOuterH * .58, 168, 226);
+      const clockGap = clamp(winOuterH * .095, 34, 44);
       const clockY = winTop;
-      const boardY = Math.max(clockY + clockH + 46, winTop + winOuterH - boardH - 18);
+      const boardY = clockY + clockH + clockGap;
 
       clockBox = {
         x: boardX + (boardW - clockW) / 2,
