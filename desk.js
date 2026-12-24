@@ -1180,30 +1180,24 @@
     '9': [1, 1, 1, 1, 0, 1, 1]
   };
 
-  function getClockDigits12(h) {
+  function getClockDigits24(h) {
     const h24 = Math.floor(h) % 24;
     const mm = Math.floor((h - Math.floor(h)) * 60);
-    const isPm = h24 >= 12;
-    const h12 = h24 % 12 || 12;
-    const hh = String(h12).padStart(2, ' ');
+    const hh = String(h24).padStart(2, '0');
     const ms = String(mm).padStart(2, '0');
-    return { chars: [hh[0], hh[1], ms[0], ms[1]], isPm };
+    return [hh[0], hh[1], ms[0], ms[1]];
   }
 
   function updateWallClockDisplay(h) {
     const rootClock = svg.querySelector('.wall-clock');
     if (!rootClock) return;
-    const { chars, isPm } = getClockDigits12(h);
+    const chars = getClockDigits24(h);
     for (const seg of rootClock.querySelectorAll('.seg-live')) {
       const d = Number(seg.dataset.d);
       const s = Number(seg.dataset.s);
       const mask = DIGIT_MASKS[chars[d]] || DIGIT_MASKS[' '];
       seg.setAttribute('visibility', mask[s] ? 'visible' : 'hidden');
     }
-    const amEl = rootClock.querySelector('.led-am');
-    const pmEl = rootClock.querySelector('.led-pm');
-    if (amEl) amEl.classList.toggle('is-on', !isPm);
-    if (pmEl) pmEl.classList.toggle('is-on', isPm);
   }
 
   function buildWallClock(c, compact) {
@@ -1215,16 +1209,16 @@
     const gh = Math.max(15, h - frameW * 2);
     const grx = compact ? 2.5 : 3.5;
 
-    // 148 x 46 정규화 LED 디스플레이 좌표계
-    const dispW = 148, dispH = 46;
-    const padX = Math.max(4, gw * .055);
-    const padY = Math.max(3, gh * .11);
+    // 126 x 46 정규화 24시간 LED 디스플레이 좌표계 (AM/PM 제거로 숫자 4자리 크게 중앙 정렬)
+    const dispW = 126, dispH = 46;
+    const padX = Math.max(4, gw * .065);
+    const padY = Math.max(2.5, gh * .11);
     const sc = Math.min((gw - padX * 2) / dispW, (gh - padY * 2) / dispH);
     const ox = gx + (gw - dispW * sc) / 2;
     const oy = gy + (gh - dispH * sc) / 2;
 
-    const digitXs = [26, 54, 92, 120];
-    const { chars, isPm } = getClockDigits12(realHour());
+    const digitXs = [4, 32, 72, 100];
+    const chars = getClockDigits24(realHour());
 
     const renderDigitsLayer = (isGhost) => digitXs.map((dx, di) => {
       const mask = DIGIT_MASKS[chars[di]] || DIGIT_MASKS[' '];
@@ -1236,8 +1230,8 @@
     }).join('');
 
     const colonMarkup = `
-      <rect x="81.6" y="13.2" width="3.8" height="3.8" rx="1" transform="skewX(-4)"/>
-      <rect x="81.6" y="28.6" width="3.8" height="3.8" rx="1" transform="skewX(-4)"/>`;
+      <rect x="61.6" y="13.2" width="3.8" height="3.8" rx="1" transform="skewX(-4)"/>
+      <rect x="61.6" y="28.6" width="3.8" height="3.8" rx="1" transform="skewX(-4)"/>`;
 
     return `<g class="wall-clock" pointer-events="none" aria-hidden="true">
       <!-- 벽면 입체 그림자 -->
@@ -1253,16 +1247,13 @@
       <rect x="${f(gx)}" y="${f(gy)}" width="${f(gw)}" height="${f(Math.min(7, gh * .22))}" rx="${f(grx)}" fill="#04070a" opacity=".55"/>
       <!-- 7-세그먼트 LED 디스플레이 -->
       <g clip-path="url(#clockGlassClip)">
-        <ellipse class="led-bloom" cx="${f(gx + gw * .55)}" cy="${f(gy + gh * .52)}" rx="${f(gw * .42)}" ry="${f(gh * .48)}" fill="url(#ledHalo)"/>
+        <ellipse class="led-bloom" cx="${f(gx + gw * .5)}" cy="${f(gy + gh * .52)}" rx="${f(gw * .44)}" ry="${f(gh * .48)}" fill="url(#ledHalo)"/>
         <g transform="translate(${f(ox)} ${f(oy)}) scale(${f(sc)})">
           <!-- 꺼진 88:88 세그먼트 잔상 -->
           <g class="led-ghost" fill="#eef4ff" opacity=".065">
             ${renderDigitsLayer(true)}
             ${colonMarkup}
           </g>
-          <!-- AM / PM 미니 인디케이터 -->
-          <text class="led-meridiem led-am${!isPm ? ' is-on' : ''}" x="11" y="18.5" font-size="10.2" text-anchor="middle">AM</text>
-          <text class="led-meridiem led-pm${isPm ? ' is-on' : ''}" x="11" y="34.5" font-size="10.2" text-anchor="middle">PM</text>
           <!-- 켜진 화이트 LED 글로우 레이어 -->
           <g class="led-glow-layer" fill="#ffffff" filter="url(#ledBlur)">
             ${renderDigitsLayer(false)}
@@ -1487,22 +1478,22 @@
       wy = winTop + winFrame;
 
       const boardX = winOuterLeft + winOuterW + curtainBand + wallGap;
-      const clockW = clamp(boardW * .78, 108, 146);
-      const clockH = clamp(clockW * .30, 34, 44);
-      const clockGap = clamp(winOuterH * .115, 36, 48);
-      const boardH = clamp(winOuterH * .60, 170, 232);
-      const rightColH = clockH + clockGap + boardH;
-      const rightColTop = winTop + Math.max(2, (winOuterH - rightColH) * .30);
+      const clockW = clamp(boardW * .74, 102, 138);
+      const clockH = clamp(clockW * .31, 34, 44);
+      const clockGap = clamp(winOuterH * .165, 52, 72);
+      const boardH = clamp(winOuterH * .58, 168, 226);
+      const clockY = Math.max(stageTop + 10, winTop - 6);
+      const clockX = Math.min(centerR - clockW - 4, boardX + boardW - clockW + 14);
 
       clockBox = {
-        x: boardX + boardW - clockW + 4,
-        y: rightColTop,
+        x: clockX,
+        y: clockY,
         w: clockW,
         h: clockH
       };
       boardBox = {
         x: boardX,
-        y: rightColTop + clockH + clockGap,
+        y: clockY + clockH + clockGap,
         w: boardW,
         h: boardH
       };
@@ -1526,13 +1517,13 @@
       wy = winTop + winFrame;
 
       const boardX = shelfX + shelfW - boardW;
-      const clockW = clamp(boardW * .82, 84, 128);
-      const clockH = clamp(clockW * .32, 27, 37);
-      const clockGap = 25;
-      const boardH = clamp(winOuterH - clockH - clockGap - 8, 134, 178);
+      const clockW = clamp(boardW * .78, 80, 122);
+      const clockH = clamp(clockW * .33, 27, 37);
+      const clockGap = 28;
+      const boardH = clamp(winOuterH - clockH - clockGap - 4, 132, 176);
       clockBox = {
         x: boardX + boardW - clockW,
-        y: winTop - 2,
+        y: winTop - 3,
         w: clockW,
         h: clockH
       };
