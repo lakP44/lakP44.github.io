@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261224z">
+<link rel="stylesheet" href="style.css?v=20261224aa">
 </head>
 <body>
 <header class="site-header">
@@ -288,11 +288,14 @@
           <span class="gb-total" id="sbCount">0권</span>
         </div>
       </div>
-      <button type="button" class="gb-icon-btn gb-close-btn" id="sbCloseBtn" aria-label="책 리스트 닫기">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-          <path d="M5 5l10 10M15 5 5 15"/>
-        </svg>
-      </button>
+      <div class="gb-header-actions">
+        <button type="button" class="gb-btn-secondary" id="sbEditBtn" hidden>책 편집</button>
+        <button type="button" class="gb-icon-btn gb-close-btn" id="sbCloseBtn" aria-label="책 리스트 닫기">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 5l10 10M15 5 5 15"/>
+          </svg>
+        </button>
+      </div>
     </header>
     <p class="sb-intro" id="sbIntro" hidden></p>
     <div class="sb-shelf-box" id="sbShelfBox">
@@ -352,7 +355,7 @@
     </div>
 
     <footer class="ss-footer">
-      <span class="gb-status">변경 내용은 위 책장에 즉시 반영됩니다 · 꾸미기 바에서 '저장'을 눌러 확정하세요</span>
+      <span class="gb-status" id="sbeFooterStatus">변경 내용은 위 책장에 즉시 반영됩니다 · 꾸미기 바에서 '저장'을 눌러 확정하세요</span>
       <button type="button" class="gb-btn-secondary" id="sbeDoneBtn">완료</button>
     </footer>
   </div>
@@ -464,12 +467,12 @@
   <span class="sd-drag-label" id="sdDragLabel"></span>
 </div>
 
-<script src="studio-auth.js?v=20261224z"></script>
-<script src="motion.js?v=20261224z"></script>
-<script src="studio-objects.js?v=20261224z"></script>
-<script src="desk.js?v=20261224z"></script>
-<script src="guestbook.js?v=20261224z"></script>
-<script src="studio-editor.js?v=20261224z"></script>
-<script src="studio-audio.js?v=20261224z"></script>
+<script src="studio-auth.js?v=20261224aa"></script>
+<script src="motion.js?v=20261224aa"></script>
+<script src="studio-objects.js?v=20261224aa"></script>
+<script src="desk.js?v=20261224aa"></script>
+<script src="guestbook.js?v=20261224aa"></script>
+<script src="studio-editor.js?v=20261224aa"></script>
+<script src="studio-audio.js?v=20261224aa"></script>
 </body>
 </html>

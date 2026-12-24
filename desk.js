@@ -2317,7 +2317,7 @@
       const isExt = /^https?:\/\//i.test(href);
       const id = cfg.id || `slot-${slotKey}`;
       const num = String(orderIdx + 1).padStart(2, '0');
-      const hasBooksPopup = isBookshelf && (books.length > 0 || Boolean(name) || Boolean(note)) && !href;
+      const hasBooksPopup = isBookshelf && !href;
       const interactive = Boolean(href || note || hasBooksPopup);
       return {
         id,
