@@ -2301,7 +2301,13 @@
       }
       const AUDIO_PROPS = new Set(['turntable', 'radio', 'musicbox']);
       if (!item.href && !item.note && !item.hasBooksPopup && AUDIO_PROPS.has(type)) {
-        return `<g class="shelf-item shelf-audio-item${extraClass}" role="button" tabindex="0" data-audio-toggle="1" aria-label="${esc(item.ariaLabel)} 배경음 켜고 끄기">
+        const audioLabel = type === 'turntable'
+          ? `${item.ariaLabel} 음악 재생 및 정지`
+          : `${item.ariaLabel} 배경음 켜고 끄기`;
+        const isPressed = type === 'turntable'
+          ? Boolean(window.studioAudio && window.studioAudio.isLpPlaying && window.studioAudio.isLpPlaying())
+          : Boolean(window.studioAudio && window.studioAudio.isPlaying && window.studioAudio.isPlaying());
+        return `<g class="shelf-item shelf-audio-item${extraClass}" role="button" tabindex="0" data-audio-toggle="1" data-audio-prop="${esc(type)}" aria-pressed="${isPressed}" aria-label="${esc(audioLabel)}">
           ${bayHit(subBay)}${baySpot(subBay, parentBay.id)}${objSvg}${plateMarkup}${bayRing(subBay)}
         </g>`;
       }
@@ -2952,8 +2958,14 @@
     }
 
     for (const audioNode of svg.querySelectorAll('g[data-audio-toggle="1"]')) {
+      const isTurntable = audioNode.dataset.audioProp === 'turntable';
       const toggleBgm = () => {
-        if (window.studioAudio && typeof window.studioAudio.toggle === 'function') window.studioAudio.toggle();
+        if (!window.studioAudio) return;
+        if (isTurntable && typeof window.studioAudio.toggleLp === 'function') {
+          window.studioAudio.toggleLp();
+        } else if (typeof window.studioAudio.toggle === 'function') {
+          window.studioAudio.toggle();
+        }
       };
       audioNode.onclick = toggleBgm;
       audioNode.onkeydown = e => {

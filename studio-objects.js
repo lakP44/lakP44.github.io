@@ -660,16 +660,72 @@
     /* ── 5. 음악 · 취미 (11종) ─────────────────────────────────────────── */
     turntable(bay, item) {
       const a = esc(item.accent || '#cf6a52');
-      return wrap(bay, 220, 142, `
-        <rect x="-96" y="-56" width="192" height="50" rx="8" fill="url(#shelfFrame)"/>
-        <rect x="-90" y="-50" width="180" height="38" rx="5" fill="#232c36"/>
-        <ellipse cx="-16" cy="-58" rx="64" ry="14" fill="#151920"/>
-        <ellipse cx="-16" cy="-58" rx="20" ry="5" fill="${a}"/>
-        <circle cx="-16" cy="-58" r="3" fill="#e5d9c3"/>
-        <path d="M68 -60 L32 -48" stroke="url(#brass)" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="68" cy="-60" r="8" fill="url(#brass)"/>
-        <rect x="-78" y="-6" width="22" height="6" rx="2" fill="#161b22"/>
-        <rect x="56" y="-6" width="22" height="6" rx="2" fill="#161b22"/>`, 90);
+      return wrap(bay, 226, 162, `
+        <g class="lp-turntable">
+          <!-- 재생 중 은은하게 떠오르는 음표 -->
+          <g class="lp-notes" pointer-events="none">
+            <text class="lp-note lp-note-1" x="-28" y="-114" font-size="16" fill="#fbe4b8">♪</text>
+            <text class="lp-note lp-note-2" x="8" y="-120" font-size="14" fill="#f3cb84">♫</text>
+          </g>
+          <!-- 받침 발 -->
+          <rect x="-82" y="-8" width="22" height="8" rx="3" fill="#161b22"/>
+          <rect x="60" y="-8" width="22" height="8" rx="3" fill="#161b22"/>
+          <!-- 원목 상판 데크 (2.5D 원근) -->
+          <path d="M-96 -42 L-82 -108 Q-80 -114 -72 -114 H72 Q80 -114 82 -108 L96 -42 Z" fill="#7c5a40"/>
+          <path d="M-72 -113 H72" stroke="#fff4df" stroke-opacity=".22" stroke-width="1.2"/>
+          <path d="M-86 -46 L-75 -103 Q-73 -107 -67 -107 H67 Q73 -107 75 -103 L86 -46 Z" fill="#1f2731"/>
+          <!-- 원목 전면 페이스플레이트 -->
+          <rect x="-98" y="-44" width="196" height="38" rx="7" fill="url(#shelfFrame)"/>
+          <path d="M-91 -43 H91" stroke="#fff4df" stroke-opacity=".22" stroke-width="1.3"/>
+          <circle class="lp-led" cx="-76" cy="-25" r="3.6" fill="#3a4552"/>
+          <circle cx="-56" cy="-25" r="5.5" fill="#202832" stroke="url(#brass)" stroke-width="1.4"/>
+          <path d="M44 -28 H82 M44 -22 H82" stroke="#221711" stroke-opacity=".42" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- 플래터 받침 & 회전 LP판 -->
+          <ellipse cx="-16" cy="-74" rx="60" ry="27.5" fill="#0d1117"/>
+          <ellipse cx="-16" cy="-77" rx="59" ry="26.5" fill="#2c3542"/>
+          <g transform="translate(-16 -77) scale(1 0.44)">
+            <g class="lp-disc">
+              <circle r="56" fill="#13171e"/>
+              <circle r="50" fill="none" stroke="#fff" stroke-opacity=".075" stroke-width="1.3"/>
+              <circle r="42" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width="1.1"/>
+              <circle r="34" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width="1.1"/>
+              <circle r="27" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="1"/>
+              <path d="M-44 -14 A46 46 0 0 1 -14 -44" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M44 14 A46 46 0 0 1 14 44" fill="none" stroke="#fff" stroke-opacity=".11" stroke-width="2" stroke-linecap="round"/>
+              <circle r="20" fill="${a}"/>
+              <path d="M-16 0 A16 16 0 0 1 16 0 Z" fill="#fff4df" opacity=".3"/>
+              <rect x="-10" y="-10.5" width="20" height="3.2" rx="1.6" fill="#faf0dd" opacity=".92"/>
+              <rect x="-6" y="7" width="12" height="2.6" rx="1.3" fill="#231914" opacity=".48"/>
+              <circle cx="0" cy="-14.5" r="2.2" fill="#faf0dd" opacity=".88"/>
+            </g>
+            <path d="M-46 -20 A50 50 0 0 1 -16 -48 L-8 -22 A24 24 0 0 0 -22 -10 Z" fill="#ffffff" opacity=".07" pointer-events="none"/>
+            <circle r="4.8" fill="#e5d7be"/>
+            <circle r="1.8" fill="#5e4933"/>
+          </g>
+          <!-- 톤암 받침대 (정지 시 침 거치 위치) -->
+          <rect x="54" y="-61" width="7" height="9" rx="2.2" fill="#323d4a"/>
+          <path d="M53 -61 H62" stroke="url(#brass)" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- 톤암 피벗 베이스 -->
+          <ellipse cx="58" cy="-93" rx="13" ry="6.5" fill="#12171e"/>
+          <ellipse cx="58" cy="-95" rx="11" ry="5.5" fill="url(#brass)"/>
+          <!-- 움직이는 톤암 & 바늘(침) -->
+          <g transform="translate(58 -95)">
+            <g class="lp-arm-shadow" pointer-events="none">
+              <path d="M0 4 L-4 28 L-14 43" fill="none" stroke="#05080c" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <g class="lp-arm">
+              <path d="M2 -10 L0 0" stroke="url(#brass)" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="2" cy="-10" r="4.5" fill="#323b46" stroke="url(#brass)" stroke-width="1.2"/>
+              <circle cx="0" cy="0" r="6" fill="#2c3440" stroke="url(#brass)" stroke-width="1.8"/>
+              <circle cx="0" cy="0" r="2.2" fill="#f2deb2"/>
+              <path d="M0 2 L-4 25 L-13 38" fill="none" stroke="url(#brass)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <g transform="translate(-14 39) rotate(32)">
+                <rect x="-4.5" y="-4" width="9" height="12" rx="2" fill="#262f3b" stroke="#e5c88e" stroke-width="1"/>
+                <path d="M0 8 L0 12.5" stroke="#fff3d6" stroke-width="1.6" stroke-linecap="round"/>
+              </g>
+            </g>
+          </g>
+        </g>`, 92);
     },
 
     guitar(bay, item) {
