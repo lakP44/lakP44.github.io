@@ -6,8 +6,8 @@
 
   const TRACK_CONFIG = {
     piano: { src: 'audio/bgm.mp3',  gain: 0.62, label: 'LP 피아노' },
-    rain:  { src: 'audio/rain.mp3', gain: 0.60, label: '빗소리' },
-    fire:  { src: 'audio/fire.mp3', gain: 0.68, label: '모닥불' }
+    rain:  { src: 'audio/rain.mp3', gain: 0.36, label: '빗소리' },
+    fire:  { src: 'audio/fire.mp3', gain: 0.26, label: '모닥불' }
   };
 
   const toggleBtn = document.getElementById('audioToggle');
