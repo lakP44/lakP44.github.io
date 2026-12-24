@@ -1572,18 +1572,25 @@
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <ellipse cy="-1" rx="58" ry="5.5" fill="#070403" opacity=".35" filter="url(#softBlur)"/>
         <g class="lift">
-          <!-- 선인장 본체 & 옆가지 -->
-          <rect x="-22" y="-164" width="44" height="106" rx="22" fill="${esc(accent)}"/>
-          <path d="M-22 -118 H-36 Q-46 -118 -46 -128 V-144 Q-46 -154 -36 -154 Q-26 -154 -26 -144 V-132 H-22" fill="${esc(accent)}"/>
-          <path d="M22 -102 H36 Q46 -102 46 -112 V-132 Q46 -142 36 -142 Q26 -142 26 -132 V-116 H22" fill="${esc(accent)}"/>
-          <path d="M-8 -154 V-64 M8 -154 V-64" stroke="#314d3a" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+          <!-- 선인장 본체 & 옆가지 (입체 세로 골 음영 + 작은 가시) -->
+          <rect x="-23" y="-164" width="46" height="106" rx="23" fill="${esc(accent)}"/>
+          <path d="M-22 -118 H-36 Q-47 -118 -47 -128 V-144 Q-47 -155 -36 -155 Q-25 -155 -25 -144 V-132 H-22" fill="${esc(accent)}"/>
+          <path d="M22 -102 H36 Q47 -102 47 -112 V-132 Q47 -143 36 -143 Q25 -143 25 -132 V-116 H22" fill="${esc(accent)}"/>
+          <rect x="-12" y="-160" width="8" height="98" rx="4" fill="#fff8e8" opacity=".12"/>
+          <path d="M-9 -154 V-64 M0 -158 V-64 M9 -154 V-64" stroke="#2a4533" stroke-opacity=".38" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- 미세 가시 디테일 -->
+          <g stroke="#f5ebda" stroke-opacity=".58" stroke-width="1.5" stroke-linecap="round">
+            <path d="M-23 -142 L-28 -145 M-23 -92 L-28 -94 M23 -140 L28 -143 M23 -82 L28 -84"/>
+            <path d="M-47 -138 L-52 -140 M47 -124 L52 -126"/>
+          </g>
           <!-- 꼭대기 작은 살구빛 꽃 -->
-          <circle cx="0" cy="-166" r="6" fill="#eb8a6c"/>
-          <circle cx="0" cy="-166" r="2.6" fill="#fae29c"/>
-          <!-- 테라코타 화분 -->
+          <circle cx="-5" cy="-166" r="5" fill="#eb8a6c"/><circle cx="5" cy="-166" r="5" fill="#eb8a6c"/>
+          <circle cx="0" cy="-169" r="5.5" fill="#f29b7e"/><circle cx="0" cy="-166" r="2.6" fill="#fae29c"/>
+          <!-- 테라코타 화분 + 흙 -->
           <path d="M-38 -56 H38 L28 0 H-28 Z" fill="#b86246"/>
+          <path d="M-34 -24 H34" stroke="#f5e6cf" stroke-opacity=".28" stroke-width="2.5"/>
           <rect x="-44" y="-68" width="88" height="16" rx="4" fill="#c97154"/>
-          <rect x="-44" y="-54" width="88" height="3" fill="#7d3b27" opacity=".35"/>
+          <rect x="-44" y="-54" width="88" height="3" fill="#7d3b27" opacity=".38"/>
         </g>
       </g>
     </g>`;
@@ -1688,13 +1695,16 @@
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <ellipse cy="-1" rx="80" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
         <g class="lift">
-          <!-- 바닥에 놓인 황동 펜 받침 & 비스듬히 거치된 만년필 -->
-          <rect x="-78" y="-7" width="44" height="7" rx="3.5" fill="url(#brass)"/>
-          <g transform="translate(-32 -42) rotate(56)">
-            <rect x="-7.5" y="-68" width="15" height="106" rx="5" fill="#1d2b38"/>
-            <rect x="-7.5" y="-8" width="15" height="6.5" fill="url(#brass)"/>
-            <path d="M-5.5 38 L0 62 L5.5 38 Z" fill="url(#brass)"/>
-            <circle cx="0" cy="48" r="1.8" fill="#1d2b38"/>
+          <!-- 바닥에 놓인 황동 펜 받침 & 가로로 자연스럽게 눕혀 둔 만년필 -->
+          <rect x="-86" y="-8" width="22" height="8" rx="3.5" fill="url(#brass)"/>
+          <rect x="-34" y="-8" width="18" height="8" rx="3.5" fill="url(#brass)"/>
+          <g transform="translate(-58 -15) rotate(-7)">
+            <rect x="-46" y="-6.5" width="76" height="13" rx="5" fill="#1d2b38"/>
+            <rect x="-42" y="-4" width="66" height="2.4" rx="1.2" fill="#fff6e6" opacity=".16"/>
+            <rect x="20" y="-6.5" width="7" height="13" fill="url(#brass)"/>
+            <path d="M30 -5.5 L50 0 L30 5.5 Z" fill="url(#brass)"/>
+            <circle cx="38" cy="0" r="1.4" fill="#1d2b38"/>
+            <path d="M38 0 H49" stroke="#1d2b38" stroke-width="1"/>
           </g>
           <!-- 유리 잉크병 -->
           <g transform="translate(26 0)">
