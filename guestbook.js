@@ -12,7 +12,6 @@
   const ownerPanel = document.getElementById('gbOwnerPanel');
   const postAsOwnerBtn = document.getElementById('gbPostAsOwnerBtn');
   const postAsVisitorBtn = document.getElementById('gbPostAsVisitorBtn');
-  const openShelfBtn = document.getElementById('gbOpenShelfBtn');
   const logoutBtn = document.getElementById('gbLogoutBtn');
   const totalEl = document.getElementById('gbTotal');
   const listEl = document.getElementById('gbList');
@@ -648,15 +647,6 @@
       postAsOwner = false;
       syncPostRoleUi();
       if (nickInput) nickInput.focus();
-    });
-  }
-
-  if (openShelfBtn) {
-    openShelfBtn.addEventListener('click', () => {
-      closeGuestbook();
-      setTimeout(() => {
-        if (typeof window.openStudioSettings === 'function') window.openStudioSettings();
-      }, 260);
     });
   }
 

@@ -39,9 +39,9 @@
     } catch (_) {}
   }
 
-  /* ── MP3 LP 피아노 플레이어 (부드러운 페이드인/아웃 + 루프) ─────────── */
+  /* ── MP3 LP 피아노 플레이어 (부드러운 페이드인/아웃 + 안정적 무한 루프) ── */
   let bgmEl = null;
-  let bgmFadeRaf = 0;
+  let bgmFadeTimer = 0;
 
   function ensureBgmElement() {
     if (bgmEl) return bgmEl;
@@ -49,6 +49,13 @@
     el.loop = true;
     el.preload = 'auto';
     el.volume = 0;
+    el.addEventListener('ended', () => {
+      if (state.playing && state.piano) {
+        el.currentTime = 0;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    });
     bgmEl = el;
     return el;
   }
@@ -62,7 +69,8 @@
       if (onDone) onDone();
       return;
     }
-    cancelAnimationFrame(bgmFadeRaf);
+    clearInterval(bgmFadeTimer);
+    bgmFadeTimer = 0;
     const startVol = bgmEl.volume;
     const clampedTarget = Math.min(1, Math.max(0, target));
     if (durationMs <= 16 || Math.abs(clampedTarget - startVol) < 0.002) {
@@ -70,19 +78,17 @@
       if (onDone) onDone();
       return;
     }
-    const t0 = performance.now();
-    const step = now => {
-      const u = Math.min(1, (now - t0) / durationMs);
+    const t0 = Date.now();
+    bgmFadeTimer = setInterval(() => {
+      const u = Math.min(1, (Date.now() - t0) / durationMs);
       const eased = u * (2 - u);
       bgmEl.volume = startVol + (clampedTarget - startVol) * eased;
-      if (u < 1) {
-        bgmFadeRaf = requestAnimationFrame(step);
-      } else {
-        bgmFadeRaf = 0;
+      if (u >= 1) {
+        clearInterval(bgmFadeTimer);
+        bgmFadeTimer = 0;
         if (onDone) onDone();
       }
-    };
-    bgmFadeRaf = requestAnimationFrame(step);
+    }, 24);
   }
 
   function syncBgmPlayback(instant = false) {
@@ -98,7 +104,8 @@
         }
         if (!instant) fadeBgmTo(target, 520);
       } else if (instant) {
-        cancelAnimationFrame(bgmFadeRaf);
+        clearInterval(bgmFadeTimer);
+        bgmFadeTimer = 0;
         el.volume = target;
       } else {
         fadeBgmTo(target, 280);
