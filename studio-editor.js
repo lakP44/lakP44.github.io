@@ -266,6 +266,8 @@
 
   const hudEl = document.getElementById('studioDecorHud');
   const hudStatusEl = document.getElementById('sdHudStatus');
+  const undoBtn = document.getElementById('sdUndoBtn');
+  const redoBtn = document.getElementById('sdRedoBtn');
   const hubFromHudBtn = document.getElementById('sdHubBtn');
   const resetBtn = document.getElementById('sdResetBtn');
   const logoutBtn = document.getElementById('sdLogoutBtn');
@@ -422,6 +424,72 @@
   let activeInvGroup = '전체';
   let invQuery = '';
   let dirty = false;
+  const MAX_HISTORY = 50;
+  let undoStack = [];
+  let redoStack = [];
+  let textUndoStamp = 0;
+  let textUndoField = '';
+
+  function syncHistoryButtons() {
+    if (undoBtn) undoBtn.disabled = undoStack.length === 0;
+    if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+  }
+
+  function clearDecorHistory() {
+    undoStack = [];
+    redoStack = [];
+    textUndoStamp = 0;
+    textUndoField = '';
+    syncHistoryButtons();
+  }
+
+  function pushDecorHistory() {
+    if (!isDecorating || !draftSlots) return;
+    const snap = JSON.stringify(draftSlots);
+    if (undoStack.length && undoStack[undoStack.length - 1].slots === snap) return;
+    undoStack.push({ slots: snap, selectedKey });
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack = [];
+    syncHistoryButtons();
+  }
+
+  function applyHistoryEntry(entry, label) {
+    if (!entry || !isDecorating) return;
+    draftSlots = JSON.parse(entry.slots);
+    if (entry.selectedKey) selectedKey = entry.selectedKey;
+    dirty = originalSlots ? (JSON.stringify(draftSlots) !== JSON.stringify(originalSlots)) : true;
+    desk.setDecoratorState({ selectedKey, hoverKey: null });
+    desk.applySlots(draftSlots);
+    renderDockUI();
+    if (bookEditorModal && !bookEditorModal.hidden) {
+      if (draftSlots[selectedKey] && desk.BOOKSHELF_OBJECTS && desk.BOOKSHELF_OBJECTS.has(draftSlots[selectedKey].object)) {
+        if (sbeShelfNameInput) sbeShelfNameInput.value = draftSlots[selectedKey].name || '';
+        renderShelfPickerUI();
+      } else {
+        closeBookEditor(true);
+      }
+    }
+    syncHistoryButtons();
+    setHudStatus(label);
+  }
+
+  function undoDecor() {
+    if (!isDecorating || !undoStack.length || !draftSlots) return;
+    redoStack.push({ slots: JSON.stringify(draftSlots), selectedKey });
+    if (redoStack.length > MAX_HISTORY) redoStack.shift();
+    const prev = undoStack.pop();
+    textUndoField = '';
+    applyHistoryEntry(prev, `이전 상태로 되돌렸습니다 (남은 취소 ${undoStack.length}회)`);
+  }
+
+  function redoDecor() {
+    if (!isDecorating || !redoStack.length || !draftSlots) return;
+    undoStack.push({ slots: JSON.stringify(draftSlots), selectedKey });
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    const next = redoStack.pop();
+    textUndoField = '';
+    applyHistoryEntry(next, `다시 실행했습니다 (Ctrl+Y)`);
+  }
 
   function setAuthMsg(text, isError = false) {
     if (!authMsgEl) return;
@@ -468,6 +536,7 @@
     dirty = false;
     originalSlots = desk.getSlots();
     draftSlots = JSON.parse(JSON.stringify(originalSlots));
+    clearDecorHistory();
     activeDockTab = 'items';
     mobileGroup = 0;
     selectedKey = desk.isWide() ? 'left-1-0' : desk.MOBILE_GROUPS[0].slots[0];
@@ -490,6 +559,7 @@
   function exitDecoratingMode(revertUnsaved = true) {
     if (!isDecorating) return;
     isDecorating = false;
+    clearDecorHistory();
     endDragVisuals();
     if (revertUnsaved && originalSlots) {
       desk.applySlots(originalSlots);
@@ -632,6 +702,7 @@
       btn.textContent = cat;
       btn.addEventListener('click', () => {
         if (!draftSlots || !draftSlots[selectedKey]) return;
+        pushDecorHistory();
         draftSlots[selectedKey].category = cat;
         if (categoryInput) categoryInput.value = cat;
         dirty = true;
@@ -683,6 +754,7 @@
         sw.setAttribute('aria-label', `포인트 색 ${hex}`);
         sw.addEventListener('click', () => {
           if (!draftSlots[selectedKey]) return;
+          pushDecorHistory();
           draftSlots[selectedKey].accent = hex;
           dirty = true;
           desk.applySlots(draftSlots);
@@ -760,6 +832,7 @@
       setHudStatus('와이드 책꽂이(2칸)는 책장 칸에만 배치할 수 있어요!', true);
       return;
     }
+    pushDecorHistory();
     if (isWideObj) {
       const bayPrefix = slotKey.slice(0, slotKey.lastIndexOf('-'));
       targetKey = `${bayPrefix}-0`;
@@ -819,6 +892,10 @@
       const bayPrefix = toKey.slice(0, toKey.lastIndexOf('-'));
       destKey = `${bayPrefix}-0`;
       if (destKey === fromKey) return;
+    }
+    pushDecorHistory();
+    if (src && desk.WIDE_ROW_OBJECTS && desk.WIDE_ROW_OBJECTS.has(src.object)) {
+      const bayPrefix = toKey.slice(0, toKey.lastIndexOf('-'));
       draftSlots[`${bayPrefix}-1`] = null;
     }
     const tmp = draftSlots[fromKey];
@@ -834,6 +911,7 @@
 
   function clearSlot(slotKey) {
     if (!draftSlots || !draftSlots[slotKey]) return;
+    pushDecorHistory();
     draftSlots[slotKey] = null;
     selectedKey = slotKey;
     dirty = true;
@@ -1114,8 +1192,17 @@
 
   function bindPropField(el, field) {
     if (!el) return;
+    el.addEventListener('focus', () => { textUndoField = ''; });
+    el.addEventListener('blur', () => { textUndoField = ''; });
     el.addEventListener('input', () => {
       if (!draftSlots || !draftSlots[selectedKey]) return;
+      const now = Date.now();
+      const keyTag = `${selectedKey}:${field}`;
+      if (textUndoField !== keyTag || now - textUndoStamp > 1400) {
+        pushDecorHistory();
+        textUndoField = keyTag;
+      }
+      textUndoStamp = now;
       draftSlots[selectedKey][field] = el.value;
       dirty = true;
       desk.applySlots(draftSlots);
@@ -1145,6 +1232,7 @@
   if (inWorksInput) {
     inWorksInput.addEventListener('change', () => {
       if (!draftSlots || !draftSlots[selectedKey]) return;
+      pushDecorHistory();
       if (inWorksInput.checked) draftSlots[selectedKey].showInWorks = true;
       else delete draftSlots[selectedKey].showInWorks;
       dirty = true;
@@ -1152,6 +1240,9 @@
       renderSelectedProps();
     });
   }
+
+  if (undoBtn) undoBtn.addEventListener('click', undoDecor);
+  if (redoBtn) redoBtn.addEventListener('click', redoDecor);
 
   if (hubFromHudBtn) {
     hubFromHudBtn.addEventListener('click', () => {
@@ -1164,6 +1255,7 @@
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
       if (!confirm('책장 배치를 처음 기본 구성으로 되돌릴까요? (내 책 창고와 Works 목록은 그대로 유지됩니다)')) return;
+      pushDecorHistory();
       const savedBooks = draftSlots && Array.isArray(draftSlots._booksMaster)
         ? JSON.parse(JSON.stringify(draftSlots._booksMaster))
         : [];
@@ -1338,12 +1430,14 @@
     if (!Array.isArray(cfg.bookIds)) cfg.bookIds = [];
     const idx = cfg.bookIds.indexOf(bookId);
     if (idx >= 0) {
+      pushDecorHistory();
       cfg.bookIds.splice(idx, 1);
     } else {
       if (cfg.bookIds.length >= MAX_BOOKS_PER_SHELF) {
         alert(`한 책꽂이에는 최대 ${MAX_BOOKS_PER_SHELF}권까지 꽂을 수 있습니다.`);
         return;
       }
+      pushDecorHistory();
       cfg.bookIds.push(bookId);
     }
     dirty = true;
@@ -1408,6 +1502,7 @@
           upBtn.disabled = idx === 0;
           upBtn.title = '위로 이동';
           upBtn.addEventListener('click', () => {
+            pushDecorHistory();
             [cfg.bookIds[idx - 1], cfg.bookIds[idx]] = [cfg.bookIds[idx], cfg.bookIds[idx - 1]];
             dirty = true;
             syncMasterBooksToSlots(draftSlots);
@@ -1423,6 +1518,7 @@
           dnBtn.disabled = idx === pickedIds.length - 1;
           dnBtn.title = '아래로 이동';
           dnBtn.addEventListener('click', () => {
+            pushDecorHistory();
             [cfg.bookIds[idx + 1], cfg.bookIds[idx]] = [cfg.bookIds[idx], cfg.bookIds[idx + 1]];
             dirty = true;
             syncMasterBooksToSlots(draftSlots);
@@ -1664,6 +1760,7 @@
     sbeClearShelfBooksBtn.addEventListener('click', () => {
       if (!draftSlots || !draftSlots[selectedKey]) return;
       if (!confirm('이 책꽂이에 꽂힌 책들을 모두 뺄까요? (내 책 창고에는 그대로 남아 있습니다)')) return;
+      pushDecorHistory();
       draftSlots[selectedKey].bookIds = [];
       draftSlots[selectedKey].books = [];
       dirty = true;
@@ -1678,15 +1775,17 @@
       if (!cfg) return;
       if (!Array.isArray(cfg.bookIds)) cfg.bookIds = [];
       const set = new Set(cfg.bookIds);
-      let added = 0;
+      const toAdd = [];
       for (const b of getFilteredPickerBooks()) {
         if (set.has(b.id)) continue;
-        if (cfg.bookIds.length >= MAX_BOOKS_PER_SHELF) break;
-        cfg.bookIds.push(b.id);
+        if (cfg.bookIds.length + toAdd.length >= MAX_BOOKS_PER_SHELF) break;
+        toAdd.push(b.id);
         set.add(b.id);
-        added++;
       }
-      if (!added) return;
+      if (!toAdd.length) return;
+      pushDecorHistory();
+      cfg.bookIds.push(...toAdd);
+      const added = toAdd.length;
       dirty = true;
       syncMasterBooksToSlots(draftSlots);
       desk.applySlots(draftSlots);
@@ -2405,6 +2504,24 @@
   });
 
   addEventListener('keydown', e => {
+    if (isDecorating && (e.ctrlKey || e.metaKey) && !e.altKey) {
+      const activeTag = (document.activeElement && document.activeElement.tagName) || '';
+      const inInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+      if (!inInput) {
+        const keyLow = String(e.key || '').toLowerCase();
+        if (e.code === 'KeyZ' || keyLow === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redoDecor();
+          else undoDecor();
+          return;
+        }
+        if (e.code === 'KeyY' || keyLow === 'y') {
+          e.preventDefault();
+          redoDecor();
+          return;
+        }
+      }
+    }
     if (e.key === 'Escape') {
       if (bookEditorModal && !bookEditorModal.hidden) {
         closeBookEditor();

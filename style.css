@@ -2315,6 +2315,17 @@ body.is-decorating .site-footer{
   opacity:.5;
   cursor:default
 }
+.sd-hud-btn.sd-hist-btn{
+  min-width:30px;
+  padding:0 8px;
+  font-size:15px;
+  line-height:1
+}
+.sd-hud-btn:disabled{
+  opacity:.35;
+  cursor:default;
+  pointer-events:none
+}
 .sd-hud-save{
   background:var(--accent);
   border-color:var(--accent);
@@ -3415,6 +3426,7 @@ body.is-decorating .site-footer{
   }
   .sd-hud-status{display:none}
   .sd-hud-btn{height:28px;padding:0 9px;font-size:11px}
+  .sd-hud-btn.sd-hist-btn{min-width:28px;padding:0 7px;font-size:14px}
   .sd-hud-save{padding:0 12px}
   .sd-dock{
     padding:9px 12px calc(10px + env(safe-area-inset-bottom,0px));
