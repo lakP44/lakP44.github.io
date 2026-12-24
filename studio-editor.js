@@ -94,8 +94,8 @@
   if (!authModal || !hudEl || !dockEl || !desk || !auth) return;
 
   const ACCENTS = [
-    '#d69952', '#b84a35', '#cf6a52', '#538679',
-    '#688c75', '#3d5b78', '#7c659c', '#d99652'
+    '#d69952', '#b84a35', '#cf6a52', '#2dd4bf',
+    '#538679', '#688c75', '#3d5b78', '#7c659c'
   ];
 
   const INV_GROUPS = ['전체', ...new Set(desk.CATALOG.map(o => o.group))];
@@ -213,6 +213,7 @@
   function syncDockTab() {
     const isItems = activeDockTab === 'items';
     if (tabItemsBtn) {
+      tabItemsBtn.textContent = `소품 ${desk.CATALOG.length}`;
       tabItemsBtn.classList.toggle('is-active', isItems);
       tabItemsBtn.setAttribute('aria-selected', String(isItems));
     }
@@ -256,7 +257,8 @@
       if (!q) return true;
       return obj.label.toLowerCase().includes(q)
         || obj.group.toLowerCase().includes(q)
-        || obj.id.toLowerCase().includes(q);
+        || obj.id.toLowerCase().includes(q)
+        || (obj.keywords && obj.keywords.toLowerCase().includes(q));
     });
 
     if (invCountEl) {

@@ -161,7 +161,51 @@
         <rect x="-42" y="-76" width="84" height="10" fill="#fff5df" opacity=".18"/>`, 56);
     },
 
-    /* ── 2. 작업 · 테크 (10종) ─────────────────────────────────────────── */
+    /* ── 2. 작업 · 테크 (11종) ─────────────────────────────────────────── */
+    lingodock(bay, item) {
+      const a = esc(item.accent || '#2dd4bf');
+      return wrap(bay, 226, 178, `
+        <!-- 황동 도크 받침 & 목 -->
+        <rect x="-50" y="-9" width="100" height="9" rx="4.5" fill="url(#brass)"/>
+        <rect x="-42" y="-3" width="84" height="3" rx="1.5" fill="#4f371b" opacity=".32"/>
+        <rect x="-11" y="-26" width="22" height="19" rx="3" fill="#1e302c"/>
+        <!-- 다크 에메랄드 미니 디스플레이 바디 -->
+        <rect x="-96" y="-146" width="192" height="124" rx="12" fill="#192e29"/>
+        <rect x="-95" y="-145" width="190" height="122" rx="11.5" fill="none" stroke="#fff4df" stroke-opacity=".2" stroke-width="1.2"/>
+        <!-- 내부 강의 영상 화면 -->
+        <rect x="-86" y="-136" width="172" height="104" rx="7" fill="#091f1b"/>
+        <ellipse cx="28" cy="-94" rx="48" ry="34" fill="#185c4e" opacity=".36"/>
+        <!-- 좌상단 강의 슬라이드 타이틀 -->
+        <rect x="-74" y="-124" width="32" height="4.5" rx="2.2" fill="${a}" opacity=".9"/>
+        <rect x="-74" y="-113" width="66" height="6.5" rx="3" fill="#f5f2e8" opacity=".88"/>
+        <rect x="-74" y="-102" width="44" height="5" rx="2.5" fill="#f5f2e8" opacity=".46"/>
+        <!-- 반투명 이중 자막 오버레이 카드 -->
+        <rect x="-68" y="-84" width="136" height="36" rx="7" fill="#05110e" fill-opacity=".82" stroke="${a}" stroke-opacity=".46" stroke-width="1.4"/>
+        <rect x="-46" y="-75" width="92" height="4.2" rx="2.1" fill="#c2d6d1" opacity=".72"/>
+        <rect x="-56" y="-64" width="112" height="7" rx="3.5" fill="#f8f7f2"/>
+        <!-- 영상 재생 프로그레스 바 & CC 뱃지 -->
+        <rect x="-76" y="-40" width="120" height="4" rx="2" fill="#1c3b34"/>
+        <rect x="-76" y="-40" width="76" height="4" rx="2" fill="${a}"/>
+        <circle cx="0" cy="-38" r="3.6" fill="#f8f7f2"/>
+        <rect x="52" y="-45" width="24" height="13" rx="3.5" fill="#12362e" stroke="${a}" stroke-opacity=".6" stroke-width="1"/>
+        <text x="64" y="-35.5" text-anchor="middle" font-size="8.2" font-weight="800" font-family="var(--sans)" fill="${a}">CC</text>
+        <!-- 유리 대각선 광택 -->
+        <path d="M-86 -136 H-54 L-76 -32 H-86 Z" fill="#ffffff" opacity=".045"/>
+        <!-- LingoDock 시그니처 듀얼 말풍선 엠블럼 (우상단 플로팅) -->
+        <g transform="translate(52 -168)">
+          <rect x="0" y="0" width="54" height="54" rx="13" fill="#0a201c" stroke="#225e50" stroke-width="1.8"/>
+          <circle cx="44" cy="10" r="3.4" fill="#fcd34d"/>
+          <!-- 크림 원문 말풍선 -->
+          <path d="M8 13c0-3.3 2.7-6 6-6h16c3.3 0 6 2.7 6 6v11c0 3.3-2.7 6-6 6h-8l-6 5v-5h-2c-3.3 0-6-2.7-6-6V13z" fill="#f8f7f2"/>
+          <rect x="13" y="13.5" width="15" height="3.2" rx="1.6" fill="#0e342c"/>
+          <rect x="13" y="19.5" width="10" height="2.8" rx="1.4" fill="#0e342c" opacity=".62"/>
+          <!-- 민트 번역 말풍선 -->
+          <path d="M22 25c0-3.3 2.7-6 6-6h12c3.3 0 6 2.7 6 6v10c0 3.3-2.7 6-6 6h-2v5l-7-5h-3c-3.3 0-6-2.7-6-6V25z" fill="${a}" stroke="#071815" stroke-width="2.4" stroke-linejoin="round"/>
+          <rect x="27" y="25.5" width="14" height="3.2" rx="1.6" fill="#0a2d26"/>
+          <rect x="27" y="31.5" width="9" height="2.8" rx="1.4" fill="#0a2d26" opacity=".7"/>
+        </g>`, 92);
+    },
+
     tablet(bay, item) {
       const a = esc(item.accent || '#68a69a');
       return wrap(bay, 210, 168, `
@@ -1030,7 +1074,8 @@
     { id: 'clipboard',   label: '우드 클립보드',   group: '독서 · 문구', accent: '#7c563a' },
     { id: 'stamps',      label: '우드 스탬프',     group: '독서 · 문구', accent: '#a84b3e' },
     { id: 'pencils',     label: '색연필 꽂이',     group: '독서 · 문구', accent: '#4e6f63' },
-    // 작업 · 테크 (10)
+    // 작업 · 테크 (11)
+    { id: 'lingodock',   label: 'LingoDock 자막독', group: '작업 · 테크', accent: '#2dd4bf', keywords: 'lingodock 링고독 자막 번역 udemy 강의 크롬 확장' },
     { id: 'tablet',      label: '태블릿 & 펜슬',   group: '작업 · 테크', accent: '#68a69a' },
     { id: 'monitor',     label: '미니 모니터',     group: '작업 · 테크', accent: '#e0a958' },
     { id: 'keyboard',    label: '기계식 키보드',   group: '작업 · 테크', accent: '#d67e5c' },
