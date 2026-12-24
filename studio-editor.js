@@ -54,8 +54,6 @@
   const authModal = document.getElementById('studioSettingsModal');
   const authCloseBtn = document.getElementById('ssCloseBtn');
   const passInput = document.getElementById('ssPassInput');
-  const sendOtpBtn = document.getElementById('ssSendOtpBtn');
-  const otpRow = document.getElementById('ssOtpRow');
   const otpInput = document.getElementById('ssOtpInput');
   const verifyOtpBtn = document.getElementById('ssVerifyOtpBtn');
   const authMsgEl = document.getElementById('ssAuthMsg');
@@ -138,7 +136,6 @@
   /* ── 2단계 인증 모달 열기 / 닫기 ────────────────────────────────────── */
   function openAuthGate() {
     setAuthMsg('');
-    if (otpRow) otpRow.hidden = true;
     authModal.hidden = false;
     authModal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('gb-open');
@@ -707,55 +704,42 @@
     });
   }
 
-  /* ── 1단계 비밀번호 → 2단계 이메일 OTP 로그인 ───────────────────────── */
-  async function handleStart2FA() {
-    if (!passInput || !sendOtpBtn) return;
+  /* ── 1단계 비밀번호 + 2단계 인증앱 6자리 TOTP 로그인 ────────────────── */
+  async function handleTotpLogin() {
+    if (!passInput || !otpInput) return;
     setAuthMsg('');
-    sendOtpBtn.disabled = true;
-    const prev = sendOtpBtn.textContent;
-    sendOtpBtn.textContent = '확인 중...';
-    try {
-      const { masked } = await auth.startTwoFactor(passInput.value);
-      passInput.value = '';
-      if (otpRow) otpRow.hidden = false;
-      setAuthMsg(`1단계 통과! ${masked} 메일함으로 보낸 로그인 링크를 클릭하면 자동 인증됩니다.`);
-      if (otpInput) otpInput.focus();
-    } catch (err) {
-      setAuthMsg(err.message, true);
-    } finally {
-      sendOtpBtn.disabled = false;
-      sendOtpBtn.textContent = prev;
+    if (verifyOtpBtn) {
+      verifyOtpBtn.disabled = true;
+      verifyOtpBtn.textContent = '확인 중...';
     }
-  }
-
-  if (sendOtpBtn) sendOtpBtn.addEventListener('click', handleStart2FA);
-  if (passInput) {
-    passInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); handleStart2FA(); }
-    });
-  }
-
-  async function handleVerify() {
-    if (!otpInput) return;
-    setAuthMsg('');
-    if (verifyOtpBtn) verifyOtpBtn.disabled = true;
     try {
-      await auth.verifyPendingOtp(otpInput.value);
+      await auth.loginWithTotp(passInput.value, otpInput.value);
+      passInput.value = '';
       otpInput.value = '';
-      if (otpRow) otpRow.hidden = true;
       setAuthMsg('');
       enterDecoratingMode();
     } catch (err) {
       setAuthMsg(err.message, true);
     } finally {
-      if (verifyOtpBtn) verifyOtpBtn.disabled = false;
+      if (verifyOtpBtn) {
+        verifyOtpBtn.disabled = false;
+        verifyOtpBtn.textContent = '로그인';
+      }
     }
   }
 
-  if (verifyOtpBtn) verifyOtpBtn.addEventListener('click', handleVerify);
+  if (passInput) {
+    passInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (otpInput) otpInput.focus();
+      }
+    });
+  }
+  if (verifyOtpBtn) verifyOtpBtn.addEventListener('click', handleTotpLogin);
   if (otpInput) {
     otpInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); handleVerify(); }
+      if (e.key === 'Enter') { e.preventDefault(); handleTotpLogin(); }
     });
   }
 

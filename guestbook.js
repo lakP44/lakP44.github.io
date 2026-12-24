@@ -1,4 +1,4 @@
-// 락락의 아지트 벽면 방명록 (Supabase REST/RPC + 이메일 OTP 주인장 인증 + 선택 비밀번호 수정/삭제)
+// 락락의 아지트 벽면 방명록 (Supabase REST/RPC + 설정 통합 주인장 인증 + 일반/관리자 작성 전환)
 (() => {
   'use strict';
 
@@ -9,16 +9,9 @@
 
   const modal = document.getElementById('guestbookModal');
   const closeBtn = document.getElementById('gbCloseBtn');
-  const ownerBtn = document.getElementById('gbOwnerBtn');
   const ownerPanel = document.getElementById('gbOwnerPanel');
-  const ownerLoginEl = document.getElementById('gbOwnerLogin');
-  const ownerActiveEl = document.getElementById('gbOwnerActive');
-  const ownerMsgEl = document.getElementById('gbOwnerMsg');
-  const passInput = document.getElementById('gbOwnerPass');
-  const sendOtpBtn = document.getElementById('gbSendOtpBtn');
-  const otpRow = document.getElementById('gbOtpRow');
-  const otpInput = document.getElementById('gbOtpInput');
-  const verifyOtpBtn = document.getElementById('gbVerifyOtpBtn');
+  const postAsOwnerBtn = document.getElementById('gbPostAsOwnerBtn');
+  const postAsVisitorBtn = document.getElementById('gbPostAsVisitorBtn');
   const openShelfBtn = document.getElementById('gbOpenShelfBtn');
   const logoutBtn = document.getElementById('gbLogoutBtn');
   const totalEl = document.getElementById('gbTotal');
@@ -43,6 +36,7 @@
   let notes = [];
   let selectedColor = 'cream';
   let isOwnerMode = false;
+  let postAsOwner = true;
   let isLoading = false;
   let activeAction = null;
   let lastSubmitAt = 0;
@@ -75,7 +69,7 @@
 
   async function createNote(nickname, message, color, editPass) {
     const cleanPass = (editPass || '').trim();
-    if (isOwnerMode) {
+    if (isOwnerMode && postAsOwner) {
       return auth.sbFetch('rpc/guestbook_owner_post', {
         method: 'POST',
         body: JSON.stringify({
@@ -169,27 +163,36 @@
     statusEl.classList.toggle('is-error', isError);
   }
 
-  function setOwnerMsg(text, isError = false) {
-    if (!ownerMsgEl) return;
-    ownerMsgEl.textContent = text;
-    ownerMsgEl.classList.toggle('is-error', isError);
-    ownerMsgEl.hidden = !text;
+  function syncPostRoleUi() {
+    const writingAsOwner = isOwnerMode && postAsOwner;
+    if (postAsOwnerBtn) {
+      postAsOwnerBtn.classList.toggle('is-active', postAsOwner);
+      postAsOwnerBtn.setAttribute('aria-checked', String(postAsOwner));
+    }
+    if (postAsVisitorBtn) {
+      postAsVisitorBtn.classList.toggle('is-active', !postAsOwner);
+      postAsVisitorBtn.setAttribute('aria-checked', String(!postAsOwner));
+    }
+    if (ownerTagEl) ownerTagEl.hidden = !writingAsOwner;
+    if (editPassInput) {
+      editPassInput.hidden = writingAsOwner;
+      if (writingAsOwner) editPassInput.value = '';
+    }
+    if (noPassBox) noPassBox.hidden = true;
+    if (nickInput) {
+      if (writingAsOwner && !nickInput.value.trim()) {
+        nickInput.value = OWNER_DEFAULT_NAME;
+      } else if (!writingAsOwner && nickInput.value.trim() === OWNER_DEFAULT_NAME) {
+        nickInput.value = '';
+      }
+    }
   }
 
   function setOwnerUi(active) {
     isOwnerMode = active;
-    if (ownerBtn) ownerBtn.setAttribute('aria-pressed', String(active));
-    if (ownerLoginEl) ownerLoginEl.hidden = active;
-    if (ownerActiveEl) ownerActiveEl.hidden = !active;
-    if (ownerTagEl) ownerTagEl.hidden = !active;
-    if (editPassInput) {
-      editPassInput.hidden = active;
-      if (active) editPassInput.value = '';
-    }
-    if (noPassBox) noPassBox.hidden = true;
-    if (active && nickInput && !nickInput.value.trim()) {
-      nickInput.value = OWNER_DEFAULT_NAME;
-    }
+    if (ownerPanel) ownerPanel.hidden = !active;
+    if (active) postAsOwner = true;
+    syncPostRoleUi();
     activeAction = null;
     renderList();
   }
@@ -633,61 +636,18 @@
     });
   }
 
-  if (ownerBtn && ownerPanel) {
-    ownerBtn.addEventListener('click', () => {
-      ownerPanel.hidden = !ownerPanel.hidden;
-      setOwnerMsg('');
-      if (!ownerPanel.hidden && !isOwnerMode && passInput) passInput.focus();
+  if (postAsOwnerBtn) {
+    postAsOwnerBtn.addEventListener('click', () => {
+      postAsOwner = true;
+      syncPostRoleUi();
     });
   }
 
-  async function handleStart2FA() {
-    if (!passInput || !sendOtpBtn) return;
-    setOwnerMsg('');
-    sendOtpBtn.disabled = true;
-    const prev = sendOtpBtn.textContent;
-    sendOtpBtn.textContent = '확인 중...';
-    try {
-      const { masked } = await auth.startTwoFactor(passInput.value);
-      passInput.value = '';
-      if (otpRow) otpRow.hidden = false;
-      setOwnerMsg(`1단계 통과! ${masked} 메일함으로 보낸 로그인 링크를 클릭하면 자동 인증됩니다.`);
-      if (otpInput) otpInput.focus();
-    } catch (err) {
-      setOwnerMsg(err.message, true);
-    } finally {
-      sendOtpBtn.disabled = false;
-      sendOtpBtn.textContent = prev;
-    }
-  }
-
-  if (sendOtpBtn) sendOtpBtn.addEventListener('click', handleStart2FA);
-  if (passInput) {
-    passInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); handleStart2FA(); }
-    });
-  }
-
-  async function handleVerifyOtp() {
-    if (!otpInput) return;
-    setOwnerMsg('');
-    if (verifyOtpBtn) verifyOtpBtn.disabled = true;
-    try {
-      await auth.verifyPendingOtp(otpInput.value);
-      otpInput.value = '';
-      if (otpRow) otpRow.hidden = true;
-      setOwnerMsg('');
-    } catch (err) {
-      setOwnerMsg(err.message, true);
-    } finally {
-      if (verifyOtpBtn) verifyOtpBtn.disabled = false;
-    }
-  }
-
-  if (verifyOtpBtn) verifyOtpBtn.addEventListener('click', handleVerifyOtp);
-  if (otpInput) {
-    otpInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); handleVerifyOtp(); }
+  if (postAsVisitorBtn) {
+    postAsVisitorBtn.addEventListener('click', () => {
+      postAsOwner = false;
+      syncPostRoleUi();
+      if (nickInput) nickInput.focus();
     });
   }
 
@@ -722,14 +682,15 @@
     if (hpInput && hpInput.value.trim()) return;
     if (Date.now() - lastSubmitAt < 1500) return;
 
+    const writingAsOwner = isOwnerMode && postAsOwner;
     const nickname = nickInput.value.trim();
     const message = msgInput.value.trim();
-    const editPass = (!isOwnerMode && editPassInput) ? editPassInput.value.trim() : '';
+    const editPass = (!writingAsOwner && editPassInput) ? editPassInput.value.trim() : '';
 
     if (!nickname) { setStatus('닉네임을 입력해 주세요.', true); nickInput.focus(); return; }
     if (!message) { setStatus('메모 내용을 입력해 주세요.', true); msgInput.focus(); return; }
 
-    if (!isOwnerMode && !editPass && !allowNoPass && noPassBox) {
+    if (!writingAsOwner && !editPass && !allowNoPass && noPassBox) {
       noPassBox.hidden = false;
       return;
     }

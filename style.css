@@ -1086,6 +1086,31 @@ body.gb-open{overflow:hidden}
   align-items:center;
   gap:8px
 }
+.gb-post-mode{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:2px;
+  border-radius:999px;
+  border:1px solid var(--card-border);
+  background:var(--card-bg)
+}
+.gb-mode-pill{
+  height:26px;
+  padding:0 10px;
+  border:0;
+  border-radius:999px;
+  background:transparent;
+  color:var(--ink-muted);
+  font:600 11.5px/1 var(--sans);
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background-color .16s ease,color .16s ease
+}
+.gb-mode-pill.is-active{
+  background:var(--accent);
+  color:var(--accent-ink)
+}
 .gb-owner-login[hidden],
 .gb-owner-active[hidden]{display:none}
 .gb-owner-pill{

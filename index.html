@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261224s">
+<link rel="stylesheet" href="style.css?v=20261224t">
 </head>
 <body>
 <header class="site-header">
@@ -159,12 +159,6 @@
         </div>
       </div>
       <div class="gb-header-actions">
-        <button type="button" class="gb-icon-btn" id="gbOwnerBtn" aria-label="주인장 모드" aria-pressed="false" title="주인장(락락) 모드">
-          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="9" width="12" height="8" rx="2.2"/>
-            <path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>
-          </svg>
-        </button>
         <button type="button" class="gb-icon-btn gb-close-btn" id="gbCloseBtn" aria-label="방명록 닫기">
           <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <path d="M5 5l10 10M15 5 5 15"/>
@@ -174,24 +168,16 @@
     </header>
 
     <div class="gb-owner-panel" id="gbOwnerPanel" hidden>
-      <div class="gb-owner-login-stack" id="gbOwnerLogin">
-        <div class="gb-owner-login">
-          <input type="password" id="gbOwnerPass" class="gb-input" placeholder="1단계: 주인장 비밀번호 입력" autocomplete="current-password">
-          <button type="button" class="gb-btn-secondary" id="gbSendOtpBtn">다음 (이메일 인증)</button>
+      <div class="gb-owner-active">
+        <div class="gb-post-mode" role="radiogroup" aria-label="작성자 모드 선택">
+          <button type="button" class="gb-mode-pill is-active" id="gbPostAsOwnerBtn" role="radio" aria-checked="true">✦ 관리자 작성</button>
+          <button type="button" class="gb-mode-pill" id="gbPostAsVisitorBtn" role="radio" aria-checked="false">일반 작성</button>
         </div>
-        <div class="gb-owner-login" id="gbOtpRow" hidden>
-          <input type="text" id="gbOtpInput" class="gb-input" inputmode="numeric" placeholder="2단계: 메일로 받은 인증코드 입력" autocomplete="one-time-code">
-          <button type="button" class="gb-btn-secondary" id="gbVerifyOtpBtn">인증 완료</button>
-        </div>
-      </div>
-      <div class="gb-owner-active" id="gbOwnerActive" hidden>
-        <span class="gb-owner-pill">✦ 락락 주인장 모드</span>
         <div class="gb-owner-active-actions">
           <button type="button" class="gb-btn-secondary" id="gbOpenShelfBtn">책장 꾸미기 ⚙</button>
           <button type="button" class="gb-link-btn" id="gbLogoutBtn">로그아웃</button>
         </div>
       </div>
-      <p class="gb-owner-msg" id="gbOwnerMsg" hidden></p>
     </div>
 
     <div class="gb-notice" id="gbDemoNotice" hidden>
@@ -280,15 +266,14 @@
     </header>
 
     <div class="ss-auth-gate" id="ssAuthGate">
-      <p class="ss-auth-desc">1단계 주인장 비밀번호 확인 후, 등록된 이메일로 2단계 로그인 링크를 보내드립니다.</p>
+      <p class="ss-auth-desc">주인장 비밀번호와 인증앱(Google Authenticator 등) 6자리 숫자를 입력해 주세요.</p>
       <div class="gb-owner-login-stack">
         <div class="gb-owner-login">
-          <input type="password" id="ssPassInput" class="gb-input" placeholder="1단계: 주인장 비밀번호 입력" autocomplete="current-password">
-          <button type="button" class="gb-btn-secondary" id="ssSendOtpBtn">다음 (이메일 인증)</button>
+          <input type="password" id="ssPassInput" class="gb-input" placeholder="1단계: 주인장 비밀번호" autocomplete="current-password">
         </div>
-        <div class="gb-owner-login" id="ssOtpRow" hidden>
-          <input type="text" id="ssOtpInput" class="gb-input" inputmode="numeric" placeholder="2단계: 메일로 받은 인증코드 입력" autocomplete="one-time-code">
-          <button type="button" class="gb-btn-secondary" id="ssVerifyOtpBtn">인증 완료</button>
+        <div class="gb-owner-login">
+          <input type="text" id="ssOtpInput" class="gb-input" inputmode="numeric" maxlength="6" placeholder="2단계: 인증앱 6자리 숫자" autocomplete="one-time-code">
+          <button type="button" class="gb-btn-secondary" id="ssVerifyOtpBtn">로그인</button>
         </div>
       </div>
       <p class="gb-owner-msg" id="ssAuthMsg" hidden></p>
@@ -364,11 +349,11 @@
   <span class="sd-drag-label" id="sdDragLabel"></span>
 </div>
 
-<script src="studio-auth.js?v=20261224s"></script>
-<script src="motion.js?v=20261224s"></script>
-<script src="studio-objects.js?v=20261224s"></script>
-<script src="desk.js?v=20261224s"></script>
-<script src="guestbook.js?v=20261224s"></script>
-<script src="studio-editor.js?v=20261224s"></script>
+<script src="studio-auth.js?v=20261224t"></script>
+<script src="motion.js?v=20261224t"></script>
+<script src="studio-objects.js?v=20261224t"></script>
+<script src="desk.js?v=20261224t"></script>
+<script src="guestbook.js?v=20261224t"></script>
+<script src="studio-editor.js?v=20261224t"></script>
 </body>
 </html>
