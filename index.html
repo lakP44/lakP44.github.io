@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261224m">
+<link rel="stylesheet" href="style.css?v=20261224o">
 </head>
 <body>
 <header class="site-header">
@@ -135,6 +135,12 @@
       <a href="#guestbook" id="footerGuestbookLink">방명록</a>
       <a href="https://github.com/lakP44" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       <a href="https://www.instagram.com/parallax.note/" target="_blank" rel="noopener noreferrer">@parallax.note ↗</a>
+      <button type="button" class="footer-gear-btn" id="studioSettingsBtn" aria-label="아지트 설정 (주인장 전용)" title="아지트 설정 (주인장 전용)">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10" cy="10" r="2.7"/>
+          <path d="M10 2.8v1.7M10 15.5v1.7M3.8 6.4l1.5.9M14.7 12.7l1.5.9M3.8 13.6l1.5-.9M14.7 7.3l1.5-.9"/>
+        </svg>
+      </button>
     </div>
   </div>
 </footer>
@@ -168,13 +174,22 @@
     </header>
 
     <div class="gb-owner-panel" id="gbOwnerPanel" hidden>
-      <div class="gb-owner-login" id="gbOwnerLogin">
-        <input type="password" id="gbPasscode" class="gb-input" placeholder="주인장 비밀번호 입력" autocomplete="current-password">
-        <button type="button" class="gb-btn-secondary" id="gbUnlockBtn">확인</button>
+      <div class="gb-owner-login-stack" id="gbOwnerLogin">
+        <div class="gb-owner-login">
+          <input type="email" id="gbOwnerEmail" class="gb-input" placeholder="주인장 이메일 입력" autocomplete="email">
+          <button type="button" class="gb-btn-secondary" id="gbSendOtpBtn">코드 받기</button>
+        </div>
+        <div class="gb-owner-login" id="gbOtpRow" hidden>
+          <input type="text" id="gbOtpInput" class="gb-input" inputmode="numeric" placeholder="메일로 받은 인증코드 입력" autocomplete="one-time-code">
+          <button type="button" class="gb-btn-secondary" id="gbVerifyOtpBtn">인증 확인</button>
+        </div>
       </div>
       <div class="gb-owner-active" id="gbOwnerActive" hidden>
-        <span class="gb-owner-pill">✦ 락락 주인장 모드 활성화</span>
-        <button type="button" class="gb-link-btn" id="gbLogoutBtn">해제</button>
+        <span class="gb-owner-pill">✦ 락락 주인장 모드</span>
+        <div class="gb-owner-active-actions">
+          <button type="button" class="gb-btn-secondary" id="gbOpenShelfBtn">책장 꾸미기 ⚙</button>
+          <button type="button" class="gb-link-btn" id="gbLogoutBtn">로그아웃</button>
+        </div>
       </div>
       <p class="gb-owner-msg" id="gbOwnerMsg" hidden></p>
     </div>
@@ -226,8 +241,132 @@
   </div>
 </div>
 
-<script src="motion.js?v=20261224m"></script>
-<script src="desk.js?v=20261224m"></script>
-<script src="guestbook.js?v=20261224m"></script>
+<!-- 소품 메모 팝업 (링크 없이 메모/읽는 책이 들어간 책장 오브젝트 클릭 시) -->
+<div class="gb-backdrop" id="studioNoteModal" hidden aria-hidden="true">
+  <div class="gb-sheet sn-sheet" role="dialog" aria-modal="true" aria-labelledby="snTitle">
+    <div class="gb-handle" aria-hidden="true"><span></span></div>
+    <header class="gb-header">
+      <div class="gb-heading">
+        <span class="gb-eyebrow">STUDIO OBJECT</span>
+        <h2 class="gb-title" id="snTitle">아지트 메모</h2>
+      </div>
+      <button type="button" class="gb-icon-btn gb-close-btn" id="snCloseBtn" aria-label="메모 닫기">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 5l10 10M15 5 5 15"/>
+        </svg>
+      </button>
+    </header>
+    <div class="sn-content">
+      <div class="sn-preview" id="snPreview" aria-hidden="true"></div>
+      <p class="sn-body" id="snBody"></p>
+    </div>
+  </div>
+</div>
+
+<!-- 주인장 전용 아지트 설정 (책장 12슬롯 꾸미기 & 100종 인벤토리) -->
+<div class="gb-backdrop" id="studioSettingsModal" hidden aria-hidden="true">
+  <div class="gb-sheet ss-sheet" role="dialog" aria-modal="true" aria-labelledby="ssTitle">
+    <div class="gb-handle" aria-hidden="true"><span></span></div>
+    <header class="gb-header">
+      <div class="gb-heading">
+        <span class="gb-eyebrow">OWNER STUDIO SETTINGS</span>
+        <h2 class="gb-title" id="ssTitle">책장 꾸미기</h2>
+      </div>
+      <button type="button" class="gb-icon-btn gb-close-btn" id="ssCloseBtn" aria-label="설정 닫기">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 5l10 10M15 5 5 15"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="ss-auth-gate" id="ssAuthGate">
+      <p class="ss-auth-desc">주인장 이메일 인증 후 책장 오브젝트를 자유롭게 배치·수정할 수 있습니다.</p>
+      <div class="gb-owner-login-stack">
+        <div class="gb-owner-login">
+          <input type="email" id="ssEmailInput" class="gb-input" placeholder="주인장 이메일 입력" autocomplete="email">
+          <button type="button" class="gb-btn-secondary" id="ssSendOtpBtn">코드 받기</button>
+        </div>
+        <div class="gb-owner-login" id="ssOtpRow" hidden>
+          <input type="text" id="ssOtpInput" class="gb-input" inputmode="numeric" placeholder="메일로 받은 인증코드 입력" autocomplete="one-time-code">
+          <button type="button" class="gb-btn-secondary" id="ssVerifyOtpBtn">인증 확인</button>
+        </div>
+      </div>
+      <p class="gb-owner-msg" id="ssAuthMsg" hidden></p>
+    </div>
+
+    <div class="ss-editor-wrap" id="ssEditorWrap" hidden>
+      <div class="ss-owner-bar">
+        <span class="gb-owner-pill" id="ssOwnerEmail">✦ 주인장 인증됨</span>
+        <div class="ss-owner-bar-btns">
+          <button type="button" class="gb-link-btn" id="ssResetBtn">기본 배치 복원</button>
+          <button type="button" class="gb-link-btn" id="ssLogoutBtn">로그아웃</button>
+        </div>
+      </div>
+
+      <div class="ss-scroll">
+        <section class="ss-section">
+          <div class="ss-sec-head">
+            <span class="ss-sec-title">1. 책장 슬롯 선택 (좌·우 각 6칸)</span>
+            <span class="ss-sec-hint">칸을 누른 뒤 아래 인벤토리에서 소품을 올려보세요</span>
+          </div>
+          <div class="ss-map-grid">
+            <div class="ss-tower-col">
+              <span class="ss-tower-label">왼쪽 책장</span>
+              <div class="ss-slot-grid" id="ssSlotMapLeft"></div>
+            </div>
+            <div class="ss-tower-col">
+              <span class="ss-tower-label">오른쪽 책장</span>
+              <div class="ss-slot-grid" id="ssSlotMapRight"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ss-section">
+          <div class="ss-sec-head">
+            <span class="ss-sec-title" id="ssSelectedLabel">좌 중단 · 좌</span>
+            <div class="ss-slot-actions">
+              <button type="button" class="gb-btn-ghost ss-small-btn" id="ssSwapBtn">자리 바꾸기</button>
+              <button type="button" class="gb-btn-ghost ss-small-btn ss-danger-btn" id="ssClearSlotBtn">인벤토리로 내리기</button>
+            </div>
+          </div>
+
+          <div class="ss-inv-toolbar">
+            <div class="ss-inv-search-wrap">
+              <input type="search" id="ssInvSearch" class="gb-input ss-inv-search" placeholder="소품 100종 검색... (예: 고양이, 커피, 책, 화분)" aria-label="소품 검색" autocomplete="off">
+              <span class="ss-inv-count" id="ssInvCount">100</span>
+            </div>
+            <div class="ss-inv-cats" id="ssInvCats" role="tablist" aria-label="소품 카테고리"></div>
+          </div>
+
+          <div class="ss-inventory" id="ssInventory" aria-label="오브젝트 인벤토리"></div>
+
+          <div class="ss-props">
+            <div class="ss-prop-row">
+              <span class="ss-prop-label">포인트 색</span>
+              <div class="ss-accent-row" id="ssAccentRow"></div>
+            </div>
+            <div class="ss-prop-grid">
+              <input type="text" id="ssItemName" class="gb-input" maxlength="28" placeholder="이름표 (비우면 명판 없는 장식)">
+              <input type="url" id="ssItemHref" class="gb-input" maxlength="300" placeholder="링크 URL (예: /orbital_english/ 또는 https://...)">
+            </div>
+            <textarea id="ssItemNote" class="gb-textarea" rows="3" maxlength="400" placeholder="클릭 시 보여줄 메모 (선택 · 링크를 비우고 메모만 적으면 예: '요즘 읽는 책' 팝업으로 열립니다)"></textarea>
+          </div>
+        </section>
+      </div>
+
+      <footer class="ss-footer">
+        <span class="gb-status" id="ssSaveStatus" role="status" aria-live="polite"></span>
+        <button type="button" class="gb-submit" id="ssSaveBtn">책장 저장하기</button>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<script src="studio-auth.js?v=20261224o"></script>
+<script src="motion.js?v=20261224o"></script>
+<script src="studio-objects.js?v=20261224o"></script>
+<script src="desk.js?v=20261224o"></script>
+<script src="guestbook.js?v=20261224o"></script>
+<script src="studio-editor.js?v=20261224o"></script>
 </body>
 </html>

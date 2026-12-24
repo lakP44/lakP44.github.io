@@ -1,20 +1,11 @@
-// 락락의 아지트 벽면 방명록 (Supabase REST/RPC + 선택 비밀번호 수정/삭제 + 주인장 모드)
+// 락락의 아지트 벽면 방명록 (Supabase REST/RPC + 이메일 OTP 주인장 인증 + 선택 비밀번호 수정/삭제)
 (() => {
   'use strict';
 
-  // ── Supabase 설정 ─────────────────────────────────────────────────────
-  const SUPABASE_URL = 'https://emszoebqmmujselfnaak.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_tskR2q2fsn3GqrUQewEFDQ_E-9kKdJW';
-
+  const auth = window.studioAuth;
   const OWNER_DEFAULT_NAME = '락락';
-  const DEMO_PASSCODE = 'rakrak';
   const COLORS = ['cream', 'peach', 'sage', 'lavender'];
   const COLOR_LABELS = { cream: '크림', peach: '살구', sage: '세이지', lavender: '라벤더' };
-  const STORAGE_DEMO_KEY = 'rakrak_guestbook_demo_v2';
-  const STORAGE_OWNER_KEY = 'rakrak_guestbook_owner_pass';
-
-  const isLive = Boolean(SUPABASE_URL.trim() && SUPABASE_ANON_KEY.trim());
-  const BASE_URL = SUPABASE_URL.replace(/\/+$/, '');
 
   const modal = document.getElementById('guestbookModal');
   const closeBtn = document.getElementById('gbCloseBtn');
@@ -23,10 +14,13 @@
   const ownerLoginEl = document.getElementById('gbOwnerLogin');
   const ownerActiveEl = document.getElementById('gbOwnerActive');
   const ownerMsgEl = document.getElementById('gbOwnerMsg');
-  const passcodeInput = document.getElementById('gbPasscode');
-  const unlockBtn = document.getElementById('gbUnlockBtn');
+  const emailInput = document.getElementById('gbOwnerEmail');
+  const sendOtpBtn = document.getElementById('gbSendOtpBtn');
+  const otpRow = document.getElementById('gbOtpRow');
+  const otpInput = document.getElementById('gbOtpInput');
+  const verifyOtpBtn = document.getElementById('gbVerifyOtpBtn');
+  const openShelfBtn = document.getElementById('gbOpenShelfBtn');
   const logoutBtn = document.getElementById('gbLogoutBtn');
-  const demoNotice = document.getElementById('gbDemoNotice');
   const totalEl = document.getElementById('gbTotal');
   const listEl = document.getElementById('gbList');
   const form = document.getElementById('gbForm');
@@ -44,84 +38,14 @@
   const footerLink = document.getElementById('footerGuestbookLink');
   const swatches = [...form.querySelectorAll('.gb-swatch')];
 
-  if (!modal || !form || !listEl) return;
+  if (!modal || !form || !listEl || !auth) return;
 
   let notes = [];
   let selectedColor = 'cream';
-  let ownerPasscode = sessionStorage.getItem(STORAGE_OWNER_KEY) || '';
   let isOwnerMode = false;
   let isLoading = false;
-  let activeAction = null; // { id, type: 'owner-reply' | 'owner-edit' | 'visitor-edit' | 'visitor-delete' }
+  let activeAction = null;
   let lastSubmitAt = 0;
-
-  const SEED_NOTES = [
-    {
-      id: 'seed-1',
-      nickname: '락락',
-      message: '아지트에 놀러 와 주셔서 반갑습니다! 가볍게 인사나 떠오르는 생각 편하게 남겨 주세요 :)',
-      color: 'cream',
-      is_owner: true,
-      has_passcode: false,
-      owner_reply: null,
-      replied_at: null,
-      updated_at: null,
-      created_at: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString()
-    },
-    {
-      id: 'seed-2',
-      nickname: '지나가던 수달',
-      message: '인스타 링크 타고 놀러 왔어요! 밤에 스탠드 켜지는 디테일이 너무 예뻐요.',
-      color: 'sage',
-      is_owner: false,
-      has_passcode: true,
-      _demo_pass: '1234',
-      owner_reply: '스탠드 디테일 알아봐 주셔서 감사해요! 자주 들러 주세요 ✨',
-      replied_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
-      updated_at: null,
-      created_at: new Date(Date.now() - 1000 * 60 * 60 * 7).toISOString()
-    }
-  ];
-
-  /* ── Supabase REST / RPC 헬퍼 ───────────────────────────────────────── */
-  async function sbFetch(path, options = {}) {
-    const headers = {
-      apikey: SUPABASE_ANON_KEY,
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    };
-    if (SUPABASE_ANON_KEY.startsWith('eyJ')) {
-      headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
-    }
-    const res = await fetch(`${BASE_URL}/rest/v1/${path}`, { ...options, headers });
-    if (!res.ok) {
-      let detail = `HTTP ${res.status}`;
-      try {
-        const err = await res.json();
-        detail = err.message || err.hint || err.error || detail;
-      } catch (_) {}
-      throw new Error(detail);
-    }
-    const text = await res.text();
-    return text ? JSON.parse(text) : null;
-  }
-
-  /* ── 데모 모드 로컬 저장소 헬퍼 ─────────────────────────────────────── */
-  function readDemoNotes() {
-    try {
-      const raw = localStorage.getItem(STORAGE_DEMO_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (_) {}
-    return SEED_NOTES.map(n => ({ ...n }));
-  }
-
-  function writeDemoNotes(items) {
-    try {
-      localStorage.setItem(STORAGE_DEMO_KEY, JSON.stringify(items));
-    } catch (_) {}
-  }
 
   /* ── 데이터 로드 / 작성 / 수정 / 삭제 ────────────────────────────────── */
   async function loadNotes(silent = false) {
@@ -130,12 +54,8 @@
       renderList();
     }
     try {
-      if (isLive) {
-        const data = await sbFetch('guestbook?select=*&order=created_at.desc&limit=100');
-        notes = Array.isArray(data) ? data : [];
-      } else {
-        notes = readDemoNotes();
-      }
+      const data = await auth.sbFetch('guestbook?select=*&order=created_at.desc&limit=100');
+      notes = Array.isArray(data) ? data : [];
       updateCounts();
     } catch (err) {
       console.error('Guestbook load failed:', err);
@@ -153,167 +73,74 @@
     renderList();
   }
 
-  async function verifyOwner(code) {
-    const trimmed = code.trim();
-    if (!trimmed) return false;
-    if (!isLive) return trimmed === DEMO_PASSCODE;
-    const ok = await sbFetch('rpc/guestbook_verify_owner', {
-      method: 'POST',
-      body: JSON.stringify({ p_passcode: trimmed })
-    });
-    return Boolean(ok);
-  }
-
   async function createNote(nickname, message, color, editPass) {
     const cleanPass = (editPass || '').trim();
-    if (isLive) {
-      if (isOwnerMode && ownerPasscode) {
-        return sbFetch('rpc/guestbook_owner_post', {
-          method: 'POST',
-          body: JSON.stringify({
-            p_passcode: ownerPasscode,
-            p_nickname: nickname,
-            p_message: message,
-            p_color: color
-          })
-        });
-      }
-      return sbFetch('rpc/guestbook_visitor_post', {
+    if (isOwnerMode) {
+      return auth.sbFetch('rpc/guestbook_owner_post', {
         method: 'POST',
         body: JSON.stringify({
           p_nickname: nickname,
           p_message: message,
-          p_color: color,
-          p_passcode: cleanPass || null
+          p_color: color
         })
-      });
+      }, true);
     }
-
-    if (!isOwnerMode && /(https?:\/\/|www\.)/i.test(message)) {
-      throw new Error('방명록에는 웹사이트 링크를 넣을 수 없어요.');
-    }
-    const entry = {
-      id: `demo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      nickname,
-      message,
-      color,
-      is_owner: isOwnerMode,
-      has_passcode: !isOwnerMode && Boolean(cleanPass),
-      _demo_pass: !isOwnerMode ? cleanPass : '',
-      owner_reply: null,
-      replied_at: null,
-      updated_at: null,
-      created_at: new Date().toISOString()
-    };
-    writeDemoNotes([entry, ...readDemoNotes()]);
-    return entry;
+    return auth.sbFetch('rpc/guestbook_visitor_post', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_nickname: nickname,
+        p_message: message,
+        p_color: color,
+        p_passcode: cleanPass || null
+      })
+    });
   }
 
   async function updateOwnerNote(id, message, color) {
-    const trimmed = message.trim();
-    if (isLive) {
-      return sbFetch('rpc/guestbook_owner_update', {
-        method: 'POST',
-        body: JSON.stringify({
-          p_passcode: ownerPasscode,
-          p_id: id,
-          p_message: trimmed,
-          p_color: color
-        })
-      });
-    }
-    const items = readDemoNotes().map(n => n.id === id ? {
-      ...n,
-      message: trimmed,
-      color,
-      updated_at: new Date().toISOString()
-    } : n);
-    writeDemoNotes(items);
-    return items.find(n => n.id === id);
+    return auth.sbFetch('rpc/guestbook_owner_update', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_id: id,
+        p_message: message.trim(),
+        p_color: color
+      })
+    }, true);
   }
 
   async function updateVisitorNote(id, passcode, nickname, message, color) {
-    const trimmedNick = (nickname || '').trim();
-    const trimmed = message.trim();
-    if (isLive) {
-      return sbFetch('rpc/guestbook_visitor_update', {
-        method: 'POST',
-        body: JSON.stringify({
-          p_id: id,
-          p_passcode: passcode,
-          p_nickname: trimmedNick || null,
-          p_message: trimmed,
-          p_color: color
-        })
-      });
-    }
-    const all = readDemoNotes();
-    const target = all.find(n => n.id === id);
-    if (!target || !target.has_passcode) throw new Error('비밀번호가 설정되지 않은 메모는 수정할 수 없어요.');
-    if (target._demo_pass !== passcode.trim()) throw new Error('비밀번호가 일치하지 않습니다.');
-    const items = all.map(n => n.id === id ? {
-      ...n,
-      nickname: trimmedNick || n.nickname,
-      message: trimmed,
-      color,
-      updated_at: new Date().toISOString()
-    } : n);
-    writeDemoNotes(items);
-    return items.find(n => n.id === id);
+    return auth.sbFetch('rpc/guestbook_visitor_update', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_id: id,
+        p_passcode: passcode,
+        p_nickname: (nickname || '').trim() || null,
+        p_message: message.trim(),
+        p_color: color
+      })
+    });
   }
 
   async function deleteVisitorNote(id, passcode) {
-    if (isLive) {
-      await sbFetch('rpc/guestbook_visitor_delete', {
-        method: 'POST',
-        body: JSON.stringify({
-          p_id: id,
-          p_passcode: passcode
-        })
-      });
-      return true;
-    }
-    const all = readDemoNotes();
-    const target = all.find(n => n.id === id);
-    if (!target || !target.has_passcode) throw new Error('비밀번호가 설정되지 않은 메모는 삭제할 수 없어요.');
-    if (target._demo_pass !== passcode.trim()) throw new Error('비밀번호가 일치하지 않습니다.');
-    writeDemoNotes(all.filter(n => n.id !== id));
+    await auth.sbFetch('rpc/guestbook_visitor_delete', {
+      method: 'POST',
+      body: JSON.stringify({ p_id: id, p_passcode: passcode })
+    });
     return true;
   }
 
   async function saveOwnerReply(id, replyText) {
     const trimmed = replyText.trim();
-    if (isLive) {
-      return sbFetch('rpc/guestbook_owner_reply', {
-        method: 'POST',
-        body: JSON.stringify({
-          p_passcode: ownerPasscode,
-          p_id: id,
-          p_reply: trimmed || null
-        })
-      });
-    }
-    const items = readDemoNotes().map(n => n.id === id ? {
-      ...n,
-      owner_reply: trimmed || null,
-      replied_at: trimmed ? new Date().toISOString() : null
-    } : n);
-    writeDemoNotes(items);
-    return items.find(n => n.id === id);
+    return auth.sbFetch('rpc/guestbook_owner_reply', {
+      method: 'POST',
+      body: JSON.stringify({ p_id: id, p_reply: trimmed || null })
+    }, true);
   }
 
   async function deleteOwnerNote(id) {
-    if (isLive) {
-      await sbFetch('rpc/guestbook_owner_delete', {
-        method: 'POST',
-        body: JSON.stringify({
-          p_passcode: ownerPasscode,
-          p_id: id
-        })
-      });
-      return true;
-    }
-    writeDemoNotes(readDemoNotes().filter(n => n.id !== id));
+    await auth.sbFetch('rpc/guestbook_owner_delete', {
+      method: 'POST',
+      body: JSON.stringify({ p_id: id })
+    }, true);
     return true;
   }
 
@@ -326,10 +153,7 @@
     if (diffSec < 60) return '방금 전';
     if (diffSec < 3600) return `${Math.floor(diffSec / 60)}분 전`;
     if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}시간 전`;
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${yyyy}.${mm}.${dd}`;
+    return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   }
 
   function updateCounts() {
@@ -343,6 +167,13 @@
     if (!statusEl) return;
     statusEl.textContent = text;
     statusEl.classList.toggle('is-error', isError);
+  }
+
+  function setOwnerMsg(text, isError = false) {
+    if (!ownerMsgEl) return;
+    ownerMsgEl.textContent = text;
+    ownerMsgEl.classList.toggle('is-error', isError);
+    ownerMsgEl.hidden = !text;
   }
 
   function setOwnerUi(active) {
@@ -414,9 +245,7 @@
       sw.setAttribute('aria-label', `${COLOR_LABELS[c]} 메모지`);
       sw.addEventListener('click', () => {
         editColor = c;
-        for (const el of colorGroup.children) {
-          el.classList.toggle('is-selected', el === sw);
-        }
+        for (const el of colorGroup.children) el.classList.toggle('is-selected', el === sw);
       });
       colorGroup.append(sw);
     }
@@ -438,10 +267,7 @@
     cancelBtn.type = 'button';
     cancelBtn.className = 'gb-mini-btn';
     cancelBtn.textContent = '취소';
-    cancelBtn.addEventListener('click', () => {
-      activeAction = null;
-      renderList();
-    });
+    cancelBtn.addEventListener('click', () => { activeAction = null; renderList(); });
 
     const saveBtn = document.createElement('button');
     saveBtn.type = 'submit';
@@ -480,9 +306,7 @@
         const updated = isOwnerEdit
           ? await updateOwnerNote(item.id, nextMsg, editColor)
           : await updateVisitorNote(item.id, passField.value, nextNick, nextMsg, editColor);
-        if (updated) {
-          notes = notes.map(n => n.id === item.id ? updated : n);
-        }
+        if (updated) notes = notes.map(n => n.id === item.id ? updated : n);
         activeAction = null;
         renderList();
       } catch (err) {
@@ -519,10 +343,7 @@
     cancelBtn.type = 'button';
     cancelBtn.className = 'gb-mini-btn';
     cancelBtn.textContent = '취소';
-    cancelBtn.addEventListener('click', () => {
-      activeAction = null;
-      renderList();
-    });
+    cancelBtn.addEventListener('click', () => { activeAction = null; renderList(); });
 
     const delBtn = document.createElement('button');
     delBtn.type = 'submit';
@@ -561,7 +382,6 @@
 
   function renderList() {
     listEl.innerHTML = '';
-
     if (isLoading) {
       for (let i = 0; i < 3; i++) {
         const sk = document.createElement('div');
@@ -570,7 +390,6 @@
       }
       return;
     }
-
     if (!notes.length) {
       const empty = document.createElement('div');
       empty.className = 'gb-empty';
@@ -630,7 +449,6 @@
       if (item.owner_reply) {
         const replyBox = document.createElement('div');
         replyBox.className = 'gb-reply-box';
-
         const replyHead = document.createElement('div');
         replyHead.className = 'gb-reply-head';
         replyHead.innerHTML = '<span class="gb-owner-badge">✦ 락락의 답글</span>';
@@ -640,16 +458,13 @@
           rt.textContent = formatDate(item.replied_at);
           replyHead.append(rt);
         }
-
         const replyBody = document.createElement('p');
         replyBody.className = 'gb-reply-text';
         replyBody.textContent = item.owner_reply;
-
         replyBox.append(replyHead, replyBody);
         card.append(replyBox);
       }
 
-      // 카드 하단 액션 버튼 (주인장 모드 또는 비밀번호가 설정된 방문객 글)
       const actions = document.createElement('div');
       actions.className = 'gb-card-actions';
 
@@ -705,11 +520,8 @@
         actions.append(editBtn, delBtn);
       }
 
-      if (actions.childElementCount > 0) {
-        card.append(actions);
-      }
+      if (actions.childElementCount > 0) card.append(actions);
 
-      // 열려 있는 인라인 패널 렌더링
       if (activeAction && activeAction.id === item.id) {
         if (activeAction.type === 'owner-edit' && isOwnerMode && item.is_owner) {
           card.append(buildInlineEditForm(item, true));
@@ -735,10 +547,7 @@
           cancelBtn.type = 'button';
           cancelBtn.className = 'gb-mini-btn';
           cancelBtn.textContent = '취소';
-          cancelBtn.addEventListener('click', () => {
-            activeAction = null;
-            renderList();
-          });
+          cancelBtn.addEventListener('click', () => { activeAction = null; renderList(); });
 
           const saveBtn = document.createElement('button');
           saveBtn.type = 'submit';
@@ -753,9 +562,7 @@
             saveBtn.disabled = true;
             try {
               const updated = await saveOwnerReply(item.id, rInput.value);
-              if (updated) {
-                notes = notes.map(n => n.id === item.id ? updated : n);
-              }
+              if (updated) notes = notes.map(n => n.id === item.id ? updated : n);
               activeAction = null;
               renderList();
             } catch (err) {
@@ -778,15 +585,12 @@
 
   function openGuestbook() {
     lastFocus = document.activeElement;
-    if (demoNotice) demoNotice.hidden = isLive;
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('gb-open');
     requestAnimationFrame(() => modal.classList.add('is-open'));
     loadNotes(false);
-    setTimeout(() => {
-      if (closeBtn) closeBtn.focus();
-    }, 60);
+    setTimeout(() => { if (closeBtn) closeBtn.focus(); }, 60);
   }
 
   function closeGuestbook() {
@@ -799,27 +603,17 @@
     setTimeout(() => {
       if (!modal.classList.contains('is-open')) modal.hidden = true;
     }, 240);
-    if (lastFocus && typeof lastFocus.focus === 'function') {
-      lastFocus.focus();
-    }
+    if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
   }
 
   window.openGuestbook = openGuestbook;
 
-  /* ── 이벤트 바인딩 ─────────────────────────────────────────────────── */
   if (closeBtn) closeBtn.addEventListener('click', closeGuestbook);
-  modal.addEventListener('click', e => {
-    if (e.target === modal) closeGuestbook();
-  });
-  addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !modal.hidden) closeGuestbook();
-  });
+  modal.addEventListener('click', e => { if (e.target === modal) closeGuestbook(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeGuestbook(); });
 
   if (footerLink) {
-    footerLink.addEventListener('click', e => {
-      e.preventDefault();
-      openGuestbook();
-    });
+    footerLink.addEventListener('click', e => { e.preventDefault(); openGuestbook(); });
   }
 
   for (const sw of swatches) {
@@ -842,58 +636,65 @@
   if (ownerBtn && ownerPanel) {
     ownerBtn.addEventListener('click', () => {
       ownerPanel.hidden = !ownerPanel.hidden;
-      if (ownerMsgEl) ownerMsgEl.hidden = true;
-      if (!ownerPanel.hidden && !isOwnerMode && passcodeInput) {
-        passcodeInput.focus();
+      setOwnerMsg('');
+      if (!ownerPanel.hidden && !isOwnerMode && emailInput) emailInput.focus();
+    });
+  }
+
+  if (sendOtpBtn && emailInput) {
+    sendOtpBtn.addEventListener('click', async () => {
+      setOwnerMsg('');
+      sendOtpBtn.disabled = true;
+      const prev = sendOtpBtn.textContent;
+      sendOtpBtn.textContent = '전송 중...';
+      try {
+        await auth.requestOtp(emailInput.value);
+        if (otpRow) otpRow.hidden = false;
+        setOwnerMsg('메일함으로 인증코드(또는 로그인 링크)를 보냈습니다!');
+        if (otpInput) otpInput.focus();
+      } catch (err) {
+        setOwnerMsg(err.message, true);
+      } finally {
+        sendOtpBtn.disabled = false;
+        sendOtpBtn.textContent = prev;
       }
     });
   }
 
-  async function handleUnlock() {
-    if (!passcodeInput) return;
-    const code = passcodeInput.value.trim();
-    if (!code) return;
-    if (unlockBtn) unlockBtn.disabled = true;
-    if (ownerMsgEl) ownerMsgEl.hidden = true;
+  async function handleVerifyOtp() {
+    if (!emailInput || !otpInput) return;
+    setOwnerMsg('');
+    if (verifyOtpBtn) verifyOtpBtn.disabled = true;
     try {
-      const ok = await verifyOwner(code);
-      if (ok) {
-        ownerPasscode = code;
-        sessionStorage.setItem(STORAGE_OWNER_KEY, code);
-        passcodeInput.value = '';
-        setOwnerUi(true);
-      } else if (ownerMsgEl) {
-        ownerMsgEl.textContent = isLive
-          ? '비밀번호가 일치하지 않습니다.'
-          : `미리보기 모드 비밀번호는 "${DEMO_PASSCODE}" 입니다.`;
-        ownerMsgEl.hidden = false;
-      }
+      await auth.verifyOtp(emailInput.value, otpInput.value);
+      otpInput.value = '';
+      if (otpRow) otpRow.hidden = true;
+      setOwnerMsg('');
     } catch (err) {
-      if (ownerMsgEl) {
-        ownerMsgEl.textContent = `인증 오류: ${err.message}`;
-        ownerMsgEl.hidden = false;
-      }
+      setOwnerMsg(err.message, true);
     } finally {
-      if (unlockBtn) unlockBtn.disabled = false;
+      if (verifyOtpBtn) verifyOtpBtn.disabled = false;
     }
   }
 
-  if (unlockBtn) unlockBtn.addEventListener('click', handleUnlock);
-  if (passcodeInput) {
-    passcodeInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        handleUnlock();
-      }
+  if (verifyOtpBtn) verifyOtpBtn.addEventListener('click', handleVerifyOtp);
+  if (otpInput) {
+    otpInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); handleVerifyOtp(); }
+    });
+  }
+
+  if (openShelfBtn) {
+    openShelfBtn.addEventListener('click', () => {
+      closeGuestbook();
+      setTimeout(() => {
+        if (typeof window.openStudioSettings === 'function') window.openStudioSettings();
+      }, 260);
     });
   }
 
   if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
-      ownerPasscode = '';
-      sessionStorage.removeItem(STORAGE_OWNER_KEY);
-      setOwnerUi(false);
-    });
+    logoutBtn.addEventListener('click', () => { auth.logout(); });
   }
 
   if (editPassInput) {
@@ -911,7 +712,6 @@
 
   async function submitGuestbookForm(allowNoPass) {
     setStatus('');
-
     if (hpInput && hpInput.value.trim()) return;
     if (Date.now() - lastSubmitAt < 1500) return;
 
@@ -919,16 +719,8 @@
     const message = msgInput.value.trim();
     const editPass = (!isOwnerMode && editPassInput) ? editPassInput.value.trim() : '';
 
-    if (!nickname) {
-      setStatus('닉네임을 입력해 주세요.', true);
-      nickInput.focus();
-      return;
-    }
-    if (!message) {
-      setStatus('메모 내용을 입력해 주세요.', true);
-      msgInput.focus();
-      return;
-    }
+    if (!nickname) { setStatus('닉네임을 입력해 주세요.', true); nickInput.focus(); return; }
+    if (!message) { setStatus('메모 내용을 입력해 주세요.', true); msgInput.focus(); return; }
 
     if (!isOwnerMode && !editPass && !allowNoPass && noPassBox) {
       noPassBox.hidden = false;
@@ -944,11 +736,8 @@
 
     try {
       const created = await createNote(nickname, message, selectedColor, editPass);
-      if (created) {
-        notes = [created, ...notes];
-      } else {
-        await loadNotes(true);
-      }
+      if (created) notes = [created, ...notes];
+      else await loadNotes(true);
       msgInput.value = '';
       if (editPassInput) editPassInput.value = '';
       if (counterEl) counterEl.textContent = '0 / 240';
@@ -965,27 +754,13 @@
     }
   }
 
-  if (postAnywayBtn) {
-    postAnywayBtn.addEventListener('click', () => submitGuestbookForm(true));
-  }
+  if (postAnywayBtn) postAnywayBtn.addEventListener('click', () => submitGuestbookForm(true));
+  form.addEventListener('submit', e => { e.preventDefault(); submitGuestbookForm(false); });
 
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    submitGuestbookForm(false);
-  });
+  auth.onChange(({ isOwner }) => setOwnerUi(isOwner));
 
-  // 초기 로드: 세션 주인장 복원 + 벽면 코르크보드 배지 숫자 갱신
   (async () => {
-    if (ownerPasscode) {
-      try {
-        const ok = await verifyOwner(ownerPasscode);
-        if (ok) setOwnerUi(true);
-        else {
-          ownerPasscode = '';
-          sessionStorage.removeItem(STORAGE_OWNER_KEY);
-        }
-      } catch (_) {}
-    }
+    await auth.ready();
     await loadNotes(true);
     if (location.hash === '#guestbook') openGuestbook();
   })();

@@ -86,6 +86,97 @@
   let shelfPage = 0;
   let lastPageSize = 6;
   let guestbookCount = null;
+  let customSlots = null;
+
+  const STUDIO_SLOT_META = [
+    { key: 'left-0-0',  bayId: 'left-0',  subIdx: 0, label: '좌 상단 · 좌' },
+    { key: 'left-0-1',  bayId: 'left-0',  subIdx: 1, label: '좌 상단 · 우' },
+    { key: 'left-1-0',  bayId: 'left-1',  subIdx: 0, label: '좌 중단 · 좌' },
+    { key: 'left-1-1',  bayId: 'left-1',  subIdx: 1, label: '좌 중단 · 우' },
+    { key: 'left-2-0',  bayId: 'left-2',  subIdx: 0, label: '좌 하단 · 좌' },
+    { key: 'left-2-1',  bayId: 'left-2',  subIdx: 1, label: '좌 하단 · 우' },
+    { key: 'right-0-0', bayId: 'right-0', subIdx: 0, label: '우 상단 · 좌' },
+    { key: 'right-0-1', bayId: 'right-0', subIdx: 1, label: '우 상단 · 우' },
+    { key: 'right-1-0', bayId: 'right-1', subIdx: 0, label: '우 중단 · 좌' },
+    { key: 'right-1-1', bayId: 'right-1', subIdx: 1, label: '우 중단 · 우' },
+    { key: 'right-2-0', bayId: 'right-2', subIdx: 0, label: '우 하단 · 좌' },
+    { key: 'right-2-1', bayId: 'right-2', subIdx: 1, label: '우 하단 · 우' }
+  ];
+
+  const STUDIO_DISPLAY_ORDER = [
+    'left-1-0', 'left-1-1', 'right-1-0', 'right-1-1',
+    'left-2-0', 'left-2-1', 'right-2-0', 'right-2-1',
+    'left-0-0', 'left-0-1', 'right-0-0', 'right-0-1'
+  ];
+
+  const BASE_OBJECT_CATALOG = [
+    { id: 'book',      label: '펼친 책',         group: '독서 · 문구',   accent: '#b84a35' },
+    { id: 'bookshelf', label: '미니 책꽂이',     group: '독서 · 문구',   accent: '#9c4f3d' },
+    { id: 'reading',   label: '읽는 책 & 찻잔',  group: '독서 · 문구',   accent: '#4d6b5e' },
+    { id: 'folio',     label: '포트폴리오',      group: '독서 · 문구',   accent: '#b95842' },
+    { id: 'inkwell',   label: '만년필 & 잉크',   group: '독서 · 문구',   accent: '#3d5b78' },
+    { id: 'clock',     label: '24시간 시계',     group: '작업 · 테크',   accent: '#d69952' },
+    { id: 'camera',    label: '필름 카메라',     group: '작업 · 테크',   accent: '#dca256' },
+    { id: 'laptop',    label: '노트북',          group: '작업 · 테크',   accent: '#73b3a8' },
+    { id: 'phone',     label: '스마트폰',        group: '작업 · 테크',   accent: '#ef6657' },
+    { id: 'plant',     label: '도자기 화분',     group: '식물 · 자연',   accent: '#688c75' },
+    { id: 'cactus',    label: '선인장 화분',     group: '식물 · 자연',   accent: '#5c8469' },
+    { id: 'vinyl',     label: '바이닐 LP',       group: '음악 · 취미',   accent: '#cf6a52' },
+    { id: 'radio',     label: '레트로 라디오',   group: '음악 · 취미',   accent: '#c9784f' },
+    { id: 'speaker',   label: '스튜디오 스피커', group: '음악 · 취미',   accent: '#e5ba68' },
+    { id: 'globe',     label: '황동 지구본',     group: '인테리어',      accent: '#538679' },
+    { id: 'frame',     label: '미니 원목 액자',  group: '인테리어',      accent: '#d68f63' },
+    { id: 'candle',    label: '아로마 캔들',     group: '인테리어',      accent: '#e3b05c' },
+    { id: 'hourglass', label: '황동 모래시계',   group: '인테리어',      accent: '#d9a45b' },
+    { id: 'archive',   label: '아카이브 함',     group: '인테리어',      accent: '#a55742' },
+    { id: 'cat',       label: '잠자는 고양이',   group: '반려 · 컬렉션', accent: '#d99652' }
+  ];
+
+  const EXTRA_OBJECTS = window.STUDIO_EXTRA_OBJECTS || { BUILDERS: {}, CATALOG: [] };
+  const OBJECT_CATALOG = [...BASE_OBJECT_CATALOG, ...EXTRA_OBJECTS.CATALOG];
+
+  function buildDefaultSlots() {
+    const out = {};
+    for (const m of STUDIO_SLOT_META) out[m.key] = null;
+    const defaultsOrder = ['left-1-0', 'left-1-1', 'right-1-0', 'right-1-1', 'left-2-0', 'left-2-1', 'right-2-0', 'right-2-1', 'left-0-0', 'left-0-1', 'right-0-0', 'right-0-1'];
+    shelfItems.forEach((s, i) => {
+      const k = defaultsOrder[i];
+      if (!k) return;
+      out[k] = {
+        id: s.id,
+        object: OBJECT_BUILDERS[s.objectType] ? s.objectType : 'folio',
+        name: s.name,
+        href: s.href,
+        note: '',
+        accent: s.accent || ''
+      };
+    });
+    if (!out['left-0-0']) out['left-0-0'] = { object: 'bookshelf', name: '', href: '', note: '', accent: '#9c4f3d' };
+    if (!out['left-2-0']) out['left-2-0'] = { object: 'archive', name: '', href: '', note: '', accent: '#a55742' };
+    if (!out['right-0-1']) out['right-0-1'] = { object: 'plant', name: '', href: '', note: '', accent: '#688c75' };
+    if (!out['right-2-1']) out['right-2-1'] = { object: 'speaker', name: '', href: '', note: '', accent: '#e5ba68' };
+    return out;
+  }
+
+  function normalizeSlots(raw) {
+    const out = {};
+    for (const m of STUDIO_SLOT_META) {
+      const v = raw && raw[m.key];
+      if (v && typeof v === 'object' && OBJECT_BUILDERS[v.object]) {
+        out[m.key] = {
+          id: v.id || `slot-${m.key}`,
+          object: v.object,
+          name: String(v.name || '').trim().slice(0, 28),
+          href: String(v.href || '').trim().slice(0, 300),
+          note: String(v.note || '').trim().slice(0, 400),
+          accent: /^#[0-9a-fA-F]{3,8}$/.test(String(v.accent || '')) ? v.accent : ''
+        };
+      } else {
+        out[m.key] = null;
+      }
+    }
+    return out;
+  }
 
   function updateGuestbookBadge() {
     const badge = svg.querySelector('.gb-count-badge');
@@ -1096,7 +1187,333 @@
     </g>`;
   }
 
-  const OBJECT_BUILDERS = {
+  function buildBookshelfInBay(bay, item) {
+    const accent = item.accent || '#9c4f3d';
+    const s = fitInBay(bay, 212, 168, .08, .13);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="92" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 미니 원목 북엔드 베이스 -->
+          <rect x="-86" y="-12" width="172" height="12" rx="3" fill="#4f3727"/>
+          <rect x="-86" y="-12" width="172" height="2" fill="#fff3dd" opacity=".18"/>
+          <!-- 세워진 책 5권 (좋아하는 책/읽는 책 미니 서가) -->
+          <rect x="-78" y="-134" width="24" height="122" rx="3" fill="#324654"/>
+          <rect x="-78" y="-116" width="24" height="6" fill="#e2bb74" opacity=".88"/>
+          <rect x="-78" y="-32" width="24" height="3" fill="#fff3dc" opacity=".35"/>
+          <rect x="-52" y="-118" width="22" height="106" rx="2.5" fill="#e2d7c3"/>
+          <rect x="-52" y="-102" width="22" height="14" fill="${esc(accent)}" opacity=".88"/>
+          <rect x="-28" y="-144" width="27" height="132" rx="3" fill="${esc(accent)}"/>
+          <rect x="-22" y="-128" width="15" height="28" rx="2" fill="#f7ecda" opacity=".9"/>
+          <rect x="-19" y="-120" width="9" height="2.4" rx="1" fill="#5e4b3c" opacity=".65"/>
+          <rect x="-19" y="-114" width="6" height="2" rx="1" fill="#5e4b3c" opacity=".45"/>
+          <rect x="1" y="-124" width="21" height="112" rx="2.5" fill="#49685c"/>
+          <rect x="1" y="-108" width="21" height="4" fill="#f0d9a3" opacity=".75"/>
+          <g transform="translate(40 -12) rotate(-14)">
+            <rect x="-11" y="-112" width="22" height="112" rx="2.8" fill="#d9cbb3"/>
+            <rect x="-11" y="-92" width="22" height="7" fill="#2c3d4b" opacity=".8"/>
+            <rect x="-11" y="-26" width="22" height="3" fill="${esc(accent)}" opacity=".75"/>
+          </g>
+          <!-- 황동 북엔드 -->
+          <path d="M58 -12 V-66 Q58 -72 64 -72 H69 V-16 H82 V-12 Z" fill="url(#brass)"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildReadingInBay(bay, item) {
+    const accent = item.accent || '#4d6b5e';
+    const s = fitInBay(bay, 214, 168, .08, .14);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="90" ry="6" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 쌓아 둔 책 3권 -->
+          <rect x="-86" y="-26" width="172" height="26" rx="4" fill="#2c4152"/>
+          <rect x="-80" y="-21" width="160" height="16" rx="2" fill="#f3ead8"/>
+          <rect x="-86" y="-26" width="18" height="26" rx="3" fill="#213241"/>
+          <rect x="-74" y="-50" width="152" height="24" rx="4" fill="${esc(accent)}"/>
+          <rect x="-66" y="-44" width="44" height="5" rx="2" fill="#f4dfae" opacity=".78"/>
+          <rect x="-64" y="-70" width="132" height="20" rx="3.5" fill="#e5dac6"/>
+          <rect x="-56" y="-65" width="24" height="4" rx="1.5" fill="#a85540" opacity=".75"/>
+          <!-- 위쪽 따뜻한 티컵 & 김 -->
+          <g transform="translate(8 -70)">
+            <g class="steam" fill="none" stroke="#fffaf0" stroke-width="3.2" stroke-linecap="round">
+              <path d="M-8-52 Q-14-62-8-72 T-8-86"/>
+              <path d="M7-52 Q1-62 7-72 T7-86"/>
+            </g>
+            <path d="M22-32 Q40-32 37-20 T20-10" fill="none" stroke="#f4ede0" stroke-width="5.5"/>
+            <path d="M-24-42 H24 V-10 Q24 0 12 0 H-12 Q-24 0 -24-10 Z" fill="url(#mugGrad)"/>
+            <ellipse cy="-42" rx="24" ry="5" fill="#fffdf6"/>
+            <ellipse cy="-42" rx="19" ry="3.2" fill="#7c4f31"/>
+          </g>
+          <!-- 작은 황동 안경 -->
+          <g transform="translate(-44 -76)" fill="none" stroke="url(#brass)" stroke-width="2.4">
+            <circle cx="-11" cy="0" r="8.5"/>
+            <circle cx="11" cy="0" r="8.5"/>
+            <path d="M-2.5 0 H2.5"/>
+          </g>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildPlantInBay(bay, item) {
+    const accent = item.accent || '#688c75';
+    const s = fitInBay(bay, 176, 186, .09, .11);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="54" ry="5.5" fill="#070403" opacity=".35" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 유칼립투스 줄기 & 잎 -->
+          <path d="M-4 -84 C-12 -114 -28 -138 -42 -156" fill="none" stroke="#486654" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M4 -84 C14 -116 30 -140 42 -160" fill="none" stroke="#3f5d4b" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M0 -84 C-2 -116 4 -138 8 -158" fill="none" stroke="#53735f" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="-28" cy="-132" rx="13" ry="8" transform="rotate(-32 -28 -132)" fill="${esc(accent)}"/>
+          <ellipse cx="-14" cy="-112" rx="11.5" ry="7" transform="rotate(-18 -14 -112)" fill="${esc(accent)}" opacity=".88"/>
+          <ellipse cx="-38" cy="-152" rx="10.5" ry="6.5" transform="rotate(-40 -38 -152)" fill="#81a48d"/>
+          <ellipse cx="26" cy="-136" rx="13" ry="8" transform="rotate(28 26 -136)" fill="${esc(accent)}"/>
+          <ellipse cx="14" cy="-114" rx="11" ry="6.8" transform="rotate(18 14 -114)" fill="${esc(accent)}" opacity=".86"/>
+          <ellipse cx="38" cy="-154" rx="10" ry="6.2" transform="rotate(35 38 -154)" fill="#84a790"/>
+          <ellipse cx="6" cy="-146" rx="9.5" ry="6" transform="rotate(-8 6 -146)" fill="#769982"/>
+          <!-- 매트 크림 도자기 화병 -->
+          <path d="M-28 0 C-38 -24 -34 -58 -18 -74 L-14 -90 H14 L18 -74 C34 -58 38 -24 28 0 Z" fill="url(#mugGrad)"/>
+          <path d="M-14 -90 H14" stroke="#c8bcaa" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M-28 -32 Q0 -24 28 -32" fill="none" stroke="#c9b498" stroke-opacity=".48" stroke-width="2"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildCactusInBay(bay, item) {
+    const accent = item.accent || '#5c8469';
+    const s = fitInBay(bay, 172, 184, .09, .11);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="58" ry="5.5" fill="#070403" opacity=".35" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 선인장 본체 & 옆가지 -->
+          <rect x="-22" y="-164" width="44" height="106" rx="22" fill="${esc(accent)}"/>
+          <path d="M-22 -118 H-36 Q-46 -118 -46 -128 V-144 Q-46 -154 -36 -154 Q-26 -154 -26 -144 V-132 H-22" fill="${esc(accent)}"/>
+          <path d="M22 -102 H36 Q46 -102 46 -112 V-132 Q46 -142 36 -142 Q26 -142 26 -132 V-116 H22" fill="${esc(accent)}"/>
+          <path d="M-8 -154 V-64 M8 -154 V-64" stroke="#314d3a" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+          <!-- 꼭대기 작은 살구빛 꽃 -->
+          <circle cx="0" cy="-166" r="6" fill="#eb8a6c"/>
+          <circle cx="0" cy="-166" r="2.6" fill="#fae29c"/>
+          <!-- 테라코타 화분 -->
+          <path d="M-38 -56 H38 L28 0 H-28 Z" fill="#b86246"/>
+          <rect x="-44" y="-68" width="88" height="16" rx="4" fill="#c97154"/>
+          <rect x="-44" y="-54" width="88" height="3" fill="#7d3b27" opacity=".35"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildArchiveInBay(bay, item) {
+    const accent = item.accent || '#a55742';
+    const s = fitInBay(bay, 210, 146, .08, .18);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="90" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
+        <g class="lift">
+          <rect x="-86" y="-82" width="144" height="82" rx="6" fill="#31404b"/>
+          <rect x="-88" y="-86" width="148" height="18" rx="4" fill="#3d4f5d"/>
+          <rect x="-36" y="-52" width="44" height="18" rx="3" fill="#efe4d0"/>
+          <rect x="-26" y="-44" width="24" height="3" rx="1.5" fill="#635648" opacity=".7"/>
+          <circle cx="-14" cy="-20" r="5" fill="none" stroke="url(#brass)" stroke-width="2.2"/>
+          <rect x="64" y="-122" width="22" height="122" rx="3" fill="${esc(accent)}"/>
+          <rect x="64" y="-104" width="22" height="5" fill="#f3dfc1" opacity=".7"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildSpeakerInBay(bay, item) {
+    const accent = item.accent || '#e5ba68';
+    const s = fitInBay(bay, 168, 174, .10, .14);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="64" ry="5.5" fill="#070403" opacity=".38" filter="url(#softBlur)"/>
+        <g class="lift">
+          <rect x="-56" y="-142" width="112" height="142" rx="11" fill="#293440"/>
+          <rect x="-50" y="-136" width="100" height="130" rx="8" fill="#1b232c"/>
+          <circle cx="0" cy="-98" r="18" fill="#2c3845" stroke="${esc(accent)}" stroke-opacity=".55" stroke-width="2"/>
+          <circle cx="0" cy="-98" r="6.5" fill="#111720"/>
+          <circle cx="0" cy="-42" r="32" fill="#283340" stroke="#fff4df" stroke-opacity=".16" stroke-width="2"/>
+          <circle cx="0" cy="-42" r="13" fill="#131921"/>
+          <circle cx="34" cy="-122" r="3.4" fill="${esc(accent)}" opacity=".9"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildCandleInBay(bay, item) {
+    const accent = item.accent || '#e3b05c';
+    const s = fitInBay(bay, 168, 176, .10, .13);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="64" ry="5.5" fill="#070403" opacity=".34" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 촛불 은은한 후광 -->
+          <circle class="candle-halo" cx="-8" cy="-126" r="46" fill="url(#lampHalo)"/>
+          <!-- 촛불 불꽃 -->
+          <g transform="translate(-8 -108)">
+            <path d="M0 0 V-10" stroke="#362820" stroke-width="2.4" stroke-linecap="round"/>
+            <path class="flame" d="M0 -8 C-11 -20 -9 -36 0 -46 C9 -36 11 -20 0 -8 Z" fill="#f7a44a"/>
+            <path class="flame" d="M0 -12 C-5 -20 -4 -30 0 -36 C4 -30 5 -20 0 -12 Z" fill="#fff6cc"/>
+          </g>
+          <!-- 앰버 유리 캔들 자 -->
+          <rect x="-46" y="-104" width="76" height="96" rx="10" fill="${esc(accent)}" opacity=".88"/>
+          <rect x="-42" y="-100" width="68" height="88" rx="7" fill="#fff7e6" opacity=".16"/>
+          <rect x="-34" y="-74" width="52" height="36" rx="3" fill="#faf2e2" opacity=".92"/>
+          <path d="M-24 -60 H8 M-24 -51 H2" stroke="#5b493a" stroke-width="2.6" stroke-linecap="round" opacity=".72"/>
+          <!-- 황동 캔들 트레이 & 성냥갑 -->
+          <rect x="-62" y="-8" width="124" height="8" rx="4" fill="url(#brass)"/>
+          <g transform="translate(46 -8)">
+            <rect x="-18" y="-22" width="36" height="22" rx="3" fill="#324652"/>
+            <rect x="-12" y="-17" width="24" height="12" rx="1.5" fill="#f3e6cf"/>
+          </g>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildHourglassInBay(bay, item) {
+    const accent = item.accent || '#d9a45b';
+    const s = fitInBay(bay, 160, 186, .11, .11);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="54" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 황동 기둥 & 상하판 -->
+          <rect x="-46" y="-14" width="92" height="14" rx="4" fill="url(#brass)"/>
+          <rect x="-46" y="-168" width="92" height="14" rx="4" fill="url(#brass)"/>
+          <rect x="-40" y="-154" width="5" height="140" fill="url(#brass)"/>
+          <rect x="35" y="-154" width="5" height="140" fill="url(#brass)"/>
+          <!-- 유리 벌브 -->
+          <path d="M-30 -154 H30 C30 -116 8 -96 4 -84 C8 -72 30 -52 30 -14 H-30 C-30 -52 -8 -72 -4 -84 C-8 -96 -30 -116 -30 -154 Z" fill="#e8f3f8" fill-opacity=".18" stroke="#fff6e6" stroke-opacity=".42" stroke-width="2"/>
+          <!-- 모래 (상부 + 떨어지는 줄기 + 하부 산) -->
+          <path d="M-21 -126 H21 C18 -106 6 -94 0 -86 C-6 -94 -18 -106 -21 -126 Z" fill="${esc(accent)}" opacity=".92"/>
+          <path d="M0 -84 V-32" stroke="${esc(accent)}" stroke-width="2.4" stroke-dasharray="3 3"/>
+          <path d="M-25 -16 C-16 -40 -6 -48 0 -48 C6 -48 16 -40 25 -16 Z" fill="${esc(accent)}"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildInkwellInBay(bay, item) {
+    const accent = item.accent || '#3d5b78';
+    const s = fitInBay(bay, 198, 172, .09, .12);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="80" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 기울어진 만년필 -->
+          <g transform="translate(-26 -72) rotate(32)">
+            <rect x="-8" y="-76" width="16" height="114" rx="5" fill="#1d2b38"/>
+            <rect x="-8" y="-10" width="16" height="7" fill="url(#brass)"/>
+            <path d="M-6 38 L0 64 L6 38 Z" fill="url(#brass)"/>
+            <circle cx="0" cy="48" r="1.8" fill="#1d2b38"/>
+          </g>
+          <!-- 유리 잉크병 -->
+          <g transform="translate(26 0)">
+            <rect x="-38" y="-78" width="76" height="78" rx="12" fill="#d9e8f2" fill-opacity=".22" stroke="#fff6e6" stroke-opacity=".38" stroke-width="2"/>
+            <rect x="-32" y="-52" width="64" height="46" rx="8" fill="${esc(accent)}" opacity=".9"/>
+            <rect x="-24" y="-66" width="48" height="22" rx="3" fill="#f7eedc" opacity=".92"/>
+            <path d="M-15 -57 H15 M-10 -50 H10" stroke="#4f4338" stroke-width="2.2" stroke-linecap="round" opacity=".68"/>
+            <rect x="-22" y="-104" width="44" height="26" rx="5" fill="#232c37"/>
+            <rect x="-24" y="-84" width="48" height="6" rx="2" fill="url(#brass)"/>
+          </g>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildFrameInBay(bay, item) {
+    const accent = item.accent || '#d68f63';
+    const s = fitInBay(bay, 174, 186, .10, .11);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="68" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 원목 탁상 액자 -->
+          <rect x="-66" y="-164" width="132" height="164" rx="7" fill="url(#shelfFrame)"/>
+          <rect x="-65" y="-163" width="130" height="162" rx="6.5" fill="none" stroke="#fff4df" stroke-opacity=".22" stroke-width="1.2"/>
+          <!-- 매트 보드 -->
+          <rect x="-54" y="-152" width="108" height="140" rx="3" fill="#f7efe0"/>
+          <!-- 미니 아트워크 (달과 산 풍경) -->
+          <rect x="-42" y="-138" width="84" height="106" rx="2" fill="#23364b"/>
+          <circle cx="14" cy="-108" r="15" fill="#f7d794"/>
+          <path d="M-42 -58 Q-16 -96 10 -68 T42 -76 V-32 H-42 Z" fill="${esc(accent)}" opacity=".9"/>
+          <path d="M-42 -46 Q-8 -66 20 -48 T42 -52 V-32 H-42 Z" fill="#3a4c5e" opacity=".82"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildCatInBay(bay, item) {
+    const accent = item.accent || '#d99652';
+    const s = fitInBay(bay, 196, 146, .09, .18);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="82" ry="6" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 동그랗게 말린 꼬리 -->
+          <path d="M56 -12 C84 -14 88 -42 66 -46 C52 -48 48 -34 58 -28" fill="none" stroke="${esc(accent)}" stroke-width="13" stroke-linecap="round"/>
+          <!-- 식빵 굽는 몸통 -->
+          <path d="M-74 0 C-78 -48 -46 -84 4 -84 C52 -84 74 -52 70 0 Z" fill="${esc(accent)}"/>
+          <path d="M-32 -82 C-20 -66 -6 -66 4 -84 M16 -82 C26 -68 38 -68 46 -78" fill="none" stroke="#995b26" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>
+          <!-- 머리 & 귀 -->
+          <g transform="translate(-44 -54)">
+            <path d="M-26 -14 L-32 -44 L-6 -26 Z" fill="${esc(accent)}"/>
+            <path d="M26 -14 L32 -44 L6 -26 Z" fill="${esc(accent)}"/>
+            <path d="M-22 -18 L-26 -35 L-11 -24 Z" fill="#f3c4b3"/>
+            <path d="M22 -18 L26 -35 L11 -24 Z" fill="#f3c4b3"/>
+            <ellipse cx="0" cy="0" rx="34" ry="28" fill="${esc(accent)}"/>
+            <ellipse cx="0" cy="10" rx="18" ry="12" fill="#fbf2e2" opacity=".9"/>
+            <!-- 곤히 감은 눈 -->
+            <path d="M-18 -2 Q-12 4 -6 -2 M6 -2 Q12 4 18 -2" fill="none" stroke="#2f2015" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M-3 7 L0 10 L3 7" fill="none" stroke="#c96b59" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <!-- 앞발 -->
+          <ellipse cx="-56" cy="-4" rx="14" ry="6.5" fill="#fbf2e2"/>
+          <ellipse cx="-26" cy="-4" rx="14" ry="6.5" fill="#fbf2e2"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  function buildRadioInBay(bay, item) {
+    const accent = item.accent || '#c9784f';
+    const s = fitInBay(bay, 214, 152, .08, .17);
+    return `<g clip-path="url(#clip-${bay.id})">
+      <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
+        <ellipse cy="-1" rx="92" ry="6" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
+        <g class="lift">
+          <!-- 안테나 -->
+          <path d="M-64 -108 L42 -152" stroke="url(#brass)" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="42" cy="-152" r="4.5" fill="url(#brass)"/>
+          <!-- 라디오 바디 -->
+          <rect x="-92" y="-110" width="184" height="106" rx="12" fill="${esc(accent)}"/>
+          <rect x="-86" y="-104" width="172" height="94" rx="8" fill="#232c37"/>
+          <!-- 좌측 스피커 그릴 -->
+          <rect x="-76" y="-92" width="90" height="70" rx="6" fill="#323d4a"/>
+          <path d="M-68 -80 H6 M-68 -68 H6 M-68 -56 H6 M-68 -44 H6 M-68 -32 H6" stroke="#182029" stroke-width="3.2" stroke-linecap="round"/>
+          <!-- 우측 주파수 다이얼 -->
+          <rect x="24" y="-92" width="52" height="26" rx="4" fill="#f5ead4"/>
+          <path d="M32 -79 H68" stroke="#6c5f50" stroke-width="1.8"/>
+          <path d="M52 -88 V-70" stroke="#cf533c" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="38" cy="-42" r="12" fill="url(#brass)"/>
+          <circle cx="64" cy="-42" r="9" fill="#d9cbb3"/>
+          <!-- 고무 발 -->
+          <rect x="-74" y="-4" width="20" height="4" rx="2" fill="#151b23"/>
+          <rect x="54" y="-4" width="20" height="4" rx="2" fill="#151b23"/>
+        </g>
+      </g>
+    </g>`;
+  }
+
+  const OBJECT_BUILDERS = Object.assign({
     book: buildBookInBay,
     clock: buildClockInBay,
     phone: buildPhoneInBay,
@@ -1104,8 +1521,20 @@
     folio: buildFolioInBay,
     camera: buildCameraInBay,
     vinyl: buildVinylInBay,
-    globe: buildGlobeInBay
-  };
+    globe: buildGlobeInBay,
+    bookshelf: buildBookshelfInBay,
+    reading: buildReadingInBay,
+    plant: buildPlantInBay,
+    cactus: buildCactusInBay,
+    archive: buildArchiveInBay,
+    speaker: buildSpeakerInBay,
+    candle: buildCandleInBay,
+    hourglass: buildHourglassInBay,
+    inkwell: buildInkwellInBay,
+    frame: buildFrameInBay,
+    cat: buildCatInBay,
+    radio: buildRadioInBay
+  }, EXTRA_OBJECTS.BUILDERS);
 
   function buildCompactLampBay(bay) {
     const s = fitInBay(bay, 230, 210, .08, .10);
@@ -1585,57 +2014,43 @@
       sceneH = Math.ceil(deskTop + deskH);
     }
 
-    /* ── 자동 칸 배정 & 2슬롯 패킹 + 페이지 분할 ──────────────────────── */
+    /* ── 책장 슬롯 배정 (커스텀 12슬롯 또는 기본 배치) & 페이지 분할 ───── */
+    const activeSlots = customSlots || buildDefaultSlots();
     const bayOrder = wide
       ? ['left-1', 'right-1', 'left-2', 'right-2', 'left-0', 'right-0']
       : ['mob-0', 'mob-1', 'mob-2'];
 
-    // PC: 한 행에 wide(2슬롯) 1개 또는 compact(1슬롯) 최대 2개 패킹
-    // 모바일: 세로 3단 책장 각 칸에 1개씩 깔끔하게 배정 (초과 시 자동 페이지네이션)
-    const pages = [];
-    if (wide) {
-      let curRows = bayOrder.map(id => ({ bayId: id, used: 0, items: [] }));
-      const flushPage = () => {
-        pages.push(curRows);
-        curRows = bayOrder.map(id => ({ bayId: id, used: 0, items: [] }));
+    const slotMetaMap = new Map(STUDIO_SLOT_META.map(m => [m.key, m]));
+    const noteItemsById = new Map();
+
+    const makeSlotItem = (slotKey, cfg, orderIdx) => {
+      const href = (cfg.href || '').trim();
+      const name = (cfg.name || '').trim();
+      const note = (cfg.note || '').trim();
+      const isExt = /^https?:\/\//i.test(href);
+      const id = cfg.id || `slot-${slotKey}`;
+      const num = String(orderIdx + 1).padStart(2, '0');
+      const interactive = Boolean(href || note);
+      return {
+        id,
+        slotKey,
+        index: orderIdx + 1,
+        num,
+        objectType: OBJECT_BUILDERS[cfg.object] ? cfg.object : 'folio',
+        name,
+        href,
+        note,
+        accent: cfg.accent || '',
+        target: isExt ? '_blank' : '',
+        rel: isExt ? 'noopener noreferrer' : '',
+        ariaLabel: name ? (isExt ? `${name} (새 창)` : name) : (OBJECT_CATALOG.find(o => o.id === cfg.object)?.label || '소품'),
+        interactive,
+        span: 1
       };
-      for (const item of shelfItems) {
-        const need = item.span === 2 ? 2 : 1;
-        let target = need === 1
-          ? (curRows.find(r => r.used === 1) || curRows.find(r => r.used === 0))
-          : curRows.find(r => r.used === 0);
-        if (!target) {
-          flushPage();
-          target = curRows[0];
-        }
-        target.items.push(item);
-        target.used += need;
-      }
-      pages.push(curRows);
-    } else {
-      const perPage = bayOrder.length;
-      const numPages = Math.max(1, Math.ceil(shelfItems.length / perPage));
-      for (let p = 0; p < numPages; p++) {
-        const slice = shelfItems.slice(p * perPage, (p + 1) * perPage);
-        pages.push(bayOrder.map((id, i) => ({
-          bayId: id,
-          used: slice[i] ? 2 : 0,
-          items: slice[i] ? [slice[i]] : []
-        })));
-      }
-    }
+    };
 
-    const totalPages = pages.length;
-    const pageCapacity = wide ? bayOrder.length * 2 : bayOrder.length;
-    if (lastPageSize !== pageCapacity) {
-      shelfPage = Math.min(shelfPage, totalPages - 1);
-      lastPageSize = pageCapacity;
-    }
-    shelfPage = clamp(shelfPage, 0, totalPages - 1);
-
-    const activeRows = pages[shelfPage];
-    const pageItems = activeRows.flatMap(r => r.items);
-    const assignedBayIds = new Set();
+    let totalPages = 1;
+    let pageItems = [];
     const motionIds = { window: windowItem ? windowItem.id : null, book: null, clock: null, phone: null, camera: null };
 
     const bayHit = bay => `<rect x="${f(bay.x)}" y="${f(bay.y)}" width="${f(bay.w)}" height="${f(bay.h + bay.plankH)}" rx="4" fill="transparent"/>`;
@@ -1644,58 +2059,102 @@
     </g>`;
     const bayRing = bay => `<rect class="ring" x="${f(bay.x + 2)}" y="${f(bay.y + 2)}" width="${f(bay.w - 4)}" height="${f(bay.h + bay.plankH - 4)}" rx="6"/>`;
 
-    let projectAnchorsMarkup = '';
-    for (const row of activeRows) {
-      if (!row.items.length) continue;
-      const parentBay = baysById[row.bayId];
-      if (!parentBay) continue;
-      assignedBayIds.add(row.bayId);
+    const renderShelfEntry = (parentBay, subBay, item) => {
+      const type = OBJECT_BUILDERS[item.objectType] ? item.objectType : 'folio';
+      if (type === 'book' && !motionIds.book) motionIds.book = item.id;
+      if (type === 'clock' && !motionIds.clock) motionIds.clock = item.id;
+      if (type === 'phone' && !motionIds.phone) motionIds.phone = item.id;
+      if (type === 'camera' && !motionIds.camera) motionIds.camera = item.id;
 
-      const count = row.items.length;
-      if (compact && count === 2) parentBay.hasDivider = true;
+      const objSvg = OBJECT_BUILDERS[type](subBay, item, { seconds });
+      const extraClass = type === 'phone' ? ' instagram-phone' : '';
+      const plateMarkup = item.name ? shelfPlate(subBay, item) : '';
 
-      row.items.forEach((item, subIdx) => {
-        // PC의 1슬롯 오브젝트는 1개만 있어도 크기를 키우지 않고 좌측 슬롯 크기로 고정해 우측 칸을 비워 둔다.
-        let subBay;
-        if (count === 2 || (wide && item.span === 1)) {
-          const divW = parentBay.hasDivider ? (parentBay.dividerW || 8) : 0;
-          const halfW = (parentBay.w - divW) / 2;
-          const sxPos = parentBay.x + subIdx * (halfW + divW);
-          subBay = {
-            ...parentBay,
-            id: parentBay.id,
-            x: sxPos,
-            w: halfW,
-            cx: sxPos + halfW / 2
-          };
-        } else {
-          subBay = parentBay;
-        }
-
-        const type = OBJECT_BUILDERS[item.objectType] ? item.objectType : 'folio';
-        if (type === 'book' && !motionIds.book) motionIds.book = item.id;
-        if (type === 'clock' && !motionIds.clock) motionIds.clock = item.id;
-        if (type === 'phone' && !motionIds.phone) motionIds.phone = item.id;
-        if (type === 'camera' && !motionIds.camera) motionIds.camera = item.id;
-
-        const objSvg = OBJECT_BUILDERS[type](subBay, item, { seconds });
-        const extraClass = type === 'phone' ? ' instagram-phone' : '';
+      if (item.href) {
         const targetAttr = item.target ? ` target="${esc(item.target)}"` : '';
         const relAttr = item.rel ? ` rel="${esc(item.rel)}"` : '';
-
-        projectAnchorsMarkup += `<a class="shelf-item${extraClass}" data-site="${esc(item.id)}" href="${esc(item.href)}"${targetAttr}${relAttr} aria-label="${esc(item.ariaLabel)}">
-          ${bayHit(subBay)}${baySpot(subBay, parentBay.id)}${objSvg}${shelfPlate(subBay, item)}${bayRing(subBay)}
+        return `<a class="shelf-item${extraClass}" data-site="${esc(item.id)}" href="${esc(item.href)}"${targetAttr}${relAttr} aria-label="${esc(item.ariaLabel)}">
+          ${bayHit(subBay)}${baySpot(subBay, parentBay.id)}${objSvg}${plateMarkup}${bayRing(subBay)}
         </a>`;
-      });
-    }
+      }
+      if (item.note) {
+        noteItemsById.set(item.id, item);
+        return `<g class="shelf-item shelf-note-item${extraClass}" role="button" tabindex="0" data-site="${esc(item.id)}" data-note-id="${esc(item.id)}" aria-label="${esc(item.ariaLabel)} 메모 보기">
+          ${bayHit(subBay)}${baySpot(subBay, parentBay.id)}${objSvg}${plateMarkup}${bayRing(subBay)}
+        </g>`;
+      }
+      return `<g class="shelf-decor-item" pointer-events="none">
+        ${objSvg}${plateMarkup}
+      </g>`;
+    };
 
-    // 비어 있는 칸에는 자동으로 스튜디오 장식 소품 배치
+    let projectAnchorsMarkup = '';
     let decorMarkup = '';
-    for (const bayId of bayOrder) {
-      if (assignedBayIds.has(bayId)) continue;
-      const bay = baysById[bayId];
-      const decorFn = BAY_DECOR[bayId];
-      if (bay && decorFn) decorMarkup += decorFn(bay);
+
+    if (wide) {
+      totalPages = 1;
+      shelfPage = 0;
+      let interactiveSeq = 1;
+      for (const slotKey of STUDIO_DISPLAY_ORDER) {
+        const cfg = activeSlots[slotKey];
+        if (!cfg) continue;
+        const meta = slotMetaMap.get(slotKey);
+        if (!meta) continue;
+        const parentBay = baysById[meta.bayId];
+        if (!parentBay) continue;
+
+        const halfW = parentBay.w / 2;
+        const sxPos = parentBay.x + meta.subIdx * halfW;
+        const subBay = {
+          ...parentBay,
+          id: parentBay.id,
+          x: sxPos,
+          w: halfW,
+          cx: sxPos + halfW / 2
+        };
+
+        const item = makeSlotItem(slotKey, cfg, interactiveSeq);
+        if (item.interactive) {
+          interactiveSeq++;
+          pageItems.push(item);
+        }
+        projectAnchorsMarkup += renderShelfEntry(parentBay, subBay, item);
+      }
+    } else {
+      // 모바일: 링크나 메모(또는 이름표)가 있는 오브젝트를 우선 모아 3단 책장에 페이지 단위로 표시
+      const primary = [];
+      const fallbackDecor = [];
+      let seq = 1;
+      for (const slotKey of STUDIO_DISPLAY_ORDER) {
+        const cfg = activeSlots[slotKey];
+        if (!cfg) continue;
+        const item = makeSlotItem(slotKey, cfg, seq);
+        if (item.interactive || item.name) {
+          seq++;
+          primary.push(item);
+        } else {
+          fallbackDecor.push(item);
+        }
+      }
+      const mobileList = primary.length >= 3
+        ? primary
+        : [...primary, ...fallbackDecor.slice(0, Math.max(0, 3 - primary.length))];
+
+      const perPage = bayOrder.length;
+      totalPages = Math.max(1, Math.ceil(mobileList.length / perPage));
+      if (lastPageSize !== perPage) {
+        shelfPage = Math.min(shelfPage, totalPages - 1);
+        lastPageSize = perPage;
+      }
+      shelfPage = clamp(shelfPage, 0, totalPages - 1);
+
+      const slice = mobileList.slice(shelfPage * perPage, (shelfPage + 1) * perPage);
+      slice.forEach((item, i) => {
+        const parentBay = baysById[bayOrder[i]];
+        if (!parentBay) return;
+        if (item.interactive) pageItems.push(item);
+        projectAnchorsMarkup += renderShelfEntry(parentBay, parentBay, item);
+      });
     }
 
     const compactLampMarkup = '';
@@ -2093,18 +2552,33 @@
       }
     }
 
-    // 현재 페이지 기준 하단 도크 및 페이지네이션 렌더링 (원본 번호 순서 유지)
-    const dockItems = [windowItem, ...pageItems, deskItem]
+    // 현재 페이지 기준 하단 도크 및 페이지네이션 렌더링 (링크·메모 오브젝트 표시)
+    const dockItems = [windowItem, ...pageItems.filter(it => it.href), deskItem]
       .filter(Boolean)
-      .sort((a, b) => a.index - b.index);
+      .map((it, idx) => ({ ...it, num: String(idx + 1).padStart(2, '0') }));
     renderDock(dockItems, shelfPage, totalPages, compact);
 
-    for (const a of svg.querySelectorAll('a[data-site]')) {
+    for (const a of svg.querySelectorAll('a[data-site], g[data-note-id]')) {
       const id = a.dataset.site;
       a.addEventListener('pointerenter', () => setActiveSite(id));
       a.addEventListener('pointerleave', () => setActiveSite(null));
       a.addEventListener('focus', () => setActiveSite(id));
       a.addEventListener('blur', () => setActiveSite(null));
+    }
+
+    for (const noteNode of svg.querySelectorAll('g[data-note-id]')) {
+      const noteItem = noteItemsById.get(noteNode.dataset.noteId);
+      if (!noteItem) continue;
+      const openNote = () => {
+        if (typeof window.openStudioNote === 'function') window.openStudioNote(noteItem);
+      };
+      noteNode.onclick = openNote;
+      noteNode.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openNote();
+        }
+      };
     }
 
     const clockNode = motionIds.clock ? clock(svg) : null;
@@ -2145,11 +2619,46 @@
     light();
   }
 
+  function renderPreviewSvg(objectId, accent) {
+    const type = OBJECT_BUILDERS[objectId] ? objectId : 'folio';
+    const previewBay = { id: 'prev', x: 0, y: 0, w: 120, h: 96, cx: 60, surfaceY: 92, plankY: 92, plankH: 10 };
+    let body = OBJECT_BUILDERS[type](previewBay, { accent: accent || '' }, { seconds: '0' });
+    if (type === 'book') {
+      body = body.replace('<g class="page-l"></g><g class="page-r"></g>',
+        `<g class="page-l">${leaf(0, 0)}</g><g class="page-r">${leaf(1, 0)}</g>`);
+    }
+    return `<svg viewBox="0 0 120 98" aria-hidden="true"><defs><clipPath id="clip-prev"><rect width="120" height="98"/></clipPath></defs>${body}</svg>`;
+  }
+
+  window.studioDesk = {
+    CATALOG: OBJECT_CATALOG,
+    SLOT_META: STUDIO_SLOT_META,
+    getDefaultSlots: () => JSON.parse(JSON.stringify(buildDefaultSlots())),
+    getSlots: () => JSON.parse(JSON.stringify(customSlots || buildDefaultSlots())),
+    applySlots(nextSlots) {
+      customSlots = nextSlots ? normalizeSlots(nextSlots) : null;
+      draw();
+    },
+    renderPreviewSvg
+  };
+
   mountEl.append(svg);
   root.classList.add('drawn');
   initWorksArchive();
   draw();
   requestAnimationFrame(() => root.classList.add('ready'));
+
+  // Supabase에 저장된 커스텀 책장 배치가 있으면 자동 로드해 실시간 반영
+  if (window.studioAuth && window.studioAuth.isLive) {
+    window.studioAuth.sbFetch('studio_shelf?id=eq.1&select=slots')
+      .then(rows => {
+        if (Array.isArray(rows) && rows[0] && rows[0].slots && Object.keys(rows[0].slots).length > 0) {
+          customSlots = normalizeSlots(rows[0].slots);
+          draw();
+        }
+      })
+      .catch(() => {});
+  }
 
   let resizeFrame = 0;
   addEventListener('resize', () => {
