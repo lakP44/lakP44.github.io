@@ -184,29 +184,31 @@
     </div>
 
     <form class="gb-form" id="gbForm" novalidate>
-      <div class="gb-form-row">
+      <div class="gb-form-row gb-form-inputs">
         <div class="gb-nick-wrap">
           <input type="text" id="gbNickname" class="gb-input" placeholder="닉네임 (예: 지나가는 행인)" maxlength="20" required autocomplete="nickname" aria-label="닉네임">
           <span class="gb-owner-tag" id="gbFormOwnerTag" hidden>✦ 주인장</span>
         </div>
-        <div class="gb-colors" role="radiogroup" aria-label="메모지 색상">
-          <button type="button" class="gb-swatch is-selected" data-color="cream" role="radio" aria-checked="true" aria-label="크림색 메모지"></button>
-          <button type="button" class="gb-swatch" data-color="peach" role="radio" aria-checked="false" aria-label="살구색 메모지"></button>
-          <button type="button" class="gb-swatch" data-color="sage" role="radio" aria-checked="false" aria-label="세이지색 메모지"></button>
-          <button type="button" class="gb-swatch" data-color="lavender" role="radio" aria-checked="false" aria-label="라벤더색 메모지"></button>
-        </div>
+        <input type="password" id="gbEditPass" class="gb-input gb-edit-pass" placeholder="비밀번호 (선택 · 수정/삭제)" maxlength="20" autocomplete="new-password" aria-label="수정 및 삭제용 선택 비밀번호">
       </div>
 
       <input type="text" id="gbWebsite" name="website" class="gb-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 
       <textarea id="gbMessage" class="gb-textarea" rows="3" maxlength="240" placeholder="가볍게 인사나 떠오르는 생각을 편하게 남겨 보세요!" required aria-label="방명록 내용"></textarea>
 
+      <p class="gb-status" id="gbStatus" role="status" aria-live="polite"></p>
+
       <div class="gb-form-foot">
-        <span class="gb-counter" id="gbCounter">0 / 240</span>
-        <div class="gb-submit-group">
-          <span class="gb-status" id="gbStatus" role="status" aria-live="polite"></span>
-          <button type="submit" class="gb-submit" id="gbSubmitBtn">메모 붙이기</button>
+        <div class="gb-foot-left">
+          <div class="gb-colors" role="radiogroup" aria-label="메모지 색상">
+            <button type="button" class="gb-swatch is-selected" data-color="cream" role="radio" aria-checked="true" aria-label="크림색 메모지"></button>
+            <button type="button" class="gb-swatch" data-color="peach" role="radio" aria-checked="false" aria-label="살구색 메모지"></button>
+            <button type="button" class="gb-swatch" data-color="sage" role="radio" aria-checked="false" aria-label="세이지색 메모지"></button>
+            <button type="button" class="gb-swatch" data-color="lavender" role="radio" aria-checked="false" aria-label="라벤더색 메모지"></button>
+          </div>
+          <span class="gb-counter" id="gbCounter">0 / 240</span>
         </div>
+        <button type="submit" class="gb-submit" id="gbSubmitBtn">메모 붙이기</button>
       </div>
     </form>
 
