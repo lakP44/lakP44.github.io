@@ -288,6 +288,8 @@
     set('--sky-ink', ink([mix(sky1, sky2, .05), mix(sky1, sky2, .2)], '#0c2234'));
     set('--desk-ink', ink([desk1, desk2], '#fff8eb'));
     set('--accent', isLightWall ? '#8c531f' : '#e8b66c');
+    set('--accent-ink', isLightWall ? '#fffaf0' : '#17120c');
+    set('--danger', isLightWall ? '#a82c1d' : '#ff9886');
     set('--glass', isLightWall ? 'rgba(251,247,239,.84)' : 'rgba(12,18,22,.62)');
     set('--glass-border', isLightWall ? 'rgba(18,30,26,.16)' : 'rgba(255,248,234,.15)');
     set('--glass-hover', isLightWall ? 'rgba(18,30,26,.09)' : 'rgba(255,248,234,.12)');

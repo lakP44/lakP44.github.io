@@ -33,6 +33,8 @@
   --sky-ink:#f6efe2;
   --desk-ink:#fff8ea;
   --accent:#e8b66c;
+  --accent-ink:#17120c;
+  --danger:#ff9886;
   --glass:rgba(15,22,26,.46);
   --glass-border:rgba(255,248,234,.14);
   --glass-hover:rgba(255,248,234,.12);
@@ -981,7 +983,7 @@ body.gb-open{overflow:hidden}
 .gb-owner-msg{
   margin:7px 0 0;
   font:500 12px/1.4 var(--sans);
-  color:#e48573
+  color:var(--danger)
 }
 .gb-owner-msg[hidden]{display:none}
 
@@ -1017,13 +1019,13 @@ body.gb-open{overflow:hidden}
 }
 .gb-nick-wrap{
   position:relative;
-  flex:1.15;
+  flex:1.15 1 0%;
   min-width:0;
   display:flex;
   align-items:center
 }
 .gb-edit-pass{
-  flex:1;
+  flex:1 1 0%;
   min-width:0
 }
 .gb-edit-pass[hidden]{display:none}
@@ -1137,14 +1139,14 @@ body.gb-open{overflow:hidden}
   color:var(--accent)
 }
 .gb-status:empty{display:none}
-.gb-status.is-error{color:#e48573}
+.gb-status.is-error{color:var(--danger)}
 .gb-submit{
   height:36px;
   padding:0 16px;
   border:0;
   border-radius:999px;
   background:var(--accent);
-  color:#17120c;
+  color:var(--accent-ink);
   font:700 12.5px/1 var(--sans);
   cursor:pointer;
   transition:transform .2s var(--ease),filter .2s ease,opacity .2s ease
