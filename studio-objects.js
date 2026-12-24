@@ -69,12 +69,36 @@
 
     bookmarks(bay, item) {
       const a = esc(item.accent || '#cf6c53');
-      return wrap(bay, 166, 178, `
-        <g transform="translate(-18 -14) rotate(-9)"><rect x="-13" y="-138" width="26" height="114" rx="4" fill="#e5d9c3"/><circle cx="0" cy="-124" r="3" fill="#4b3d32"/><path d="M-6 -108 H6 M-6 -96 H4" stroke="#7d6c5a" stroke-width="2.4" stroke-linecap="round"/></g>
-        <g transform="translate(2 -14) rotate(2)"><rect x="-14" y="-152" width="28" height="128" rx="4" fill="${a}"/><circle cx="0" cy="-136" r="3.2" fill="#fff5e0"/><circle cx="0" cy="-98" r="7" fill="#f7d68d"/></g>
-        <g transform="translate(22 -14) rotate(11)"><rect x="-13" y="-132" width="26" height="108" rx="4" fill="#45665c"/><circle cx="0" cy="-118" r="3" fill="#f4e7ce"/></g>
-        <path d="M-42 -76 H42 L34 0 H-34 Z" fill="url(#mugGrad)"/>
-        <rect x="-44" y="-82" width="88" height="10" rx="4" fill="#dfd5c3"/>`, 56);
+      return wrap(bay, 174, 184, `
+        <!-- 좌측 크림 보태니컬 책갈피 + 실크 태슬 -->
+        <g transform="translate(-20 -12) rotate(-10)">
+          <rect x="-14" y="-142" width="28" height="114" rx="4" fill="#efe4d0"/>
+          <path d="M-2 -118 Q6 -104 -2 -90 M-2 -106 L-9 -112 M-2 -98 L6 -104" fill="none" stroke="#5c7d66" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="0" cy="-130" r="3" fill="#4b3d32"/>
+          <path d="M0 -132 C-14 -144 -22 -136 -24 -116" fill="none" stroke="#d9a554" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M-24 -116 L-27 -104 M-24 -116 L-24 -103 M-24 -116 L-21 -104" stroke="#d9a554" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+        <!-- 중앙 포인트 달빛 책갈피 -->
+        <g transform="translate(2 -12) rotate(2)">
+          <rect x="-15" y="-156" width="30" height="128" rx="4.5" fill="${a}"/>
+          <rect x="-11" y="-150" width="22" height="114" rx="2.5" fill="none" stroke="#fff4df" stroke-opacity=".35" stroke-width="1.2"/>
+          <circle cx="0" cy="-140" r="3.2" fill="#fff5e0"/>
+          <circle cx="0" cy="-104" r="8" fill="#f7d68d"/>
+          <circle cx="3.5" cy="-106" r="6.5" fill="${a}"/>
+          <path d="M-6 -84 H6" stroke="#fff4df" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- 우측 딥그린 별빛 책갈피 + 태슬 -->
+        <g transform="translate(24 -12) rotate(11)">
+          <rect x="-14" y="-136" width="28" height="108" rx="4" fill="#3f6158"/>
+          <circle cx="0" cy="-124" r="3" fill="#f4e7ce"/>
+          <path d="M0 -106 L2 -100 L8 -98 L2 -96 L0 -90 L-2 -96 L-8 -98 L-2 -100 Z" fill="#f5d996"/>
+          <path d="M0 -126 C14 -138 22 -130 24 -110" fill="none" stroke="${a}" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M24 -110 L21 -98 M24 -110 L24 -97 M24 -110 L27 -98" stroke="${a}" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+        <!-- 세라믹 홀더 컵 -->
+        <path d="M-42 -74 H42 L34 0 H-34 Z" fill="url(#mugGrad)"/>
+        <path d="M-38 -36 Q0 -30 38 -36" fill="none" stroke="#c7b79e" stroke-opacity=".55" stroke-width="2.2"/>
+        <rect x="-45" y="-82" width="90" height="10" rx="4.5" fill="#e2d8c6"/>`, 58);
     },
 
     typewriter(bay, item) {
@@ -96,16 +120,27 @@
 
     sketchbook(bay, item) {
       const a = esc(item.accent || '#d6895a');
-      return wrap(bay, 212, 164, `
-        <rect x="-86" y="-128" width="172" height="128" rx="6" fill="#3a4550"/>
-        <rect x="-78" y="-120" width="156" height="112" rx="3" fill="#faf2e2"/>
-        <g fill="#232b34">
-          <rect x="-66" y="-138" width="6" height="18" rx="3"/><rect x="-42" y="-138" width="6" height="18" rx="3"/><rect x="-18" y="-138" width="6" height="18" rx="3"/>
-          <rect x="6" y="-138" width="6" height="18" rx="3"/><rect x="30" y="-138" width="6" height="18" rx="3"/><rect x="54" y="-138" width="6" height="18" rx="3"/>
+      return wrap(bay, 214, 166, `
+        <!-- 두꺼운 하드커버 & 겹쳐진 종이 두께 -->
+        <rect x="-88" y="-128" width="176" height="128" rx="7" fill="#323d48"/>
+        <rect x="-82" y="-122" width="164" height="118" rx="4" fill="#e5dac6"/>
+        <rect x="-80" y="-122" width="160" height="112" rx="3" fill="#faf2e2"/>
+        <!-- 트윈링 금속 스프링 -->
+        <g fill="none" stroke="#c8c2b6" stroke-width="3.2" stroke-linecap="round">
+          <path d="M-66 -136 C-69 -136 -69 -118 -66 -118 M-58 -136 C-61 -136 -61 -118 -58 -118"/>
+          <path d="M-36 -136 C-39 -136 -39 -118 -36 -118 M-28 -136 C-31 -136 -31 -118 -28 -118"/>
+          <path d="M-6 -136 C-9 -136 -9 -118 -6 -118 M2 -136 C-1 -136 -1 -118 2 -118"/>
+          <path d="M24 -136 C21 -136 21 -118 24 -118 M32 -136 C29 -136 29 -118 32 -118"/>
+          <path d="M54 -136 C51 -136 51 -118 54 -118 M62 -136 C59 -136 59 -118 62 -118"/>
         </g>
-        <path d="M-54 -44 Q-22 -96 14 -60 T62 -74" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round"/>
-        <circle cx="-36" cy="-94" r="11" fill="#f0c46c" opacity=".88"/>
-        <path d="M-58 -28 H48" stroke="#857564" stroke-width="3" stroke-linecap="round" opacity=".5"/>`, 86);
+        <!-- 수채화 풍경 일러스트 -->
+        <rect x="-66" y="-108" width="132" height="72" rx="3" fill="#e9eff2"/>
+        <circle cx="38" cy="-88" r="11" fill="#f0c46c"/>
+        <path d="M-66 -54 Q-32 -86 2 -64 T66 -70 V-36 H-66 Z" fill="${a}" opacity=".85"/>
+        <path d="M-66 -44 Q-18 -62 24 -48 T66 -52 V-36 H-66 Z" fill="#4b6b63" opacity=".82"/>
+        <path d="M-64 -24 H18 M-64 -16 H-8" stroke="#857564" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>
+        <!-- 우측 하단 접힌 페이지 귀퉁이 -->
+        <path d="M62 -10 L80 -28 H62 Z" fill="#dfd2bc"/>`, 88);
     },
 
     letter(bay, item) {
@@ -149,15 +184,30 @@
 
     stamps(bay, item) {
       const a = esc(item.accent || '#a84b3e');
-      return wrap(bay, 206, 152, `
-        <rect x="-86" y="-28" width="96" height="28" rx="5" fill="#2c3a47"/>
-        <rect x="-78" y="-22" width="80" height="12" rx="2" fill="${a}"/>
+      return wrap(bay, 214, 152, `
+        <!-- 좌측 2.5D 빈티지 틴 잉크패드 (뚜껑 열림) -->
+        <g transform="translate(-38 0)">
+          <path d="M-50 -24 L-44 -58 H40 L46 -24 Z" fill="#2b3844"/>
+          <rect x="-46" y="-54" width="84" height="28" rx="3" fill="#394957"/>
+          <rect x="-52" y="-24" width="104" height="24" rx="5" fill="#232e38"/>
+          <ellipse cx="0" cy="-24" rx="46" ry="8" fill="#182028"/>
+          <ellipse cx="0" cy="-24" rx="38" ry="5.5" fill="${a}"/>
+        </g>
+        <!-- 우측 큰 원목 핸들 스탬프 -->
         <g transform="translate(46 0)">
-          <rect x="-36" y="-20" width="72" height="20" rx="3" fill="#6b4b35"/>
-          <rect x="-36" y="-6" width="72" height="6" rx="2" fill="#261a14"/>
-          <path d="M-12 -20 C-14 -48 -8 -66 0 -76 C8 -66 14 -48 12 -20 Z" fill="#8f6544"/>
-          <circle cx="0" cy="-86" r="18" fill="#a27551"/>
-        </g>`, 82);
+          <rect x="-36" y="-18" width="72" height="12" rx="3" fill="#7c563a"/>
+          <rect x="-34" y="-6" width="68" height="6" rx="2" fill="#3a251a"/>
+          <path d="M-12 -18 C-14 -42 -10 -58 -6 -68 H6 C10 -58 14 -42 12 -18 Z" fill="#946a47"/>
+          <ellipse cx="0" cy="-80" rx="22" ry="18" fill="#ab7e58"/>
+          <ellipse cx="-6" cy="-86" rx="7" ry="4" fill="#fff4df" opacity=".2"/>
+        </g>
+        <!-- 앞쪽 미니 원형 스탬프 -->
+        <g transform="translate(86 0)">
+          <rect x="-15" y="-12" width="30" height="8" rx="2" fill="#6b4b35"/>
+          <rect x="-14" y="-4" width="28" height="4" rx="1.5" fill="#2b1b13"/>
+          <path d="M-6 -12 L-4 -36 H4 L6 -12 Z" fill="#8a6140"/>
+          <circle cx="0" cy="-42" r="10" fill="#a27551"/>
+        </g>`, 88);
     },
 
     pencils(bay, item) {
@@ -364,14 +414,33 @@
     /* ── 3. 식물 · 자연 (12종) ─────────────────────────────────────────── */
     monstera(bay, item) {
       const a = esc(item.accent || '#487658');
-      return wrap(bay, 198, 188, `
-        <path d="M0 -62 C-16 -100 -42 -122 -52 -136 M0 -62 C18 -102 44 -124 54 -138 M0 -62 C-2 -106 4 -134 6 -156" fill="none" stroke="#355a42" stroke-width="3" stroke-linecap="round"/>
-        <ellipse cx="-42" cy="-126" rx="28" ry="22" transform="rotate(-24 -42 -126)" fill="${a}"/>
-        <ellipse cx="44" cy="-128" rx="28" ry="22" transform="rotate(24 44 -128)" fill="${a}"/>
-        <ellipse cx="4" cy="-148" rx="26" ry="22" fill="#558767"/>
-        <path d="M-54 -124 L-38 -120 M-48 -136 L-34 -128 M56 -126 L40 -122 M50 -138 L36 -130 M-8 -150 L4 -144" stroke="#22372d" stroke-width="3.2" stroke-linecap="round" opacity=".55"/>
-        <path d="M-36 -66 H36 L28 0 H-28 Z" fill="#efe6d6"/>
-        <rect x="-40" y="-74" width="80" height="12" rx="4" fill="#dfd4c0"/>`, 64);
+      return wrap(bay, 206, 192, `
+        <!-- 줄기 -->
+        <path d="M-4 -66 C-14 -98 -32 -118 -46 -128 M4 -66 C16 -100 36 -120 48 -132 M0 -66 C-2 -106 2 -136 6 -156 M-8 -66 C-28 -88 -50 -92 -64 -92" fill="none" stroke="#31543d" stroke-width="3.6" stroke-linecap="round"/>
+        <!-- 뒤쪽 하트형 갈라진 몬스테라 잎들 -->
+        <g transform="translate(-48 -124) rotate(-26)">
+          <path d="M0 -30 C16 -30 30 -16 28 2 C26 18 12 26 0 28 C-12 26 -26 18 -28 2 C-30 -16 -16 -30 0 -30 Z" fill="${a}"/>
+          <path d="M-26 -8 L-10 -4 M-26 6 L-12 8 M26 -8 L10 -4 M26 6 L12 8" stroke="#22372d" stroke-width="4" stroke-linecap="round"/>
+          <path d="M0 -24 V24" stroke="#6aa07d" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <g transform="translate(50 -128) rotate(28)">
+          <path d="M0 -30 C16 -30 30 -16 28 2 C26 18 12 26 0 28 C-12 26 -26 18 -28 2 C-30 -16 -16 -30 0 -30 Z" fill="${a}"/>
+          <path d="M-26 -8 L-10 -4 M-26 6 L-12 8 M26 -8 L10 -4 M26 6 L12 8" stroke="#22372d" stroke-width="4" stroke-linecap="round"/>
+          <path d="M0 -24 V24" stroke="#6aa07d" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- 중앙 큰 몬스테라 잎 -->
+        <g transform="translate(4 -150) rotate(4)">
+          <path d="M0 -32 C18 -32 32 -16 30 2 C28 18 14 28 0 30 C-14 28 -28 18 -30 2 C-32 -16 -18 -32 0 -32 Z" fill="#568968"/>
+          <path d="M-28 -10 L-11 -5 M-28 5 L-13 7 M28 -10 L11 -5 M28 5 L13 7" stroke="#22372d" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M0 -26 V26" stroke="#7eb390" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+        <!-- 왼쪽 아래 작은 잎 -->
+        <ellipse cx="-58" cy="-94" rx="20" ry="14" transform="rotate(-14 -58 -94)" fill="#5c906e"/>
+        <!-- 매트 크림 세라믹 화분 + 흙 -->
+        <ellipse cx="0" cy="-70" rx="34" ry="6" fill="#4a3322"/>
+        <path d="M-38 -66 H38 L30 0 H-30 Z" fill="#efe6d6"/>
+        <rect x="-42" y="-74" width="84" height="12" rx="4.5" fill="#e0d5c1"/>
+        <path d="M-32 -32 H32" stroke="#cbbba2" stroke-width="2.2" opacity=".55"/>`, 64);
     },
 
     succulent(bay, item) {
@@ -403,26 +472,60 @@
 
     bonsai(bay, item) {
       const a = esc(item.accent || '#4f7a5a');
-      return wrap(bay, 214, 174, `
-        <path d="M-12 -36 C-16 -72 -42 -84 -32 -112 C-24 -132 16 -124 30 -104" fill="none" stroke="#63432d" stroke-width="14" stroke-linecap="round"/>
-        <path d="M-26 -96 L-56 -110" stroke="#63432d" stroke-width="8" stroke-linecap="round"/>
-        <ellipse cx="-52" cy="-118" rx="34" ry="18" fill="${a}"/>
-        <ellipse cx="6" cy="-136" rx="44" ry="22" fill="#5c8a67"/>
-        <ellipse cx="48" cy="-106" rx="32" ry="17" fill="${a}"/>
-        <path d="M-74 -36 H74 L62 -6 H-62 Z" fill="#2f3f4a"/>
-        <rect x="-56" y="-6" width="16" height="6" rx="2" fill="#1d2830"/>
-        <rect x="40" y="-6" width="16" height="6" rx="2" fill="#1d2830"/>`, 78);
+      return wrap(bay, 218, 178, `
+        <!-- 구부러진 고목 줄기 & 뿌리 -->
+        <path d="M-24 -36 C-12 -46 -18 -72 -40 -86 C-56 -96 -42 -118 -14 -124 C12 -130 34 -116 44 -100" fill="none" stroke="#5c3e29" stroke-width="15" stroke-linecap="round"/>
+        <path d="M-24 -36 C-12 -46 -18 -72 -40 -86 C-56 -96 -42 -118 -14 -124" fill="none" stroke="#7c563b" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+        <path d="M-32 -96 L-62 -108 M8 -122 L6 -138" stroke="#5c3e29" stroke-width="8" stroke-linecap="round"/>
+        <!-- 구름형 다층 잎 군락 (하단 그림자 + 상단 밝은 잎) -->
+        <g>
+          <ellipse cx="-56" cy="-110" rx="34" ry="15" fill="#385b42"/>
+          <ellipse cx="-62" cy="-116" rx="22" ry="13" fill="${a}"/><ellipse cx="-44" cy="-117" rx="20" ry="12" fill="#5e8d6a"/>
+        </g>
+        <g>
+          <ellipse cx="4" cy="-134" rx="48" ry="18" fill="#3a5e44"/>
+          <ellipse cx="-16" cy="-142" rx="26" ry="15" fill="${a}"/><ellipse cx="22" cy="-141" rx="26" ry="15" fill="${a}"/><ellipse cx="4" cy="-148" rx="28" ry="15" fill="#63946f"/>
+        </g>
+        <g>
+          <ellipse cx="52" cy="-98" rx="32" ry="14" fill="#385b42"/>
+          <ellipse cx="44" cy="-104" rx="20" ry="12" fill="${a}"/><ellipse cx="62" cy="-103" rx="18" ry="11" fill="#5e8d6a"/>
+        </g>
+        <!-- 이끼 언덕 & 도자기 분재 화분 -->
+        <path d="M-64 -36 Q-20 -46 24 -40 Q52 -38 64 -36 Z" fill="#5b8252"/>
+        <path d="M-76 -36 H76 L64 -6 H-64 Z" fill="#2d3e4a"/>
+        <rect x="-78" y="-40" width="156" height="6" rx="2.5" fill="#3c505e"/>
+        <rect x="-58" y="-6" width="18" height="6" rx="2" fill="#1b262e"/>
+        <rect x="40" y="-6" width="18" height="6" rx="2" fill="#1b262e"/>`, 80);
     },
 
     driedflower(bay, item) {
       const a = esc(item.accent || '#d9986c');
-      return wrap(bay, 168, 186, `
-        <path d="M-4 -76 L-24 -162 M0 -76 L0 -170 M4 -76 L26 -156" stroke="#8a7254" stroke-width="2.4" stroke-linecap="round"/>
-        <ellipse cx="-26" cy="-152" rx="11" ry="20" transform="rotate(-14 -26 -152)" fill="#e8d9bd"/>
-        <ellipse cx="0" cy="-160" rx="12" ry="22" fill="${a}"/>
-        <ellipse cx="28" cy="-148" rx="11" ry="19" transform="rotate(14 28 -148)" fill="#f0e4cc"/>
-        <path d="M-26 0 C-36 -28 -30 -60 -12 -74 V-92 H12 V-74 C30 -60 36 -28 26 0 Z" fill="#a86d4c"/>
-        <rect x="-15" y="-94" width="30" height="6" rx="3" fill="#be815e"/>`, 52);
+      return wrap(bay, 178, 190, `
+        <!-- 마른 줄기 다발 -->
+        <path d="M-6 -78 L-34 -152 M-3 -78 L-14 -168 M0 -78 L2 -174 M3 -78 L22 -164 M6 -78 L40 -146" stroke="#856b4e" stroke-width="2.4" stroke-linecap="round"/>
+        <!-- 팜파스 / 라그라스 / 보태니컬 드라이플라워 풍성한 이삭 -->
+        <g fill="#ebd9bb">
+          <ellipse cx="-34" cy="-146" rx="10" ry="18" transform="rotate(-22 -34 -146)"/>
+          <ellipse cx="-26" cy="-134" rx="8" ry="13" transform="rotate(-18 -26 -134)"/>
+          <ellipse cx="24" cy="-156" rx="11" ry="20" transform="rotate(16 24 -156)"/>
+          <ellipse cx="30" cy="-142" rx="8" ry="14" transform="rotate(20 30 -142)"/>
+        </g>
+        <!-- 중앙 드라이 로즈/플라워 뭉치 -->
+        <g fill="${a}">
+          <circle cx="-14" cy="-158" r="11"/><circle cx="-6" cy="-166" r="10"/>
+          <circle cx="4" cy="-168" r="12"/><circle cx="12" cy="-158" r="9"/>
+          <circle cx="40" cy="-140" r="8"/><circle cx="-18" cy="-126" r="7"/>
+        </g>
+        <g fill="#f5e6cc" opacity=".75">
+          <circle cx="-14" cy="-158" r="4"/><circle cx="4" cy="-168" r="4.5"/><circle cx="40" cy="-140" r="3"/>
+        </g>
+        <!-- 유칼립투스 마른 잎 -->
+        <ellipse cx="-26" cy="-106" rx="10" ry="6" transform="rotate(-28 -26 -106)" fill="#7d8c72"/>
+        <ellipse cx="26" cy="-110" rx="10" ry="6" transform="rotate(28 26 -110)" fill="#7d8c72"/>
+        <!-- 테라코타 도자기 병 & 마끈 리본 -->
+        <path d="M-28 0 C-38 -28 -32 -60 -13 -76 V-94 H13 V-76 C32 -60 38 -28 28 0 Z" fill="#a86d4c"/>
+        <rect x="-16" y="-96" width="32" height="6" rx="3" fill="#be815e"/>
+        <path d="M-15 -78 H15 M-8 -78 L-16 -66 M8 -78 L16 -68" fill="none" stroke="#e8d6b8" stroke-width="2.4" stroke-linecap="round"/>`, 56);
     },
 
     terrarium(bay, item) {
@@ -440,58 +543,127 @@
 
     tulip(bay, item) {
       const a = esc(item.accent || '#d96c62');
-      return wrap(bay, 166, 186, `
-        <path d="M-4 -72 Q-18 -114 -16 -144 M4 -72 Q18 -110 20 -138" fill="none" stroke="#4d7a59" stroke-width="3" stroke-linecap="round"/>
-        <path d="M-16 -136 C-28 -142 -28 -164 -16 -166 C-12 -156 -8 -156 -4 -166 C4 -164 4 -142 -16 -136 Z" fill="${a}"/>
-        <path d="M20 -130 C8 -136 8 -156 20 -158 C24 -148 28 -148 32 -158 C40 -156 40 -136 20 -130 Z" fill="#f0a875"/>
-        <rect x="-28" y="-76" width="56" height="76" rx="12" fill="#d9eef5" fill-opacity=".28" stroke="#fff7e8" stroke-opacity=".45" stroke-width="2"/>
-        <rect x="-24" y="-44" width="48" height="40" rx="8" fill="#a8d1de" opacity=".32"/>`, 52);
+      return wrap(bay, 174, 188, `
+        <!-- 줄기 & 부드러운 튤립 잎 -->
+        <path d="M-4 -20 C-8 -66 -18 -110 -18 -134 M4 -20 C8 -64 20 -106 20 -128" fill="none" stroke="#457050" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M-8 -76 C-34 -92 -40 -116 -32 -136 C-24 -118 -16 -102 -6 -86 Z" fill="#578863"/>
+        <path d="M8 -76 C32 -90 40 -112 34 -130 C24 -114 16 -100 6 -86 Z" fill="#4c7a57"/>
+        <!-- 좌측 튤립 꽃봉오리 (3겹 꽃잎) -->
+        <g transform="translate(-18 -136) rotate(-8)">
+          <ellipse cx="0" cy="-14" rx="10" ry="18" fill="${a}"/>
+          <path d="M-2 2 C-18 -2 -20 -24 -8 -30 C-10 -16 -6 -6 -2 2 Z" fill="${a}"/>
+          <path d="M2 2 C18 -2 20 -24 8 -30 C10 -16 6 -6 2 2 Z" fill="${a}"/>
+          <ellipse cx="0" cy="-14" rx="7" ry="14" fill="#fff4e0" opacity=".18"/>
+        </g>
+        <!-- 우측 살구빛 튤립 꽃봉오리 -->
+        <g transform="translate(20 -130) rotate(9)">
+          <ellipse cx="0" cy="-13" rx="9.5" ry="16" fill="#eb9f6e"/>
+          <path d="M-2 2 C-16 -2 -18 -22 -7 -28 C-9 -15 -5 -5 -2 2 Z" fill="#eb9f6e"/>
+          <path d="M2 2 C16 -2 18 -22 7 -28 C9 -15 5 -5 2 2 Z" fill="#eb9f6e"/>
+          <ellipse cx="0" cy="-13" rx="6" ry="12" fill="#fff6e0" opacity=".2"/>
+        </g>
+        <!-- 투명 유리병 & 물 -->
+        <path d="M-28 -78 H28 L32 -12 Q32 0 18 0 H-18 Q-32 0 -32 -12 Z" fill="#d9eef5" fill-opacity=".26" stroke="#fff7e8" stroke-opacity=".48" stroke-width="2"/>
+        <path d="M-26 -42 Q0 -38 26 -42 L28 -12 Q28 -4 18 -4 H-18 Q-28 -4 -28 -12 Z" fill="#9ac9d8" opacity=".32"/>
+        <path d="M-20 -70 V-14" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`, 54);
     },
 
     sunflower(bay, item) {
       const a = esc(item.accent || '#ebb446');
-      return wrap(bay, 174, 186, `
-        <path d="M0 -68 V-132" stroke="#4b7552" stroke-width="4" stroke-linecap="round"/>
-        <ellipse cx="-18" cy="-98" rx="16" ry="8" transform="rotate(-24 -18 -98)" fill="#58875f"/>
+      return wrap(bay, 178, 190, `
+        <!-- 튼튼한 줄기 & 넓은 잎사귀 -->
+        <path d="M0 -68 V-132" stroke="#456e4c" stroke-width="5" stroke-linecap="round"/>
+        <path d="M0 -94 C-22 -106 -38 -96 -34 -84 C-22 -78 -8 -84 0 -94 Z" fill="#56875d"/>
+        <path d="M0 -106 C20 -116 34 -108 32 -96 C20 -92 8 -98 0 -106 Z" fill="#4c7a53"/>
+        <!-- 풍성한 2겹 해바라기 꽃잎 -->
         <g transform="translate(0 -138)">
-          <circle r="28" fill="${a}"/>
-          <circle r="24" fill="none" stroke="#f7d374" stroke-width="6" stroke-dasharray="6 4"/>
-          <circle r="13" fill="#4f3322"/>
+          <g fill="#d99b32">
+            <ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(15)"/><ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(45)"/>
+            <ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(75)"/><ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(105)"/>
+            <ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(135)"/><ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(165)"/>
+            <ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(195)"/><ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(225)"/>
+            <ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(255)"/><ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(285)"/>
+            <ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(315)"/><ellipse cx="0" cy="-26" rx="6.5" ry="14" transform="rotate(345)"/>
+          </g>
+          <g fill="${a}">
+            <ellipse cx="0" cy="-25" rx="6.5" ry="13"/><ellipse cx="0" cy="-25" rx="6.5" ry="13" transform="rotate(30)"/>
+            <ellipse cx="0" cy="-25" rx="6.5" ry="13" transform="rotate(60)"/><ellipse cx="0" cy="-25" rx="6.5" ry="13" transform="rotate(90)"/>
+            <ellipse cx="0" cy="-25" rx="6.5" ry="13" transform="rotate(120)"/><ellipse cx="0" cy="-25" rx="6.5" ry="13" transform="rotate(150)"/>
+            <ellipse cx="0" cy="-25" rx="6.5" ry="13" transform="rotate(180)"/><ellipse cx="0" cy="-25" rx="6.5" ry="13" transform="rotate(210)"/>
+            <ellipse cx="0" cy="-25" rx="6.5" ry="13" transform="rotate(240)"/><ellipse cx="0" cy="-25" rx="6.5" ry="13" transform="rotate(270)"/>
+            <ellipse cx="0" cy="-25" rx="6.5" ry="13" transform="rotate(300)"/><ellipse cx="0" cy="-25" rx="6.5" ry="13" transform="rotate(330)"/>
+          </g>
+          <circle r="15" fill="#4f3322"/>
+          <circle r="11" fill="none" stroke="#754f34" stroke-width="2" stroke-dasharray="2.5 2.5"/>
+          <circle r="5" fill="#3a2417"/>
         </g>
-        <path d="M-30 -70 H30 L24 0 H-24 Z" fill="url(#mugGrad)"/>`, 54);
+        <!-- 도자기 화병 -->
+        <path d="M-32 -70 H32 L25 0 H-25 Z" fill="url(#mugGrad)"/>
+        <rect x="-35" y="-76" width="70" height="9" rx="4" fill="#dfd5c3"/>`, 56);
     },
 
     mushroom(bay, item) {
       const a = esc(item.accent || '#c95c48');
-      return wrap(bay, 178, 166, `
-        <g transform="translate(-26 0)">
-          <rect x="-12" y="-72" width="24" height="72" rx="10" fill="#f3e9d6"/>
-          <path d="M-44 -64 C-44 -126 44 -126 44 -64 Z" fill="${a}"/>
-          <circle cx="-18" cy="-92" r="7" fill="#faf2e2"/><circle cx="14" cy="-84" r="6" fill="#faf2e2"/><circle cx="4" cy="-106" r="5" fill="#faf2e2"/>
+      return wrap(bay, 188, 166, `
+        <!-- 작은 이끼 언덕 베이스 (바닥 밀착) -->
+        <path d="M-76 0 C-72 -18 -34 -24 0 -22 C34 -24 72 -18 76 0 Z" fill="#527550"/>
+        <path d="M-56 0 C-48 -12 -18 -16 14 -14 C40 -14 58 -8 64 0 Z" fill="#648a5f" opacity=".7"/>
+        <!-- 큰 버섯 -->
+        <g transform="translate(-24 -8)">
+          <path d="M-13 0 C-15 -26 -12 -54 -10 -70 H10 C12 -54 15 -26 13 0 Z" fill="#f5ebda"/>
+          <ellipse cx="0" cy="-64" rx="44" ry="10" fill="#dfd0b8"/>
+          <path d="M-46 -64 C-46 -120 46 -120 46 -64 C28 -58 -28 -58 -46 -64 Z" fill="${a}"/>
+          <circle cx="-18" cy="-88" r="7" fill="#faf2e2"/><circle cx="14" cy="-80" r="6" fill="#faf2e2"/><circle cx="2" cy="-102" r="5.5" fill="#faf2e2"/>
+          <circle cx="-28" cy="-72" r="4" fill="#faf2e2" opacity=".9"/>
         </g>
-        <g transform="translate(34 0) scale(.68)">
-          <rect x="-12" y="-72" width="24" height="72" rx="10" fill="#f3e9d6"/>
-          <path d="M-44 -64 C-44 -126 44 -126 44 -64 Z" fill="#e09a56"/>
-          <circle cx="-14" cy="-90" r="7" fill="#faf2e2"/><circle cx="16" cy="-86" r="6" fill="#faf2e2"/>
-        </g>`, 70);
+        <!-- 작은 버섯 -->
+        <g transform="translate(36 -6) scale(.66)">
+          <path d="M-13 0 C-15 -26 -12 -54 -10 -70 H10 C12 -54 15 -26 13 0 Z" fill="#f5ebda"/>
+          <ellipse cx="0" cy="-64" rx="44" ry="10" fill="#dfd0b8"/>
+          <path d="M-46 -64 C-46 -120 46 -120 46 -64 C28 -58 -28 -58 -46 -64 Z" fill="#e09a56"/>
+          <circle cx="-14" cy="-88" r="7" fill="#faf2e2"/><circle cx="16" cy="-82" r="6" fill="#faf2e2"/><circle cx="0" cy="-102" r="4.5" fill="#faf2e2"/>
+        </g>`, 76);
     },
 
     shelljar(bay, item) {
       const a = esc(item.accent || '#7bb2bd');
-      return wrap(bay, 158, 176, `
-        <rect x="-42" y="-132" width="84" height="132" rx="16" fill="#dff0f5" fill-opacity=".22" stroke="#fff7e8" stroke-opacity=".44" stroke-width="2"/>
-        <rect x="-26" y="-154" width="52" height="24" rx="5" fill="#a87c52"/>
-        <path d="M-36 -38 Q0 -44 36 -38 V-12 Q36 -4 26 -4 H-26 Q-36 -4 -36 -12 Z" fill="#e6d3b1"/>
-        <circle cx="-14" cy="-46" r="11" fill="${a}" opacity=".85"/>
-        <circle cx="14" cy="-42" r="9" fill="#f2d6c2"/>
-        <path d="M-2 -68 Q12 -80 22 -64 Q8 -56 -2 -68 Z" fill="#f7efe0"/>`, 54);
+      return wrap(bay, 162, 178, `
+        <!-- 유리병 본체 -->
+        <rect x="-44" y="-132" width="88" height="132" rx="18" fill="#dff0f5" fill-opacity=".22" stroke="#fff7e8" stroke-opacity=".46" stroke-width="2.2"/>
+        <!-- 코르크 마개 & 병목 -->
+        <rect x="-24" y="-156" width="48" height="22" rx="5" fill="#a87c52"/>
+        <rect x="-28" y="-138" width="56" height="8" rx="4" fill="#e8f5f9" fill-opacity=".45"/>
+        <!-- 모래층 -->
+        <path d="M-38 -36 Q-12 -44 14 -38 T38 -36 V-14 Q38 -4 26 -4 H-26 Q-38 -4 -38 -14 Z" fill="#e6d3b1"/>
+        <!-- 반짝이는 바다유리 조각들 -->
+        <path d="M-28 -36 L-18 -48 L-8 -38 Z" fill="${a}" opacity=".9"/>
+        <path d="M10 -34 L24 -44 L30 -32 Z" fill="#9cd1c8" opacity=".88"/>
+        <ellipse cx="-2" cy="-34" rx="9" ry="5" fill="#f5e3c6"/>
+        <!-- 부채꼴 가리비 조개껍데기 -->
+        <g transform="translate(-8 -58) rotate(-14)">
+          <path d="M-16 0 C-18 -18 -10 -26 0 -26 C10 -26 18 -18 16 0 L8 6 H-8 Z" fill="#f6e3d4"/>
+          <path d="M0 4 L-10 -20 M0 4 L0 -24 M0 4 L10 -20" stroke="#cf9f88" stroke-width="1.6" stroke-linecap="round"/>
+        </g>
+        <!-- 작은 불가사리 -->
+        <path d="M18 -64 L21 -56 L29 -55 L23 -50 L25 -42 L18 -46 L11 -42 L13 -50 L7 -55 L15 -56 Z" fill="#eb9b78"/>
+        <!-- 유리 광택 -->
+        <path d="M-32 -118 V-32" stroke="#fff" stroke-opacity=".32" stroke-width="3.2" stroke-linecap="round"/>`, 56);
     },
 
     coral(bay, item) {
       const a = esc(item.accent || '#de7c68');
-      return wrap(bay, 186, 178, `
-        <path d="M0 -18 V-128 M0 -68 C-28 -82 -44 -108 -38 -142 M0 -82 C26 -96 46 -116 40 -148 M-24 -94 C-42 -88 -58 -100 -58 -118 M24 -106 C42 -100 58 -108 60 -126" fill="none" stroke="${a}" stroke-width="14" stroke-linecap="round"/>
-        <rect x="-44" y="-20" width="88" height="20" rx="5" fill="#efe6d6"/>`, 60);
+      return wrap(bay, 192, 182, `
+        <!-- 대리석/원목 오브제 받침대 -->
+        <rect x="-48" y="-18" width="96" height="18" rx="5" fill="#efe6d6"/>
+        <rect x="-44" y="-22" width="88" height="5" rx="2" fill="url(#brass)"/>
+        <!-- 유기적으로 갈라진 산호초 실루엣 -->
+        <path d="M-10 -22 C-12 -52 -24 -64 -44 -78 C-56 -86 -62 -102 -54 -114 C-46 -122 -34 -114 -34 -102 C-34 -94 -26 -86 -16 -84 C-24 -106 -36 -126 -30 -144 C-24 -156 -10 -150 -10 -136 C-10 -122 -4 -112 2 -106 C2 -128 0 -150 10 -160 C20 -168 32 -156 26 -140 C22 -128 16 -116 14 -104 C28 -114 42 -130 54 -124 C64 -118 62 -100 48 -94 C36 -88 22 -82 14 -72 C28 -74 44 -72 52 -62 C58 -52 46 -40 34 -46 C22 -52 12 -50 10 -22 Z" fill="${a}"/>
+        <!-- 산호 입체 명암 & 질감 도트 -->
+        <g fill="#fff5e6" opacity=".35">
+          <circle cx="-46" cy="-104" r="3"/><circle cx="-22" cy="-136" r="3.2"/><circle cx="16" cy="-148" r="3.4"/>
+          <circle cx="48" cy="-112" r="3"/><circle cx="38" cy="-56" r="2.6"/><circle cx="0" cy="-78" r="3"/>
+          <circle cx="-12" cy="-54" r="2.8"/><circle cx="8" cy="-42" r="2.6"/>
+        </g>`, 64);
     },
 
     fishbowl(bay, item) {
@@ -1026,21 +1198,43 @@
 
     incense(bay, item) {
       const a = esc(item.accent || '#7c593e');
-      return wrap(bay, 212, 146, `
-        <g class="steam" fill="none" stroke="#fffaf0" stroke-width="3" stroke-linecap="round">
-          <path d="M56 -88 Q46 -108 58 -124 T54 -148"/>
+      return wrap(bay, 218, 152, `
+        <!-- 피어오르는 은은한 향 연기 -->
+        <g class="steam" fill="none" stroke="#fffaf0" stroke-width="2.8" stroke-linecap="round">
+          <path d="M56 -82 Q44 -104 58 -122 T52 -148"/>
+          <path d="M62 -86 Q72 -106 60 -124 T66 -144" opacity=".65"/>
         </g>
-        <path d="M-54 -16 L54 -84" stroke="#634836" stroke-width="3.2" stroke-linecap="round"/>
-        <circle cx="56" cy="-86" r="4" fill="#f07e4a"/>
-        <path d="M-86 -16 Q0 -2 86 -16 L76 0 H-76 Z" fill="${a}"/>`, 84);
+        <!-- 인센스 스틱 & 잿불 -->
+        <path d="M-46 -18 L54 -76" stroke="#634836" stroke-width="3.6" stroke-linecap="round"/>
+        <circle cx="55" cy="-77" r="4.2" fill="#f07e4a"/>
+        <circle cx="55" cy="-77" r="2" fill="#ffe29c"/>
+        <!-- 황동 구슬 홀더 -->
+        <circle cx="-48" cy="-17" r="7.5" fill="url(#brass)"/>
+        <!-- 나뭇잎형 원목/세라믹 재받이 트레이 (2.5D 바닥 밀착) -->
+        <path d="M-88 -16 Q-44 -4 0 -6 Q44 -4 88 -16 L78 0 H-78 Z" fill="${a}"/>
+        <ellipse cx="0" cy="-15" rx="84" ry="8" fill="#5e402c" opacity=".45"/>
+        <path d="M-76 -15 Q0 -8 76 -15" fill="none" stroke="#fff4df" stroke-opacity=".22" stroke-width="1.6"/>`, 86);
     },
 
     bust(bay, item) {
       const a = esc(item.accent || '#efe7d8');
-      return wrap(bay, 158, 186, `
-        <rect x="-34" y="-20" width="68" height="20" rx="4" fill="#d9cfc0"/>
-        <path d="M-44 -20 C-44 -56 -24 -70 -14 -76 V-96 C-28 -104 -32 -128 -26 -146 C-18 -164 18 -164 26 -146 C32 -128 28 -104 14 -96 V-76 C24 -70 44 -56 44 -20 Z" fill="${a}"/>
-        <path d="M-12 -148 Q0 -162 16 -148" fill="none" stroke="#c9bfb0" stroke-width="5" stroke-linecap="round"/>`, 52);
+      return wrap(bay, 166, 188, `
+        <!-- 계단식 석고 받침대 -->
+        <rect x="-42" y="-12" width="84" height="12" rx="3" fill="#cfc5b6"/>
+        <rect x="-32" y="-24" width="64" height="12" rx="3" fill="#ded5c6"/>
+        <rect x="-18" y="-32" width="36" height="8" rx="2" fill="#c7bdb0"/>
+        <!-- 흉상 어깨 & 토가 드레이프 -->
+        <path d="M-48 -32 C-48 -64 -26 -76 -14 -82 V-98 H14 V-82 C26 -76 48 -64 48 -32 Z" fill="${a}"/>
+        <path d="M-38 -34 Q-8 -60 32 -46 M-28 -32 Q2 -50 38 -36" fill="none" stroke="#cdc3b4" stroke-width="3.2" stroke-linecap="round"/>
+        <!-- 조각 얼굴 & 목 음영 -->
+        <path d="M-14 -96 Q0 -88 14 -96 V-84 Q0 -78 -14 -84 Z" fill="#d5cbbd"/>
+        <path d="M-24 -138 C-24 -162 24 -162 24 -138 C24 -116 14 -96 0 -94 C-14 -96 -24 -116 -24 -138 Z" fill="${a}"/>
+        <!-- 고전 컬 헤어 볼륨 -->
+        <path d="M-28 -134 C-32 -156 -16 -170 0 -170 C16 -170 32 -156 28 -134 C22 -144 12 -148 0 -146 C-12 -148 -22 -144 -28 -134 Z" fill="#e2d9ca"/>
+        <path d="M-18 -154 Q-8 -164 2 -154 Q12 -164 20 -152" fill="none" stroke="#c4bab0" stroke-width="3" stroke-linecap="round"/>
+        <!-- 은은한 눈썹·코·턱 조각 음영 -->
+        <path d="M-14 -132 H-4 M4 -132 H14 M0 -132 L-2 -118 H3" fill="none" stroke="#bfb5a6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M-7 -109 Q0 -106 7 -109" fill="none" stroke="#c7bdb0" stroke-width="2" stroke-linecap="round"/>`, 56);
     },
 
     mirror(bay, item) {
@@ -1094,18 +1288,30 @@
 
     shiba(bay, item) {
       const a = esc(item.accent || '#d99552');
-      return wrap(bay, 186, 168, `
-        <circle cx="44" cy="-38" r="18" fill="${a}"/>
+      return wrap(bay, 190, 170, `
+        <!-- 동그랗게 말려 올라간 시바견 폭신한 꼬리 -->
+        <path d="M36 -16 C64 -18 72 -52 50 -62 C36 -68 28 -52 38 -42 C46 -36 54 -44 48 -50" fill="none" stroke="${a}" stroke-width="15" stroke-linecap="round"/>
+        <path d="M40 -42 C46 -36 54 -44 48 -50" fill="none" stroke="#fbf3e4" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+        <!-- 몸통 & 앞가슴 털 -->
         <path d="M-46 0 C-50 -52 -32 -86 0 -86 C32 -86 50 -52 46 0 Z" fill="${a}"/>
         <ellipse cx="0" cy="-32" rx="24" ry="30" fill="#fbf3e4"/>
-        <g transform="translate(0 -104)">
+        <!-- 빨간 반다나/목줄 -->
+        <path d="M-26 -78 Q0 -68 26 -78" fill="none" stroke="#c94c42" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="0" cy="-70" r="4.5" fill="url(#brass)"/>
+        <!-- 앞발 -->
+        <ellipse cx="-18" cy="-4" rx="11" ry="5.5" fill="#fbf3e4"/>
+        <ellipse cx="18" cy="-4" rx="11" ry="5.5" fill="#fbf3e4"/>
+        <!-- 얼굴 & 귀 -->
+        <g transform="translate(0 -106)">
           <path d="M-28 -12 L-34 -42 L-8 -26 Z M28 -12 L34 -42 L8 -26 Z" fill="${a}"/>
+          <path d="M-24 -16 L-28 -34 L-12 -24 Z M24 -16 L28 -34 L12 -24 Z" fill="#f3c4b3"/>
           <ellipse rx="36" ry="30" fill="${a}"/>
           <ellipse cx="0" cy="10" rx="26" ry="18" fill="#fbf3e4"/>
           <circle cx="-13" cy="-2" r="3.6" fill="#231a14"/><circle cx="13" cy="-2" r="3.6" fill="#231a14"/>
-          <circle cx="-14" cy="-11" r="3" fill="#fbf3e4"/><circle cx="14" cy="-11" r="3" fill="#fbf3e4"/>
-          <ellipse cx="0" cy="6" rx="4.5" ry="3.2" fill="#231a14"/>
-        </g>`, 64);
+          <circle cx="-14" cy="-11" r="3.2" fill="#fbf3e4"/><circle cx="14" cy="-11" r="3.2" fill="#fbf3e4"/>
+          <ellipse cx="0" cy="6" rx="4.8" ry="3.4" fill="#231a14"/>
+          <path d="M-5 12 Q0 16 5 12" fill="none" stroke="#231a14" stroke-width="2" stroke-linecap="round"/>
+        </g>`, 68);
     },
 
     teddy(bay, item) {
@@ -1180,48 +1386,88 @@
 
     crane(bay, item) {
       const a = esc(item.accent || '#f2e6d0');
-      return wrap(bay, 206, 144, `
-        <!-- 뒷날개 -->
-        <path d="M-80 -98 L-24 -42 L0 -12 Z" fill="#e2d5be"/>
-        <!-- 목 & 부리 -->
-        <path d="M-24 -32 L-58 -122 L-76 -108 L-58 -110 L-10 -20 Z" fill="#e8dbc4"/>
-        <!-- 꼬리 -->
-        <path d="M22 -32 L74 -112 L36 -20 Z" fill="${a}"/>
-        <!-- 바닥(y=0)에 사뿐히 내려앉은 종이학 몸체 -->
-        <path d="M-38 -24 L0 0 L38 -24 L0 -46 Z" fill="${a}"/>
-        <path d="M-38 -24 L0 0 L38 -24 L0 -14 Z" fill="#d9cbb3" opacity=".55"/>
-        <!-- 앞날개 -->
-        <path d="M82 -94 L24 -38 L0 -6 Z" fill="${a}"/>
-        <path d="M0 -46 L82 -94 L24 -38 Z" fill="#fffaf0" opacity=".32"/>`, 72);
+      return wrap(bay, 214, 152, `
+        <!-- 입체 다면체 종이접기 학 (볼륨감 있는 몸통 + 펼친 양날개 + 우아한 목과 꼬리) -->
+        <!-- 뒷날개 (안쪽 면) -->
+        <path d="M-8 -44 L-66 -108 L18 -64 Z" fill="#dcd0ba"/>
+        <!-- 꼬리 (오른쪽으로 우아하게 솟음) -->
+        <path d="M18 -34 L76 -116 L38 -18 Z" fill="#e5d9c3"/>
+        <path d="M18 -34 L76 -116 L28 -26 Z" fill="#cbbda4" opacity=".55"/>
+        <!-- 목 & 머리·부리 (왼쪽으로 튼튼하고 균형 있게 솟음) -->
+        <path d="M-34 -24 L-58 -116 L-42 -118 L-14 -36 Z" fill="#e8dcc6"/>
+        <path d="M-58 -116 L-42 -118 L-76 -104 L-56 -100 Z" fill="${a}"/>
+        <path d="M-58 -116 L-76 -104 L-56 -108 Z" fill="#d4c6ae"/>
+        <!-- 볼륨감 있는 입체 다이아몬드 몸통 (바닥 y=0에 안정 착지) -->
+        <path d="M-42 -22 L-4 -52 L40 -22 L0 0 Z" fill="${a}"/>
+        <path d="M-42 -22 L0 0 L40 -22 L0 -18 Z" fill="#d1c2a9" opacity=".65"/>
+        <path d="M-4 -52 L0 -18 L40 -22 Z" fill="#e6dac4" opacity=".6"/>
+        <!-- 앞날개 (넓고 풍성하게 펼쳐진 메인 날개 + 접힌 능선 음영) -->
+        <path d="M-10 -34 L82 -92 L36 -22 L0 -14 Z" fill="${a}"/>
+        <path d="M-10 -34 L82 -92 L18 -30 Z" fill="#fffaf0" opacity=".48"/>
+        <path d="M-10 -34 L18 -30 L0 -14 Z" fill="#d9cbb3" opacity=".4"/>`, 76);
     },
 
     paperboat(bay, item) {
       const a = esc(item.accent || '#f5ede0');
-      return wrap(bay, 212, 134, `
-        <path d="M-86 -44 L-58 0 H58 L86 -44 Z" fill="${a}"/>
-        <path d="M-86 -44 L0 -116 L86 -44 L0 -32 Z" fill="#e2d6c2"/>
-        <path d="M-42 -44 L0 -116 L42 -44 Z" fill="${a}"/>`, 84);
+      return wrap(bay, 224, 134, `
+        <!-- 정통 오리가미 종이배 (2.5D 입체 접기: 중앙 삼각 돛 + 양 끝 치솟은 선체 + 접힌 띠) -->
+        <!-- 배 안쪽 어두운 속깊이 -->
+        <path d="M-82 -44 L0 -54 L82 -44 L56 -22 H-56 Z" fill="#c7b9a2"/>
+        <!-- 중앙 우뚝 솟은 삼각 돛 (좌 밝은 면 / 우 음영 면) -->
+        <path d="M-44 -42 L0 -114 L0 -36 Z" fill="${a}"/>
+        <path d="M0 -114 L44 -42 L0 -36 Z" fill="#e0d3bc"/>
+        <!-- 좌/우 선체 끝단 (종이배 특유의 뾰족하게 들린 앞뒤 뱃머리) -->
+        <path d="M-92 -52 L-54 -40 L-62 -2 Z" fill="#e8dcc7"/>
+        <path d="M92 -52 L54 -40 L62 -2 Z" fill="#d6c8b0"/>
+        <!-- 메인 전면 선체 (바닥 y=0 밀착) -->
+        <path d="M-92 -52 L0 -32 L92 -52 L62 0 H-62 Z" fill="${a}"/>
+        <!-- 선체 중앙 접힘선 & 하단 꺾임 음영 -->
+        <path d="M0 -32 V0" stroke="#cbbda4" stroke-width="1.8" opacity=".65"/>
+        <path d="M0 -32 L92 -52 L62 0 H0 Z" fill="#d8cab2" opacity=".38"/>
+        <!-- 앞쪽 折り返し(접힌 띠) 하이라이트 -->
+        <path d="M-92 -52 L0 -32 L92 -52" fill="none" stroke="#fffaf0" stroke-opacity=".75" stroke-width="2.2" stroke-linejoin="round"/>`, 88);
     },
 
     balloon(bay, item) {
       const a = esc(item.accent || '#d96c54');
-      return wrap(bay, 166, 188, `
-        <rect x="-18" y="-26" width="36" height="26" rx="4" fill="#8f623d"/>
-        <path d="M-12 -26 L-18 -56 M12 -26 L18 -56" stroke="#c9b496" stroke-width="2.4"/>
-        <path d="M0 -174 C38 -174 56 -144 50 -106 C44 -76 24 -60 18 -52 H-18 C-24 -60 -44 -76 -50 -106 C-56 -144 -38 -174 0 -174 Z" fill="${a}"/>
-        <path d="M0 -174 C16 -174 24 -144 20 -106 C16 -76 8 -60 6 -52 H-6 C-8 -60 -16 -76 -20 -106 C-24 -144 -16 -174 0 -174 Z" fill="#f5e6cc"/>`, 48);
+      return wrap(bay, 174, 190, `
+        <!-- 위커 바구니 & 황동 받침 -->
+        <rect x="-22" y="-4" width="44" height="4" rx="2" fill="url(#brass)"/>
+        <rect x="-18" y="-28" width="36" height="24" rx="4" fill="#8f623d"/>
+        <path d="M-18 -20 H18 M-18 -12 H18 M-6 -28 V-4 M6 -28 V-4" stroke="#6b4526" stroke-width="1.6" opacity=".6"/>
+        <!-- 버너 & 로프 4가닥 -->
+        <path d="M-14 -28 L-18 -56 M-6 -28 L-8 -56 M6 -28 L8 -56 M14 -28 L18 -56" stroke="#c9b496" stroke-width="2"/>
+        <rect x="-18" y="-58" width="36" height="5" rx="2" fill="url(#brass)"/>
+        <!-- 풍성한 다색 패널 벌룬 -->
+        <path d="M0 -176 C40 -176 58 -144 52 -106 C46 -76 24 -62 18 -56 H-18 C-24 -62 -46 -76 -52 -106 C-58 -144 -40 -176 0 -176 Z" fill="${a}"/>
+        <path d="M0 -176 C24 -176 36 -144 32 -106 C28 -76 14 -62 10 -56 H-10 C-14 -62 -28 -76 -32 -106 C-36 -144 -24 -176 0 -176 Z" fill="#f5e6cc"/>
+        <path d="M0 -176 C10 -176 14 -144 12 -106 C10 -76 5 -62 4 -56 H-4 C-5 -62 -10 -76 -12 -106 C-14 -144 -10 -176 0 -176 Z" fill="#4f748c"/>
+        <!-- 앤티크 황동/로프 수평 띠 -->
+        <path d="M-49 -124 Q0 -116 49 -124 M-46 -96 Q0 -88 46 -96" fill="none" stroke="#f5dfa8" stroke-opacity=".55" stroke-width="2.2"/>
+        <circle cx="0" cy="-176" r="4" fill="url(#brass)"/>`, 54);
     },
 
     shipbottle(bay, item) {
       const a = esc(item.accent || '#4e7a96');
-      return wrap(bay, 224, 132, `
-        <rect x="-56" y="-12" width="112" height="12" rx="4" fill="#5e3f2b"/>
-        <rect x="-86" y="-92" width="144" height="78" rx="28" fill="#d9f0f8" fill-opacity=".22" stroke="#fff7e8" stroke-opacity=".46" stroke-width="2.4"/>
-        <rect x="58" y="-68" width="28" height="30" rx="4" fill="#d9f0f8" fill-opacity=".24" stroke="#fff7e8" stroke-opacity=".46" stroke-width="2.2"/>
-        <rect x="82" y="-65" width="14" height="24" rx="3" fill="#a87c52"/>
-        <path d="M-76 -34 Q-14 -40 48 -34 V-22 Q48 -18 34 -18 H-62 Q-76 -18 -76 -22 Z" fill="${a}" opacity=".7"/>
-        <path d="M-44 -36 L-34 -24 H14 L24 -36 Z" fill="#6b442b"/>
-        <path d="M-24 -36 V-76 L-4 -42 Z M2 -36 V-80 L22 -42 Z" fill="#faf2e2"/>`, 88);
+      return wrap(bay, 228, 136, `
+        <!-- 원목 크래들 받침대 (바닥 밀착) -->
+        <path d="M-64 0 L-58 -16 H-44 L-40 -10 H24 L28 -16 H42 L48 0 Z" fill="#5e3f2b"/>
+        <!-- 유리병 본체 & 병목 & 코르크 -->
+        <rect x="-88" y="-96" width="146" height="82" rx="30" fill="#d9f0f8" fill-opacity=".22" stroke="#fff7e8" stroke-opacity=".48" stroke-width="2.4"/>
+        <rect x="58" y="-70" width="28" height="30" rx="4" fill="#d9f0f8" fill-opacity=".24" stroke="#fff7e8" stroke-opacity=".48" stroke-width="2.2"/>
+        <rect x="82" y="-67" width="14" height="24" rx="3" fill="#a87c52"/>
+        <!-- 병 속 물결치는 바다 -->
+        <path d="M-80 -34 Q-54 -40 -28 -34 T24 -34 T50 -36 V-22 Q50 -16 34 -16 H-64 Q-80 -16 -80 -22 Z" fill="${a}" opacity=".75"/>
+        <!-- 디테일 범선 선체 & 3개 돛대 + 바람 받은 볼록 돛 -->
+        <path d="M-56 -38 L-44 -24 H20 L34 -40 L18 -34 H-42 Z" fill="#6b442b"/>
+        <path d="M-42 -34 H22" stroke="#e5c387" stroke-width="2"/>
+        <path d="M-34 -34 V-76 M-8 -34 V-84 M16 -34 V-72" stroke="#5c3a24" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M-34 -72 Q-18 -64 -20 -44 H-34 Z" fill="#faf2e2"/>
+        <path d="M-8 -80 Q12 -70 8 -42 H-8 Z" fill="#fffaf0"/>
+        <path d="M16 -68 Q30 -60 28 -44 H16 Z" fill="#f2e6d0"/>
+        <path d="M-8 -84 L4 -81 L-8 -78 Z" fill="#cf5c48"/>
+        <!-- 유리병 반사 광택 -->
+        <path d="M-66 -84 H34" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`, 90);
     },
 
     catpot(bay, item) {
