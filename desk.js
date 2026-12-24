@@ -291,6 +291,28 @@
   const staticSiteHrefs = new Set(siteList.map(s => normHref(s.href)).filter(Boolean));
   let allWorksList = [...siteList];
 
+  function getWorkCategories(slotsOverride) {
+    const out = [];
+    const seen = new Set();
+    const push = raw => {
+      const c = String(raw || '').trim();
+      if (!c) return;
+      const key = c.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(c);
+    };
+    for (const s of siteList) push(s.category);
+    const slots = slotsOverride || customSlots || buildDefaultSlots();
+    if (slots && typeof slots === 'object') {
+      for (const m of STUDIO_SLOT_META) {
+        const cfg = slots[m.key];
+        if (cfg && cfg.category) push(cfg.category);
+      }
+    }
+    return out;
+  }
+
   function isStaticWorkSlot(cfg) {
     if (!cfg || typeof cfg !== 'object') return false;
     if (cfg.id && staticSiteIds.has(cfg.id)) return true;
@@ -3281,6 +3303,7 @@
     isWide: () => lastWide,
     getSvg: () => svg,
     isStaticWorkSlot,
+    getWorkCategories,
     getDefaultSlots: () => JSON.parse(JSON.stringify(buildDefaultSlots())),
     getSlots: () => JSON.parse(JSON.stringify(customSlots || buildDefaultSlots())),
     applySlots(nextSlots) {

@@ -312,6 +312,7 @@
   const inWorksInput = document.getElementById('sdItemInWorks');
   const worksFieldsEl = document.getElementById('sdWorksFields');
   const worksHintEl = document.getElementById('sdWorksHint');
+  const catChipsEl = document.getElementById('sdCatChips');
   const categoryInput = document.getElementById('sdItemCategory');
   const descInput = document.getElementById('sdItemDesc');
 
@@ -546,6 +547,33 @@
     trayEl.append(frag);
   }
 
+  function renderWorkCategoryChips(cfg) {
+    if (!catChipsEl || !desk.getWorkCategories) return;
+    catChipsEl.innerHTML = '';
+    const cats = desk.getWorkCategories(draftSlots);
+    if (!cats.length) return;
+    const lbl = document.createElement('span');
+    lbl.className = 'sd-cat-label';
+    lbl.textContent = '기존 카테고리:';
+    catChipsEl.append(lbl);
+    const cur = String((cfg && cfg.category) || '').trim().toLowerCase();
+    for (const cat of cats) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sd-cat-chip' + (cur && cur === cat.toLowerCase() ? ' is-active' : '');
+      btn.textContent = cat;
+      btn.addEventListener('click', () => {
+        if (!draftSlots || !draftSlots[selectedKey]) return;
+        draftSlots[selectedKey].category = cat;
+        if (categoryInput) categoryInput.value = cat;
+        dirty = true;
+        desk.applySlots(draftSlots);
+        renderWorkCategoryChips(draftSlots[selectedKey]);
+      });
+      catChipsEl.append(btn);
+    }
+  }
+
   function renderSelectedProps() {
     if (!draftSlots) return;
     const cfg = draftSlots[selectedKey];
@@ -609,6 +637,7 @@
     }
     if (worksFieldsEl) {
       worksFieldsEl.hidden = !cfg || isStaticWork || !cfg.showInWorks;
+      if (!worksFieldsEl.hidden) renderWorkCategoryChips(cfg);
     }
     if (categoryInput) {
       categoryInput.value = cfg && cfg.category ? cfg.category : '';
@@ -998,6 +1027,7 @@
     }
     if (worksFieldsEl) {
       worksFieldsEl.hidden = !cfg || isStaticWork || !cfg.showInWorks;
+      if (!worksFieldsEl.hidden) renderWorkCategoryChips(cfg);
     }
     if (worksHintEl) {
       if (!cfg) {
@@ -1029,6 +1059,20 @@
   bindPropField(noteInput, 'note');
   bindPropField(categoryInput, 'category');
   bindPropField(descInput, 'desc');
+
+  if (categoryInput) {
+    categoryInput.addEventListener('input', () => {
+      if (!catChipsEl || !draftSlots || !draftSlots[selectedKey]) return;
+      const cur = String(categoryInput.value || '').trim().toLowerCase();
+      for (const chip of catChipsEl.querySelectorAll('.sd-cat-chip')) {
+        chip.classList.toggle('is-active', Boolean(cur && chip.textContent.toLowerCase() === cur));
+      }
+    });
+    categoryInput.addEventListener('change', () => {
+      if (!draftSlots || !draftSlots[selectedKey]) return;
+      renderWorkCategoryChips(draftSlots[selectedKey]);
+    });
+  }
 
   if (inWorksInput) {
     inWorksInput.addEventListener('change', () => {
