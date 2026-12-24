@@ -1859,27 +1859,61 @@
   }
 
   function buildPlantInBay(bay, item) {
-    const accent = item.accent || '#688c75';
-    const s = fitInBay(bay, 176, 186, .09, .11);
+    const accent = item.accent || '#5d846c';
+    const s = fitInBay(bay, 184, 192, .08, .09);
     return `<g clip-path="url(#clip-${bay.id})">
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
-        <ellipse cy="-1" rx="54" ry="5.5" fill="#070403" opacity=".35" filter="url(#softBlur)"/>
+        <ellipse cy="-1" rx="54" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
         <g class="lift">
-          <!-- 유칼립투스 줄기 & 잎 -->
-          <path d="M-4 -84 C-12 -114 -28 -138 -42 -156" fill="none" stroke="#486654" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M4 -84 C14 -116 30 -140 42 -160" fill="none" stroke="#3f5d4b" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M0 -84 C-2 -116 4 -138 8 -158" fill="none" stroke="#53735f" stroke-width="2.2" stroke-linecap="round"/>
-          <ellipse cx="-28" cy="-132" rx="13" ry="8" transform="rotate(-32 -28 -132)" fill="${esc(accent)}"/>
-          <ellipse cx="-14" cy="-112" rx="11.5" ry="7" transform="rotate(-18 -14 -112)" fill="${esc(accent)}" opacity=".88"/>
-          <ellipse cx="-38" cy="-152" rx="10.5" ry="6.5" transform="rotate(-40 -38 -152)" fill="#81a48d"/>
-          <ellipse cx="26" cy="-136" rx="13" ry="8" transform="rotate(28 26 -136)" fill="${esc(accent)}"/>
-          <ellipse cx="14" cy="-114" rx="11" ry="6.8" transform="rotate(18 14 -114)" fill="${esc(accent)}" opacity=".86"/>
-          <ellipse cx="38" cy="-154" rx="10" ry="6.2" transform="rotate(35 38 -154)" fill="#84a790"/>
-          <ellipse cx="6" cy="-146" rx="9.5" ry="6" transform="rotate(-8 6 -146)" fill="#769982"/>
-          <!-- 매트 크림 도자기 화병 -->
-          <path d="M-28 0 C-38 -24 -34 -58 -18 -74 L-14 -90 H14 L18 -74 C34 -58 38 -24 28 0 Z" fill="url(#mugGrad)"/>
-          <path d="M-14 -90 H14" stroke="#c8bcaa" stroke-width="2.8" stroke-linecap="round"/>
-          <path d="M-28 -32 Q0 -24 28 -32" fill="none" stroke="#c9b498" stroke-opacity=".48" stroke-width="2"/>
+          <!-- 우아하게 휘어진 올리브·유칼립투스 가지 (다층 잎 + 잎맥 + 열매) -->
+          <path d="M-8 -88 C-14 -116 -34 -140 -54 -156" fill="none" stroke="#3d5947" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M-16 -110 C-30 -118 -46 -116 -60 -122" fill="none" stroke="#476653" stroke-width="2" stroke-linecap="round"/>
+          <path d="M2 -88 C4 -120 14 -146 28 -168" fill="none" stroke="#365240" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M10 -88 C22 -114 42 -134 60 -144" fill="none" stroke="#44624f" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M-2 -88 C-4 -114 -12 -136 -10 -164" fill="none" stroke="#4d6e59" stroke-width="2.1" stroke-linecap="round"/>
+          <!-- 뒤쪽 어두운 잎 레이어 (깊이감) -->
+          <g fill="#426450">
+            <path d="M-26 -126 C-38 -134 -48 -130 -52 -120 C-42 -114 -30 -118 -26 -126 Z"/>
+            <path d="M-12 -136 C-24 -146 -26 -158 -16 -166 C-6 -158 -4 -146 -12 -136 Z"/>
+            <path d="M18 -138 C28 -148 42 -146 48 -138 C38 -130 26 -130 18 -138 Z"/>
+            <path d="M6 -118 C16 -126 30 -124 36 -116 C26 -108 14 -110 6 -118 Z"/>
+          </g>
+          <!-- 메인 유칼립투스/올리브 잎 -->
+          <g fill="${esc(accent)}">
+            <path d="M-14 -106 C-28 -114 -38 -108 -40 -98 C-28 -94 -18 -98 -14 -106 Z"/>
+            <path d="M-32 -136 C-46 -144 -58 -140 -62 -130 C-50 -124 -38 -128 -32 -136 Z"/>
+            <path d="M-40 -148 C-52 -160 -62 -162 -68 -156 C-62 -146 -50 -144 -40 -148 Z"/>
+            <path d="M-8 -124 C-18 -134 -18 -148 -10 -154 C0 -146 0 -134 -8 -124 Z"/>
+            <path d="M6 -132 C16 -146 28 -150 38 -146 C32 -134 20 -128 6 -132 Z"/>
+            <path d="M18 -152 C26 -166 36 -170 46 -168 C40 -156 30 -150 18 -152 Z"/>
+            <path d="M24 -120 C38 -130 52 -128 60 -120 C50 -112 36 -112 24 -120 Z"/>
+            <path d="M38 -134 C50 -144 62 -144 70 -138 C62 -128 48 -128 38 -134 Z"/>
+          </g>
+          <!-- 앞쪽 밝은 새순 잎 & 미세 잎맥 -->
+          <g fill="#7fa88e">
+            <path d="M-24 -116 C-34 -124 -44 -122 -48 -114 C-38 -108 -28 -110 -24 -116 Z"/>
+            <path d="M-4 -146 C-10 -158 -6 -170 4 -174 C10 -164 6 -152 -4 -146 Z"/>
+            <path d="M16 -108 C28 -114 38 -110 42 -102 C32 -96 22 -100 16 -108 Z"/>
+            <path d="M28 -142 C40 -152 52 -152 58 -146 C50 -136 38 -136 28 -142 Z"/>
+          </g>
+          <g stroke="#d8ebdc" stroke-opacity=".28" stroke-width="1.1" stroke-linecap="round">
+            <path d="M-16 -106 L-34 -100 M-34 -136 L-56 -132 M8 -132 L32 -144 M26 -120 L54 -120"/>
+          </g>
+          <!-- 작은 크림빛 열매 포인트 -->
+          <circle cx="-22" cy="-128" r="2.6" fill="#f3dfc0"/>
+          <circle cx="16" cy="-126" r="2.4" fill="#f3dfc0"/>
+          <circle cx="4" cy="-152" r="2.2" fill="#e6cfa8"/>
+          <!-- 투톤 아티장 도자기 화병 (크림 상단 + 테라코타 유약 하단 + 입체 광택/음영) -->
+          <path d="M-30 0 C-42 -22 -38 -56 -20 -72 L-15 -90 H15 L20 -72 C38 -56 42 -22 30 0 Z" fill="url(#mugGrad)"/>
+          <!-- 하단 테라코타 유약 디핑 -->
+          <path d="M-30 0 C-36 -11 -38 -24 -36 -36 Q-18 -31 0 -35 Q18 -39 36 -34 C38 -22 36 -10 30 0 Z" fill="#b86c4e"/>
+          <path d="M-36 -36 Q-18 -31 0 -35 Q18 -39 36 -34" fill="none" stroke="#8f4c34" stroke-opacity=".42" stroke-width="1.8"/>
+          <!-- 입체 음영 & 세라믹 하이라이트 -->
+          <path d="M12 -90 H15 L20 -72 C38 -56 42 -22 30 0 H14 C24 -22 24 -54 12 -72 Z" fill="#1b1008" opacity=".14"/>
+          <path d="M-18 -64 C-26 -50 -28 -30 -24 -12" fill="none" stroke="#ffffff" stroke-opacity=".42" stroke-width="3.2" stroke-linecap="round"/>
+          <!-- 화병 입구 테두리 & 안쪽 그림자 -->
+          <ellipse cx="0" cy="-90" rx="16" ry="3.8" fill="#efe6d6" stroke="#c8b8a2" stroke-width="1.4"/>
+          <ellipse cx="0" cy="-90" rx="11" ry="2.2" fill="#3a2c22" opacity=".72"/>
         </g>
       </g>
     </g>`;
@@ -1955,30 +1989,45 @@
   }
 
   function buildCandleInBay(bay, item) {
-    const accent = item.accent || '#e3b05c';
-    const s = fitInBay(bay, 168, 176, .10, .13);
+    const accent = item.accent || '#c47b3a';
+    const s = fitInBay(bay, 178, 178, .09, .12);
     return `<g clip-path="url(#clip-${bay.id})">
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
-        <ellipse cy="-1" rx="64" ry="5.5" fill="#070403" opacity=".34" filter="url(#softBlur)"/>
+        <ellipse cy="-1" rx="68" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
         <g class="lift">
           <!-- 촛불 은은한 후광 -->
-          <circle class="candle-halo" cx="-8" cy="-126" r="46" fill="url(#lampHalo)"/>
+          <circle class="candle-halo" cx="-10" cy="-126" r="48" fill="url(#lampHalo)"/>
           <!-- 촛불 불꽃 -->
-          <g transform="translate(-8 -108)">
+          <g transform="translate(-10 -104)">
             <path d="M0 0 V-10" stroke="#362820" stroke-width="2.4" stroke-linecap="round"/>
             <path class="flame" d="M0 -8 C-11 -20 -9 -36 0 -46 C9 -36 11 -20 0 -8 Z" fill="#f7a44a"/>
             <path class="flame" d="M0 -12 C-5 -20 -4 -30 0 -36 C4 -30 5 -20 0 -12 Z" fill="#fff6cc"/>
           </g>
-          <!-- 앰버 유리 캔들 자 -->
-          <rect x="-46" y="-104" width="76" height="96" rx="10" fill="${esc(accent)}" opacity=".88"/>
-          <rect x="-42" y="-100" width="68" height="88" rx="7" fill="#fff7e6" opacity=".16"/>
-          <rect x="-34" y="-74" width="52" height="36" rx="3" fill="#faf2e2" opacity=".92"/>
-          <path d="M-24 -60 H8 M-24 -51 H2" stroke="#5b493a" stroke-width="2.6" stroke-linecap="round" opacity=".72"/>
-          <!-- 황동 캔들 트레이 & 성냥갑 -->
-          <rect x="-62" y="-8" width="124" height="8" rx="4" fill="url(#brass)"/>
-          <g transform="translate(46 -8)">
-            <rect x="-18" y="-22" width="36" height="22" rx="3" fill="#324652"/>
-            <rect x="-12" y="-17" width="24" height="12" rx="1.5" fill="#f3e6cf"/>
+          <!-- 앰버 유리 아포테카리 캔들 자 (입체 하이라이트 + 왁스 풀) -->
+          <rect x="-48" y="-102" width="76" height="94" rx="12" fill="${esc(accent)}"/>
+          <rect x="-48" y="-102" width="76" height="94" rx="12" fill="#1b0d05" opacity=".18"/>
+          <rect x="-44" y="-96" width="68" height="84" rx="9" fill="#ffe9bd" opacity=".16"/>
+          <ellipse cx="-10" cy="-100" rx="35" ry="6.5" fill="#f4e6c9" stroke="#e4cfa6" stroke-width="1.4"/>
+          <ellipse cx="-10" cy="-100" rx="22" ry="3.5" fill="#ffe6a8" opacity=".68"/>
+          <!-- 왼쪽 유리 광택 & 오른쪽 음영 -->
+          <path d="M-40 -88 V-18" stroke="#fff9eb" stroke-opacity=".34" stroke-width="4.5" stroke-linecap="round"/>
+          <rect x="14" y="-100" width="12" height="90" rx="6" fill="#140903" opacity=".24"/>
+          <!-- 부티크 크림 종이 라벨 -->
+          <rect x="-36" y="-74" width="52" height="44" rx="3.5" fill="#faf2e2"/>
+          <rect x="-33" y="-71" width="46" height="38" rx="2" fill="none" stroke="#c8b392" stroke-width="1"/>
+          <path d="M-24 -59 H4 M-24 -50 H10 M-24 -42 H-2" stroke="#5b493a" stroke-width="2.2" stroke-linecap="round" opacity=".76"/>
+          <!-- 황동 캔들 트레이 -->
+          <rect x="-64" y="-8" width="128" height="8" rx="4" fill="url(#brass)"/>
+          <path d="M-56 -7 H56" stroke="#fff7e2" stroke-opacity=".35" stroke-width="1.2"/>
+          <!-- 옆에 놓인 빈티지 성냥갑 + 삐죽 나온 성냥 2개 -->
+          <g transform="translate(48 -8)">
+            <rect x="-20" y="-22" width="38" height="22" rx="3" fill="#2c3e4c"/>
+            <rect x="-20" y="-5" width="38" height="5" rx="1.5" fill="#7a4e36"/>
+            <rect x="-14" y="-18" width="26" height="10" rx="1.5" fill="#f5ead6"/>
+            <path d="M-8 -13 H6" stroke="#5d4c3e" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+            <path d="M-10 -22 L-16 -34 M-2 -22 L-5 -35" stroke="#e4cda0" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="-16" cy="-35" r="3" fill="#c94b3b"/>
+            <circle cx="-5" cy="-36" r="3" fill="#c94b3b"/>
           </g>
         </g>
       </g>
