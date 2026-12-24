@@ -126,6 +126,26 @@
   let fireGain = null;
   let fireCrackleTimer = 0;
 
+  function normalizeBufferRms(buf, targetRms = 0.25) {
+    let sumSq = 0;
+    let total = 0;
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < d.length; i++) sumSq += d[i] * d[i];
+      total += d.length;
+    }
+    const rms = Math.sqrt(sumSq / Math.max(1, total));
+    if (rms < 1e-6) return buf;
+    const scale = targetRms / rms;
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < d.length; i++) {
+        d[i] = Math.max(-0.96, Math.min(0.96, d[i] * scale));
+      }
+    }
+    return buf;
+  }
+
   function createPinkNoiseBuffer(audioCtx, seconds = 6) {
     const rate = audioCtx.sampleRate;
     const len = rate * seconds;
@@ -141,27 +161,33 @@
         b3 = 0.86650 * b3 + w * 0.3104856;
         b4 = 0.55000 * b4 + w * 0.5329522;
         b5 = -0.7616 * b5 - w * 0.0168980;
-        out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+        out[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362;
         b6 = w * 0.115926;
       }
     }
-    return buf;
+    return normalizeBufferRms(buf, 0.28);
   }
 
-  function createBrownNoiseBuffer(audioCtx, seconds = 6) {
+  function createFireRoarBuffer(audioCtx, seconds = 6) {
     const rate = audioCtx.sampleRate;
     const len = rate * seconds;
     const buf = audioCtx.createBuffer(2, len, rate);
     for (let ch = 0; ch < 2; ch++) {
       const out = buf.getChannelData(ch);
-      let last = 0;
+      let brown = 0;
+      let b0 = 0, b1 = 0, b2 = 0;
       for (let i = 0; i < len; i++) {
         const w = Math.random() * 2 - 1;
-        last = (last + 0.02 * w) / 1.02;
-        out[i] = last * 1.4;
+        brown = (brown + 0.045 * w) / 1.045;
+        b0 = 0.997 * b0 + w * 0.04;
+        b1 = 0.985 * b1 + w * 0.08;
+        b2 = 0.950 * b2 + w * 0.15;
+        // 따뜻한 저음 불길 + 가청 중저음 일렁임 혼합
+        const flicker = 0.78 + 0.22 * Math.sin((i / rate) * 2.1 + ch * 1.4) * Math.cos((i / rate) * 0.73);
+        out[i] = (brown * 2.2 + (b0 + b1 + b2) * 0.9) * flicker;
       }
     }
-    return buf;
+    return normalizeBufferRms(buf, 0.30);
   }
 
   function ensureAmbientContext() {
@@ -171,34 +197,34 @@
     ctx = new AC();
 
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -12;
-    comp.knee.value = 16;
-    comp.ratio.value = 3.5;
-    comp.attack.value = 0.015;
-    comp.release.value = 0.22;
+    comp.threshold.value = -8;
+    comp.knee.value = 12;
+    comp.ratio.value = 4;
+    comp.attack.value = 0.008;
+    comp.release.value = 0.18;
 
     masterGain = ctx.createGain();
     masterGain.gain.value = 0.0001;
     comp.connect(masterGain);
     masterGain.connect(ctx.destination);
 
-    // 빗소리 레이어
+    // 빗소리 레이어 (창밖 선명한 빗줄기 + 부드러운 숨결 LFO)
     const rainSrc = ctx.createBufferSource();
     rainSrc.buffer = createPinkNoiseBuffer(ctx, 6);
     rainSrc.loop = true;
 
     const rainHP = ctx.createBiquadFilter();
     rainHP.type = 'highpass';
-    rainHP.frequency.value = 240;
+    rainHP.frequency.value = 180;
 
     const rainLP = ctx.createBiquadFilter();
     rainLP.type = 'lowpass';
-    rainLP.frequency.value = 2400;
+    rainLP.frequency.value = 3800;
 
     const rainLfo = ctx.createOscillator();
-    rainLfo.frequency.value = 0.085;
+    rainLfo.frequency.value = 0.09;
     const rainLfoDepth = ctx.createGain();
-    rainLfoDepth.gain.value = 280;
+    rainLfoDepth.gain.value = 520;
     rainLfo.connect(rainLfoDepth);
     rainLfoDepth.connect(rainLP.frequency);
     rainLfo.start();
@@ -211,52 +237,94 @@
     rainGain.connect(comp);
     rainSrc.start();
 
-    // 모닥불 장작 저음 럼블 레이어
+    // 모닥불 레이어 (따뜻한 불길 화력 럼블 + 장작 지글거림 + 타닥타닥 파열음 버스)
+    fireGain = ctx.createGain();
+    fireGain.gain.value = 0.0001;
+    fireGain.connect(comp);
+
     const fireSrc = ctx.createBufferSource();
-    fireSrc.buffer = createBrownNoiseBuffer(ctx, 6);
+    fireSrc.buffer = createFireRoarBuffer(ctx, 6);
     fireSrc.loop = true;
+
+    const fireHP = ctx.createBiquadFilter();
+    fireHP.type = 'highpass';
+    fireHP.frequency.value = 55;
 
     const fireLP = ctx.createBiquadFilter();
     fireLP.type = 'lowpass';
-    fireLP.frequency.value = 240;
+    fireLP.frequency.value = 520;
 
-    fireGain = ctx.createGain();
-    fireGain.gain.value = 0.0001;
-    fireSrc.connect(fireLP);
-    fireLP.connect(fireGain);
-    fireGain.connect(comp);
+    const fireLfo = ctx.createOscillator();
+    fireLfo.frequency.value = 0.34;
+    const fireLfoDepth = ctx.createGain();
+    fireLfoDepth.gain.value = 130;
+    fireLfo.connect(fireLfoDepth);
+    fireLfoDepth.connect(fireLP.frequency);
+    fireLfo.start();
+
+    const fireRoarGain = ctx.createGain();
+    fireRoarGain.gain.value = 0.92;
+    fireSrc.connect(fireHP);
+    fireHP.connect(fireLP);
+    fireLP.connect(fireRoarGain);
+    fireRoarGain.connect(fireGain);
     fireSrc.start();
+
+    // 장작 불꽃 지글거리는 중역 질감
+    const sizzleSrc = ctx.createBufferSource();
+    sizzleSrc.buffer = createPinkNoiseBuffer(ctx, 5);
+    sizzleSrc.loop = true;
+
+    const sizzleBP = ctx.createBiquadFilter();
+    sizzleBP.type = 'bandpass';
+    sizzleBP.frequency.value = 1550;
+    sizzleBP.Q.value = 0.75;
+
+    const sizzleGain = ctx.createGain();
+    sizzleGain.gain.value = 0.24;
+    sizzleSrc.connect(sizzleBP);
+    sizzleBP.connect(sizzleGain);
+    sizzleGain.connect(fireGain);
+    sizzleSrc.start();
 
     return ctx;
   }
 
-  function scheduleFireCrackle() {
-    if (!state.playing || !state.fire || !ctx || !fireGain) return;
-    const isDeepPop = Math.random() < 0.32;
-    const durSec = isDeepPop ? (0.03 + Math.random() * 0.025) : (0.014 + Math.random() * 0.016);
+  function triggerOneCrackle(delaySec = 0) {
+    if (!ctx || !fireGain) return;
+    const isDeepPop = Math.random() < 0.38;
+    const durSec = isDeepPop ? (0.036 + Math.random() * 0.03) : (0.018 + Math.random() * 0.02);
     const len = Math.floor(ctx.sampleRate * durSec);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, isDeepPop ? 2.4 : 3.2);
+      const env = Math.pow(1 - i / len, isDeepPop ? 2.1 : 2.8);
+      data[i] = (Math.random() * 2 - 1) * env;
     }
     const src = ctx.createBufferSource();
     src.buffer = buf;
 
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = isDeepPop ? (850 + Math.random() * 1050) : (2000 + Math.random() * 2800);
-    bp.Q.value = isDeepPop ? 1.1 : 1.5;
+    bp.frequency.value = isDeepPop ? (750 + Math.random() * 1100) : (1900 + Math.random() * 3200);
+    bp.Q.value = isDeepPop ? 0.95 : 1.3;
 
     const g = ctx.createGain();
-    g.gain.value = isDeepPop ? (0.34 + Math.random() * 0.24) : (0.22 + Math.random() * 0.28);
+    g.gain.value = isDeepPop ? (1.45 + Math.random() * 1.05) : (1.15 + Math.random() * 1.15);
 
     src.connect(bp);
     bp.connect(g);
     g.connect(fireGain);
-    src.start();
+    src.start(ctx.currentTime + delaySec);
+  }
 
-    const nextDelay = Math.random() < 0.25 ? (70 + Math.random() * 150) : (160 + Math.random() * 680);
+  function scheduleFireCrackle() {
+    if (!state.playing || !state.fire || !ctx || !fireGain) return;
+    triggerOneCrackle(0);
+    if (Math.random() < 0.42) {
+      triggerOneCrackle(0.045 + Math.random() * 0.09);
+    }
+    const nextDelay = Math.random() < 0.32 ? (90 + Math.random() * 160) : (180 + Math.random() * 520);
     fireCrackleTimer = setTimeout(scheduleFireCrackle, nextDelay);
   }
 
@@ -271,17 +339,17 @@
     if (!ctx || !masterGain) return;
 
     const now = ctx.currentTime;
-    const targetMaster = needAmbient ? Math.min(1.25, state.volume * 1.15) : 0.0001;
+    const targetMaster = needAmbient ? Math.min(1.4, state.volume * 1.25) : 0.0001;
     masterGain.gain.cancelScheduledValues(now);
     masterGain.gain.setTargetAtTime(targetMaster, now, needAmbient ? 0.35 : 0.16);
 
     if (rainGain) {
       rainGain.gain.cancelScheduledValues(now);
-      rainGain.gain.setTargetAtTime(state.playing && state.rain ? 0.95 : 0.0001, now, 0.3);
+      rainGain.gain.setTargetAtTime(state.playing && state.rain ? 1.05 : 0.0001, now, 0.3);
     }
     if (fireGain) {
       fireGain.gain.cancelScheduledValues(now);
-      fireGain.gain.setTargetAtTime(state.playing && state.fire ? 0.92 : 0.0001, now, 0.3);
+      fireGain.gain.setTargetAtTime(state.playing && state.fire ? 1.15 : 0.0001, now, 0.3);
     }
 
     clearTimeout(fireCrackleTimer);
