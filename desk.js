@@ -1527,11 +1527,11 @@
             <ellipse cy="-42" rx="24" ry="5" fill="#fffdf6"/>
             <ellipse cy="-42" rx="19" ry="3.2" fill="#7c4f31"/>
           </g>
-          <!-- 작은 황동 안경 -->
-          <g transform="translate(-44 -76)" fill="none" stroke="url(#brass)" stroke-width="2.4">
-            <circle cx="-11" cy="0" r="8.5"/>
-            <circle cx="11" cy="0" r="8.5"/>
-            <path d="M-2.5 0 H2.5"/>
+          <!-- 책 위에 2.5D로 눕혀 놓은 황동 안경 -->
+          <g transform="translate(-40 -72) scale(1 0.56)" fill="none" stroke="url(#brass)" stroke-width="3">
+            <circle cx="-13" cy="0" r="9.5"/>
+            <circle cx="13" cy="0" r="9.5"/>
+            <path d="M-3.5 0 H3.5 M-22.5 -2 L-30 -14 M22.5 -2 L30 -14" stroke-linecap="round"/>
           </g>
         </g>
       </g>
@@ -1688,11 +1688,12 @@
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <ellipse cy="-1" rx="80" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
         <g class="lift">
-          <!-- 기울어진 만년필 -->
-          <g transform="translate(-26 -72) rotate(32)">
-            <rect x="-8" y="-76" width="16" height="114" rx="5" fill="#1d2b38"/>
-            <rect x="-8" y="-10" width="16" height="7" fill="url(#brass)"/>
-            <path d="M-6 38 L0 64 L6 38 Z" fill="url(#brass)"/>
+          <!-- 바닥에 놓인 황동 펜 받침 & 비스듬히 거치된 만년필 -->
+          <rect x="-78" y="-7" width="44" height="7" rx="3.5" fill="url(#brass)"/>
+          <g transform="translate(-32 -42) rotate(56)">
+            <rect x="-7.5" y="-68" width="15" height="106" rx="5" fill="#1d2b38"/>
+            <rect x="-7.5" y="-8" width="15" height="6.5" fill="url(#brass)"/>
+            <path d="M-5.5 38 L0 62 L5.5 38 Z" fill="url(#brass)"/>
             <circle cx="0" cy="48" r="1.8" fill="#1d2b38"/>
           </g>
           <!-- 유리 잉크병 -->

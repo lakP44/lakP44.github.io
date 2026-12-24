@@ -254,6 +254,7 @@
   const sbeCloseBtn = document.getElementById('sbeCloseBtn');
   const sbeDoneBtn = document.getElementById('sbeDoneBtn');
   const sbeFooterStatusEl = document.getElementById('sbeFooterStatus');
+  const sbeShelfNameInput = document.getElementById('sbeShelfName');
   const sbeCountEl = document.getElementById('sbeCount');
   const sbeForm = document.getElementById('sbeForm');
   const sbeTitleInput = document.getElementById('sbeBookTitle');
@@ -1132,6 +1133,7 @@
   function openBookEditor(directMode = false) {
     if (!bookEditorModal || !draftSlots || !draftSlots[selectedKey]) return;
     isDirectBookEdit = Boolean(directMode);
+    if (sbeShelfNameInput) sbeShelfNameInput.value = draftSlots[selectedKey].name || '';
     resetBookForm();
     renderBookManagerList();
     if (isDirectBookEdit) {
@@ -1236,6 +1238,15 @@
   if (bookEditorModal) {
     bookEditorModal.addEventListener('click', e => {
       if (e.target === bookEditorModal) closeBookEditor(false);
+    });
+  }
+  if (sbeShelfNameInput) {
+    sbeShelfNameInput.addEventListener('input', () => {
+      if (!draftSlots || !draftSlots[selectedKey]) return;
+      draftSlots[selectedKey].name = sbeShelfNameInput.value.slice(0, 28);
+      dirty = true;
+      desk.applySlots(draftSlots);
+      renderSelectedProps();
     });
   }
   if (sbeCustomColor) {

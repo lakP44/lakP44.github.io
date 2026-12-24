@@ -2866,6 +2866,26 @@ body.is-decorating .site-footer{
   gap:14px;
   -webkit-overflow-scrolling:touch
 }
+.sbe-shelf-name-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 13px;
+  border-radius:12px;
+  border:1px solid var(--card-border);
+  background:color-mix(in srgb,var(--accent) 8%,var(--card-bg))
+}
+.sbe-shelf-name-label{
+  flex:none;
+  font:700 12px/1 var(--sans);
+  color:var(--accent);
+  white-space:nowrap
+}
+.sbe-shelf-name-input{
+  flex:1;
+  height:34px;
+  font-size:13px
+}
 .sbe-form{
   display:flex;
   flex-direction:column;
