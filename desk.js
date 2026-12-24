@@ -1343,31 +1343,35 @@
     const renderSpineTitle = (title, w, h, inkCol) => {
       const clean = String(title || '').trim();
       if (!clean) return '';
-      const topPad = 9;
-      const botPad = 9;
+      const topPad = 7;
+      const botPad = 7;
       const availH = Math.max(54, h - topPad - botPad);
 
       if (!hasHangul(clean)) {
-        const display = clean.length > 18 ? clean.slice(0, 17).trimEnd() + '…' : clean;
+        const display = clean.length > 42 ? clean.slice(0, 41).trimEnd() + '…' : clean;
         const fs = clamp(w * 0.62, 11.0, 17.0);
         return `<g transform="translate(${f(w / 2)} ${f(-h / 2)}) rotate(90)">
-          <text class="book-spine-en" data-maxw="${f(availH)}" x="0" y="0" font-size="${f(fs)}" fill="${inkCol}" text-anchor="middle" dominant-baseline="central">${esc(display)}</text>
+          <text class="book-spine-en" data-maxw="${f(availH)}" data-minfs="6.8" x="0" y="0" font-size="${f(fs)}" fill="${inkCol}" text-anchor="middle" dominant-baseline="central">${esc(display)}</text>
         </g>`;
       }
 
       const rawChars = [...clean];
-      const weightOf = ch => (/\s/.test(ch) ? 0.34 : (/[.,·'":;!?-]/.test(ch) ? 0.58 : 1));
+      const weightOf = ch => (
+        /\s/.test(ch) ? 0.28
+          : (/[.,·'":;!?()[\]~-]/.test(ch) ? 0.54
+            : (/[A-Za-z0-9]/.test(ch) ? 0.86 : 1))
+      );
       let fs = clamp(w * 0.72, 12.2, 19.5);
       let stepRatio = 1.05;
-      const minFs = Math.min(fs, Math.max(11.0, w * 0.48));
+      const minFs = Math.min(fs, 6.6);
 
       const calcWeight = arr => arr.reduce((sum, ch) => sum + weightOf(ch), 0);
       let chars = rawChars;
       let totalWgt = calcWeight(chars);
 
       if (totalWgt * fs * stepRatio > availH) {
-        fs = Math.max(minFs, availH / (totalWgt * 1.01));
-        stepRatio = 1.01;
+        stepRatio = 0.98;
+        fs = Math.max(minFs, availH / (totalWgt * stepRatio));
       }
       if (totalWgt * fs * stepRatio > availH) {
         const maxWgt = availH / (fs * stepRatio);
@@ -1401,10 +1405,13 @@
 
     const specs = list.map((b, i) => {
       const seed = (hashStr(b.title || String(i)) + i * 29) % 100;
+      const titleLen = String(b.title || '').trim().length;
       const bw = hasUserBooks
         ? clamp(baseThick * (0.95 + (seed % 10) * 0.01), 21, 44)
         : clamp(baseThick * (0.88 + (seed % 24) * 0.01), 13.5, 27);
-      const bh = hasUserBooks ? (138 + (seed % 14)) : (104 + (seed % 32));
+      const bh = hasUserBooks
+        ? clamp(136 + (seed % 11) + Math.min(12, Math.max(0, titleLen - 6) * 1.4), 136, 154)
+        : (104 + (seed % 32));
       return { book: b, w: bw, h: bh, idx: i };
     });
 
@@ -3016,10 +3023,20 @@
     }
     for (const skyTxt of svg.querySelectorAll('.sky-name, .sky-sub, .book-spine-en')) {
       const maxW = parseFloat(skyTxt.dataset.maxw || '140');
+      const minFs = parseFloat(skyTxt.dataset.minfs || '0');
       const fs = parseFloat(skyTxt.getAttribute('font-size'));
-      const box = skyTxt.getBBox();
+      let box = skyTxt.getBBox();
       if (box.width > maxW) {
-        skyTxt.setAttribute('font-size', f(fs * (maxW / box.width)));
+        const nextFs = Math.max(minFs, fs * (maxW / box.width));
+        skyTxt.setAttribute('font-size', f(nextFs));
+        box = skyTxt.getBBox();
+        if (minFs > 0 && box.width > maxW) {
+          let txt = skyTxt.textContent || '';
+          while (txt.length > 2 && skyTxt.getBBox().width > maxW) {
+            txt = txt.slice(0, -1).trimEnd();
+            skyTxt.textContent = txt + '…';
+          }
+        }
       }
     }
 
