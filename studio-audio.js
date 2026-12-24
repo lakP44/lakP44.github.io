@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'rakrak_studio_audio_v2';
+  const STORAGE_KEY = 'rakrak_studio_audio_v3';
   const BGM_SRC = 'audio/bgm.mp3';
 
   const toggleBtn = document.getElementById('audioToggle');
@@ -25,7 +25,7 @@
     piano: saved.piano !== undefined ? Boolean(saved.piano) : true,
     rain: Boolean(saved.rain),
     fire: Boolean(saved.fire),
-    volume: typeof saved.volume === 'number' ? Math.min(1, Math.max(0.05, saved.volume)) : 0.68
+    volume: typeof saved.volume === 'number' ? Math.min(1, Math.max(0.05, saved.volume)) : 0.48
   };
 
   function persist() {
@@ -61,7 +61,7 @@
   }
 
   function targetBgmVolume() {
-    return Math.min(1, Math.max(0, state.volume * 0.88));
+    return Math.min(1, Math.max(0, state.volume * 0.62));
   }
 
   function fadeBgmTo(target, durationMs, onDone) {
