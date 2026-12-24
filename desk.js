@@ -124,27 +124,31 @@
     'left-0-0', 'left-0-1', 'right-0-0', 'right-0-1'
   ];
 
+  const BOOKSHELF_OBJECTS = new Set(['bookshelf', 'widebookshelf']);
+  const WIDE_ROW_OBJECTS = new Set(['widebookshelf']);
+
   const BASE_OBJECT_CATALOG = [
-    { id: 'book',      label: '펼친 책',         group: '독서 · 문구',   accent: '#b84a35' },
-    { id: 'bookshelf', label: '미니 책꽂이',     group: '독서 · 문구',   accent: '#9c4f3d' },
-    { id: 'reading',   label: '읽는 책 & 찻잔',  group: '독서 · 문구',   accent: '#4d6b5e' },
-    { id: 'folio',     label: '포트폴리오',      group: '독서 · 문구',   accent: '#b95842' },
-    { id: 'inkwell',   label: '만년필 & 잉크',   group: '독서 · 문구',   accent: '#3d5b78' },
-    { id: 'clock',     label: '24시간 시계',     group: '작업 · 테크',   accent: '#d69952' },
-    { id: 'camera',    label: '필름 카메라',     group: '작업 · 테크',   accent: '#dca256' },
-    { id: 'laptop',    label: '노트북',          group: '작업 · 테크',   accent: '#73b3a8' },
-    { id: 'phone',     label: '스마트폰',        group: '작업 · 테크',   accent: '#ef6657' },
-    { id: 'plant',     label: '도자기 화분',     group: '식물 · 자연',   accent: '#688c75' },
-    { id: 'cactus',    label: '선인장 화분',     group: '식물 · 자연',   accent: '#5c8469' },
-    { id: 'vinyl',     label: '바이닐 LP',       group: '음악 · 취미',   accent: '#cf6a52' },
-    { id: 'radio',     label: '레트로 라디오',   group: '음악 · 취미',   accent: '#c9784f' },
-    { id: 'speaker',   label: '스튜디오 스피커', group: '음악 · 취미',   accent: '#e5ba68' },
-    { id: 'globe',     label: '황동 지구본',     group: '인테리어',      accent: '#538679' },
-    { id: 'frame',     label: '미니 원목 액자',  group: '인테리어',      accent: '#d68f63' },
-    { id: 'candle',    label: '아로마 캔들',     group: '인테리어',      accent: '#e3b05c' },
-    { id: 'hourglass', label: '황동 모래시계',   group: '인테리어',      accent: '#d9a45b' },
-    { id: 'archive',   label: '아카이브 함',     group: '인테리어',      accent: '#a55742' },
-    { id: 'cat',       label: '잠자는 고양이',   group: '반려 · 컬렉션', accent: '#d99652' }
+    { id: 'widebookshelf', label: '와이드 책꽂이 (10권+)', group: '독서 · 문구', accent: '#9c4f3d', span: 2, isBookshelf: true, keywords: '책 책꽂이 와이드 북리스트 서재 독서 좋아하는책 wide bookshelf' },
+    { id: 'bookshelf',     label: '미니 책꽂이',           group: '독서 · 문구', accent: '#9c4f3d', isBookshelf: true, keywords: '책 책꽂이 미니 북리스트 서재 독서 좋아하는책 bookshelf' },
+    { id: 'book',          label: '펼친 책',               group: '독서 · 문구', accent: '#b84a35' },
+    { id: 'reading',       label: '읽는 책 & 찻잔',        group: '독서 · 문구', accent: '#4d6b5e' },
+    { id: 'folio',         label: '포트폴리오',            group: '독서 · 문구', accent: '#b95842' },
+    { id: 'inkwell',       label: '만년필 & 잉크',         group: '독서 · 문구', accent: '#3d5b78' },
+    { id: 'clock',         label: '24시간 시계',           group: '작업 · 테크', accent: '#d69952' },
+    { id: 'camera',        label: '필름 카메라',           group: '작업 · 테크', accent: '#dca256' },
+    { id: 'laptop',        label: '노트북',                group: '작업 · 테크', accent: '#73b3a8' },
+    { id: 'phone',         label: '스마트폰',              group: '작업 · 테크', accent: '#ef6657' },
+    { id: 'plant',         label: '도자기 화분',           group: '식물 · 자연', accent: '#688c75' },
+    { id: 'cactus',        label: '선인장 화분',           group: '식물 · 자연', accent: '#5c8469' },
+    { id: 'vinyl',         label: '바이닐 LP',             group: '음악 · 취미', accent: '#cf6a52' },
+    { id: 'radio',         label: '레트로 라디오',         group: '음악 · 취미', accent: '#c9784f' },
+    { id: 'speaker',       label: '스튜디오 스피커',       group: '음악 · 취미', accent: '#e5ba68' },
+    { id: 'globe',         label: '황동 지구본',           group: '인테리어',    accent: '#538679' },
+    { id: 'frame',         label: '미니 원목 액자',        group: '인테리어',    accent: '#d68f63' },
+    { id: 'candle',        label: '아로마 캔들',           group: '인테리어',    accent: '#e3b05c' },
+    { id: 'hourglass',     label: '황동 모래시계',         group: '인테리어',    accent: '#d9a45b' },
+    { id: 'archive',       label: '아카이브 함',           group: '인테리어',    accent: '#a55742' },
+    { id: 'cat',           label: '잠자는 고양이',         group: '반려 · 컬렉션', accent: '#d99652' }
   ];
 
   const EXTRA_OBJECTS = window.STUDIO_EXTRA_OBJECTS || { BUILDERS: {}, CATALOG: [] };
@@ -173,12 +177,31 @@
     return out;
   }
 
+  function normalizeBooks(rawBooks) {
+    if (!Array.isArray(rawBooks)) return [];
+    const out = [];
+    for (const b of rawBooks.slice(0, 30)) {
+      if (!b || typeof b !== 'object') continue;
+      const title = String(b.title || '').trim().slice(0, 48);
+      if (!title) continue;
+      const color = /^#[0-9a-fA-F]{3,8}$/.test(String(b.color || '')) ? b.color : '#8f3d32';
+      out.push({
+        title,
+        author: String(b.author || '').trim().slice(0, 32),
+        color,
+        comment: String(b.comment || '').trim().slice(0, 240),
+        link: String(b.link || '').trim().slice(0, 300)
+      });
+    }
+    return out;
+  }
+
   function normalizeSlots(raw) {
     const out = {};
     for (const m of STUDIO_SLOT_META) {
       const v = raw && raw[m.key];
       if (v && typeof v === 'object' && OBJECT_BUILDERS[v.object]) {
-        out[m.key] = {
+        const entry = {
           id: v.id || `slot-${m.key}`,
           object: v.object,
           name: String(v.name || '').trim().slice(0, 28),
@@ -186,8 +209,22 @@
           note: String(v.note || '').trim().slice(0, 400),
           accent: /^#[0-9a-fA-F]{3,8}$/.test(String(v.accent || '')) ? v.accent : ''
         };
+        const books = normalizeBooks(v.books);
+        if (books.length) entry.books = books;
+        out[m.key] = entry;
       } else {
         out[m.key] = null;
+      }
+    }
+    // 와이드 책꽂이가 한 층에 놓인 경우 왼쪽(-0)으로 정규화하고 옆 칸(-1)은 비움
+    for (const bayId of ['left-0', 'left-1', 'left-2', 'right-0', 'right-1', 'right-2']) {
+      const k0 = `${bayId}-0`;
+      const k1 = `${bayId}-1`;
+      if (out[k0] && WIDE_ROW_OBJECTS.has(out[k0].object)) {
+        out[k1] = null;
+      } else if (out[k1] && WIDE_ROW_OBJECTS.has(out[k1].object)) {
+        out[k0] = { ...out[k1], id: out[k1].id || `slot-${k0}` };
+        out[k1] = null;
       }
     }
     return out;
@@ -1202,38 +1239,127 @@
     </g>`;
   }
 
-  function buildBookshelfInBay(bay, item) {
+  function renderDynamicBooksInBay(bay, item, isWideObj) {
     const accent = item.accent || '#9c4f3d';
-    const s = fitInBay(bay, 212, 168, .08, .13);
+    const userBooks = Array.isArray(item.books) ? item.books : [];
+    const aspect = bay.w / Math.max(1, bay.h);
+    const wideCanvas = isWideObj && aspect > 1.32;
+
+    const virtualW = wideCanvas ? 378 : (isWideObj ? 232 : 212);
+    const virtualH = 162;
+    const maxVis = wideCanvas ? 14 : (isWideObj ? 10 : 7);
+
+    const defaultsWide = [
+      { color: '#8f3d32', title: '1' }, { color: '#2f495e', title: '2' },
+      { color: '#d9964e', title: '3' }, { color: '#486b5c', title: '4' },
+      { color: '#e3d7c3', title: '5' }, { color: '#6e4e73', title: '6' },
+      { color: accent,    title: '7' }, { color: '#3b5c6e', title: '8' },
+      { color: '#c9884c', title: '9' }, { color: '#4b614e', title: '10' }
+    ];
+    const defaultsMini = [
+      { color: '#324654', title: '1' }, { color: '#e2d7c3', title: '2' },
+      { color: accent,    title: '3' }, { color: '#49685c', title: '4' },
+      { color: '#d9cbb3', title: '5' }
+    ];
+
+    const list = userBooks.length
+      ? userBooks.slice(0, maxVis)
+      : (isWideObj ? defaultsWide.slice(0, maxVis) : defaultsMini);
+
+    const innerSpan = wideCanvas ? 336 : (isWideObj ? 216 : 164);
+    const baseHalfW = innerSpan / 2 + 10;
+    const count = list.length;
+    const gap = count >= 11 ? 1.5 : 2.2;
+    const baseThick = Math.min(25, Math.max(15, (innerSpan - gap * Math.max(0, count - 1)) / Math.max(count, isWideObj ? 8 : 5)));
+
+    const hashStr = s => {
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+      return (h >>> 0) % 100;
+    };
+
+    const specs = list.map((b, i) => {
+      const seed = (hashStr(b.title || String(i)) + i * 29) % 100;
+      const bw = clamp(baseThick * (0.88 + (seed % 24) * 0.01), 13.5, 27);
+      const bh = 104 + (seed % 32); // 104..135
+      return { book: b, w: bw, h: bh, idx: i };
+    });
+
+    const totalW = specs.reduce((s, sp) => s + sp.w, 0) + gap * Math.max(0, count - 1);
+    const shrink = totalW > innerSpan ? innerSpan / totalW : 1;
+    const fittedW = totalW * shrink;
+    const canTiltLast = count >= 3 && (innerSpan - fittedW) > 16;
+
+    let curX = -fittedW / 2 - (canTiltLast ? 6 : 0);
+    let booksMarkup = '';
+
+    specs.forEach((sp, i) => {
+      const w = sp.w * shrink;
+      const h = sp.h;
+      const col = esc(sp.book.color || accent);
+      const isLastTilt = canTiltLast && i === count - 1;
+      const bandStyle = i % 4;
+
+      let detail = '';
+      if (bandStyle === 0) {
+        detail = `<rect x="0" y="${f(-h + 14)}" width="${f(w)}" height="5" fill="#f0d599" opacity=".82"/>
+          <rect x="0" y="-22" width="${f(w)}" height="3" fill="#fff4df" opacity=".36"/>`;
+      } else if (bandStyle === 1) {
+        const lw = Math.max(6, w - 7);
+        detail = `<rect x="${f((w - lw) / 2)}" y="${f(-h + 15)}" width="${f(lw)}" height="22" rx="1.6" fill="#f7ecda" opacity=".9"/>
+          <rect x="${f(w * .28)}" y="${f(-h + 22)}" width="${f(w * .44)}" height="2.2" rx="1" fill="#5e4b3c" opacity=".62"/>
+          <rect x="${f(w * .33)}" y="${f(-h + 28)}" width="${f(w * .34)}" height="2" rx="1" fill="#5e4b3c" opacity=".42"/>`;
+      } else if (bandStyle === 2) {
+        detail = `<rect x="0" y="${f(-h + 16)}" width="${f(w)}" height="12" fill="#18222a" opacity=".28"/>
+          <rect x="0" y="${f(-h + 20)}" width="${f(w)}" height="3.5" fill="#f5e6c8" opacity=".76"/>
+          <rect x="0" y="-18" width="${f(w)}" height="3" fill="#18222a" opacity=".25"/>`;
+      } else {
+        detail = `<circle cx="${f(w / 2)}" cy="${f(-h + 24)}" r="${f(Math.min(3.6, w * .18))}" fill="#f3d89b" opacity=".86"/>
+          <rect x="2.5" y="${f(-h + 36)}" width="${f(Math.max(3, w - 5))}" height="2.2" rx="1" fill="#fff3dd" opacity=".4"/>
+          <rect x="2.5" y="-20" width="${f(Math.max(3, w - 5))}" height="2.2" rx="1" fill="#fff3dd" opacity=".35"/>`;
+      }
+
+      const spineBody = `
+        <rect x="0" y="${f(-h)}" width="${f(w)}" height="${f(h)}" rx="2.6" fill="${col}"/>
+        <rect x="0" y="${f(-h)}" width="${f(Math.min(2.6, w * .15))}" height="${f(h)}" rx="1" fill="#fff8eb" opacity=".18"/>
+        <rect x="${f(w - Math.min(2.8, w * .16))}" y="${f(-h)}" width="${f(Math.min(2.8, w * .16))}" height="${f(h)}" rx="1" fill="#0d0704" opacity=".22"/>
+        ${detail}`;
+
+      if (isLastTilt) {
+        booksMarkup += `<g transform="translate(${f(curX + 7)} -10) rotate(-11)">${spineBody}</g>`;
+      } else {
+        booksMarkup += `<g transform="translate(${f(curX)} -10)">${spineBody}</g>`;
+      }
+      curX += w + gap * shrink;
+    });
+
+    const leftEndX = -fittedW / 2 - (canTiltLast ? 6 : 0) - 9;
+    const rightEndX = curX + (canTiltLast ? 14 : 2);
+    const padX = isWideObj ? .04 : .07;
+    const s = fitInBay(bay, virtualW, virtualH, padX, .12);
+
     return `<g clip-path="url(#clip-${bay.id})">
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
-        <ellipse cy="-1" rx="92" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
+        <ellipse cy="-1" rx="${f(baseHalfW)}" ry="5.5" fill="#070403" opacity=".36" filter="url(#softBlur)"/>
         <g class="lift">
-          <!-- 미니 원목 북엔드 베이스 -->
-          <rect x="-86" y="-12" width="172" height="12" rx="3" fill="#4f3727"/>
-          <rect x="-86" y="-12" width="172" height="2" fill="#fff3dd" opacity=".18"/>
-          <!-- 세워진 책 5권 (좋아하는 책/읽는 책 미니 서가) -->
-          <rect x="-78" y="-134" width="24" height="122" rx="3" fill="#324654"/>
-          <rect x="-78" y="-116" width="24" height="6" fill="#e2bb74" opacity=".88"/>
-          <rect x="-78" y="-32" width="24" height="3" fill="#fff3dc" opacity=".35"/>
-          <rect x="-52" y="-118" width="22" height="106" rx="2.5" fill="#e2d7c3"/>
-          <rect x="-52" y="-102" width="22" height="14" fill="${esc(accent)}" opacity=".88"/>
-          <rect x="-28" y="-144" width="27" height="132" rx="3" fill="${esc(accent)}"/>
-          <rect x="-22" y="-128" width="15" height="28" rx="2" fill="#f7ecda" opacity=".9"/>
-          <rect x="-19" y="-120" width="9" height="2.4" rx="1" fill="#5e4b3c" opacity=".65"/>
-          <rect x="-19" y="-114" width="6" height="2" rx="1" fill="#5e4b3c" opacity=".45"/>
-          <rect x="1" y="-124" width="21" height="112" rx="2.5" fill="#49685c"/>
-          <rect x="1" y="-108" width="21" height="4" fill="#f0d9a3" opacity=".75"/>
-          <g transform="translate(40 -12) rotate(-14)">
-            <rect x="-11" y="-112" width="22" height="112" rx="2.8" fill="#d9cbb3"/>
-            <rect x="-11" y="-92" width="22" height="7" fill="#2c3d4b" opacity=".8"/>
-            <rect x="-11" y="-26" width="22" height="3" fill="${esc(accent)}" opacity=".75"/>
-          </g>
-          <!-- 황동 북엔드 -->
-          <path d="M58 -12 V-66 Q58 -72 64 -72 H69 V-16 H82 V-12 Z" fill="url(#brass)"/>
+          <!-- 원목 북엔드 베이스 -->
+          <rect x="${f(-baseHalfW)}" y="-10" width="${f(baseHalfW * 2)}" height="10" rx="3" fill="#4f3727"/>
+          <rect x="${f(-baseHalfW)}" y="-10" width="${f(baseHalfW * 2)}" height="1.8" fill="#fff3dd" opacity=".18"/>
+          ${booksMarkup}
+          <!-- 좌·우 황동 L-북엔드 -->
+          <path d="M${f(Math.max(-baseHalfW + 3, leftEndX))} -10 V-56 Q${f(Math.max(-baseHalfW + 3, leftEndX))} -62 ${f(Math.max(-baseHalfW + 3, leftEndX) + 5)} -62 H${f(Math.max(-baseHalfW + 3, leftEndX) + 9)} V-10 Z" fill="url(#brass)" opacity=".92"/>
+          <path d="M${f(Math.min(baseHalfW - 12, rightEndX))} -10 V-60 Q${f(Math.min(baseHalfW - 12, rightEndX))} -66 ${f(Math.min(baseHalfW - 12, rightEndX) + 5)} -66 H${f(Math.min(baseHalfW - 12, rightEndX) + 9)} V-14 H${f(Math.min(baseHalfW - 2, rightEndX + 16))} V-10 Z" fill="url(#brass)" opacity=".92"/>
         </g>
       </g>
     </g>`;
+  }
+
+  function buildBookshelfInBay(bay, item) {
+    return renderDynamicBooksInBay(bay, item, false);
+  }
+
+  function buildWideBookshelfInBay(bay, item) {
+    return renderDynamicBooksInBay(bay, item, true);
   }
 
   function buildReadingInBay(bay, item) {
@@ -1538,6 +1664,7 @@
     vinyl: buildVinylInBay,
     globe: buildGlobeInBay,
     bookshelf: buildBookshelfInBay,
+    widebookshelf: buildWideBookshelfInBay,
     reading: buildReadingInBay,
     plant: buildPlantInBay,
     cactus: buildCactusInBay,
@@ -2051,10 +2178,14 @@
       const href = (cfg.href || '').trim();
       const name = (cfg.name || '').trim();
       const note = (cfg.note || '').trim();
+      const books = Array.isArray(cfg.books) ? cfg.books : [];
+      const isBookshelf = BOOKSHELF_OBJECTS.has(cfg.object);
+      const isWideObj = WIDE_ROW_OBJECTS.has(cfg.object);
       const isExt = /^https?:\/\//i.test(href);
       const id = cfg.id || `slot-${slotKey}`;
       const num = String(orderIdx + 1).padStart(2, '0');
-      const interactive = Boolean(href || note);
+      const hasBooksPopup = isBookshelf && (books.length > 0 || Boolean(name) || Boolean(note)) && !href;
+      const interactive = Boolean(href || note || hasBooksPopup);
       return {
         id,
         slotKey,
@@ -2064,12 +2195,15 @@
         name,
         href,
         note,
+        books,
+        isBookshelf,
+        hasBooksPopup,
         accent: cfg.accent || '',
         target: isExt ? '_blank' : '',
         rel: isExt ? 'noopener noreferrer' : '',
         ariaLabel: name ? (isExt ? `${name} (새 창)` : name) : (OBJECT_CATALOG.find(o => o.id === cfg.object)?.label || '소품'),
         interactive,
-        span: 1
+        span: isWideObj ? 2 : 1
       };
     };
 
@@ -2100,6 +2234,12 @@
         </g>`;
       }
 
+      if (item.hasBooksPopup || (item.isBookshelf && item.books.length > 0)) {
+        noteItemsById.set(item.id, item);
+        return `<g class="shelf-item shelf-note-item shelf-books-item${extraClass}" role="button" tabindex="0" data-site="${esc(item.id)}" data-note-id="${esc(item.id)}" aria-label="${esc(item.ariaLabel)} 책 리스트 보기">
+          ${bayHit(subBay)}${baySpot(subBay, parentBay.id)}${objSvg}${plateMarkup}${bayRing(subBay)}
+        </g>`;
+      }
       if (item.href) {
         const targetAttr = item.target ? ` target="${esc(item.target)}"` : '';
         const relAttr = item.rel ? ` rel="${esc(item.rel)}"` : '';
@@ -2154,11 +2294,30 @@
       totalPages = 1;
       shelfPage = 0;
       let interactiveSeq = 1;
+      const handledWideBays = new Set();
+
       for (const slotKey of STUDIO_DISPLAY_ORDER) {
         const meta = slotMetaMap.get(slotKey);
         if (!meta) continue;
         const parentBay = baysById[meta.bayId];
         if (!parentBay) continue;
+        if (handledWideBays.has(meta.bayId)) continue;
+
+        const rowKey0 = `${meta.bayId}-0`;
+        const rowCfg0 = activeSlots[rowKey0];
+        if (rowCfg0 && WIDE_ROW_OBJECTS.has(rowCfg0.object)) {
+          handledWideBays.add(meta.bayId);
+          const item = makeSlotItem(rowKey0, rowCfg0, interactiveSeq);
+          if (item.interactive) {
+            interactiveSeq++;
+            pageItems.push(item);
+          }
+          projectAnchorsMarkup += renderShelfEntry(parentBay, parentBay, item);
+          if (isDecor) {
+            decorOverlayMarkup += buildDecorSlotOverlay(rowKey0, parentBay, true);
+          }
+          continue;
+        }
 
         const halfW = parentBay.w / 2;
         const sxPos = parentBay.x + meta.subIdx * halfW;
@@ -2190,19 +2349,33 @@
       grp.slots.forEach((slotKey, i) => {
         const parentBay = baysById[bayOrder[i]];
         if (!parentBay) return;
-        const cfg = activeSlots[slotKey];
+        const meta = slotMetaMap.get(slotKey);
+        const rowKey0 = meta ? `${meta.bayId}-0` : slotKey;
+        const rowCfg0 = activeSlots[rowKey0];
+        const useWideRow = Boolean(rowCfg0 && WIDE_ROW_OBJECTS.has(rowCfg0.object));
+        const effectiveKey = useWideRow ? rowKey0 : slotKey;
+        const cfg = activeSlots[effectiveKey];
         if (cfg) {
-          const item = makeSlotItem(slotKey, cfg, i + 1);
+          const item = makeSlotItem(effectiveKey, cfg, i + 1);
           projectAnchorsMarkup += renderShelfEntry(parentBay, parentBay, item);
         }
-        decorOverlayMarkup += buildDecorSlotOverlay(slotKey, parentBay, Boolean(cfg));
+        decorOverlayMarkup += buildDecorSlotOverlay(effectiveKey, parentBay, Boolean(cfg));
       });
     } else {
-      // 모바일: 링크나 메모(또는 이름표)가 있는 오브젝트를 우선 모아 3단 책장에 페이지 단위로 표시
+      // 모바일: 왼쪽/오른쪽 상단의 와이드 책꽂이(또는 책 리스트가 담긴 책꽂이)를 맨 윗칸(mob-0)에 우선 배치
+      const topBookshelfKeys = ['left-0-0', 'right-0-0'].filter(k => {
+        const c = activeSlots[k];
+        return c && (WIDE_ROW_OBJECTS.has(c.object) || (BOOKSHELF_OBJECTS.has(c.object) && Array.isArray(c.books) && c.books.length > 0));
+      });
+      const mobileOrder = [
+        ...topBookshelfKeys,
+        ...STUDIO_DISPLAY_ORDER.filter(k => !topBookshelfKeys.includes(k))
+      ];
+
       const primary = [];
       const fallbackDecor = [];
       let seq = 1;
-      for (const slotKey of STUDIO_DISPLAY_ORDER) {
+      for (const slotKey of mobileOrder) {
         const cfg = activeSlots[slotKey];
         if (!cfg) continue;
         const item = makeSlotItem(slotKey, cfg, seq);
@@ -2647,14 +2820,18 @@
     for (const noteNode of svg.querySelectorAll('g[data-note-id]')) {
       const noteItem = noteItemsById.get(noteNode.dataset.noteId);
       if (!noteItem) continue;
-      const openNote = () => {
-        if (typeof window.openStudioNote === 'function') window.openStudioNote(noteItem);
+      const openItem = () => {
+        if (noteItem.isBookshelf && typeof window.openStudioBookshelf === 'function') {
+          window.openStudioBookshelf(noteItem);
+        } else if (typeof window.openStudioNote === 'function') {
+          window.openStudioNote(noteItem);
+        }
       };
-      noteNode.onclick = openNote;
+      noteNode.onclick = openItem;
       noteNode.onkeydown = e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          openNote();
+          openItem();
         }
       };
     }
@@ -2731,6 +2908,8 @@
     CATALOG: OBJECT_CATALOG,
     SLOT_META: STUDIO_SLOT_META,
     MOBILE_GROUPS: MOBILE_DECOR_GROUPS,
+    BOOKSHELF_OBJECTS,
+    WIDE_ROW_OBJECTS,
     isWide: () => lastWide,
     getSvg: () => svg,
     getDefaultSlots: () => JSON.parse(JSON.stringify(buildDefaultSlots())),
