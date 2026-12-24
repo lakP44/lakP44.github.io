@@ -651,7 +651,7 @@
       const { masked } = await auth.startTwoFactor(passInput.value);
       passInput.value = '';
       if (otpRow) otpRow.hidden = false;
-      setOwnerMsg(`1단계 통과! ${masked} 메일함으로 보낸 인증코드를 입력해 주세요.`);
+      setOwnerMsg(`1단계 통과! ${masked} 메일함으로 보낸 로그인 링크를 클릭하면 자동 인증됩니다.`);
       if (otpInput) otpInput.focus();
     } catch (err) {
       setOwnerMsg(err.message, true);

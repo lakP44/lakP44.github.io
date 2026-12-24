@@ -215,11 +215,16 @@
     if (!accessToken) return false;
     const now = Math.floor(Date.now() / 1000);
     const expiresIn = Number(params.get('expires_in') || '3600');
+    let email = '';
+    try {
+      const b64 = accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      email = JSON.parse(atob(b64)).email || '';
+    } catch (_) {}
     saveSession({
       access_token: accessToken,
       refresh_token: params.get('refresh_token') || '',
       expires_at: now + expiresIn,
-      email: ''
+      email
     });
     history.replaceState(null, '', location.pathname + location.search);
     return true;
