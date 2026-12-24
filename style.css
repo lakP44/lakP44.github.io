@@ -1664,6 +1664,18 @@ body.gb-open{overflow:hidden}
   cursor:pointer;
   white-space:nowrap
 }
+.gb-card .gb-btn-secondary{
+  border-color:rgba(35,27,20,.24);
+  background:rgba(255,255,255,.72);
+  color:#2b2119;
+  font-weight:700;
+  box-shadow:0 1px 2px rgba(35,27,20,.08)
+}
+.gb-card .gb-btn-secondary:hover{
+  border-color:rgba(35,27,20,.4);
+  background:#fff
+}
+.gb-card .gb-btn-secondary:disabled{opacity:.55}
 .gb-link-btn{
   padding:4px 8px;
   border:0;

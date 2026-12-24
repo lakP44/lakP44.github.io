@@ -6,6 +6,27 @@
   const OWNER_DEFAULT_NAME = '락락';
   const COLORS = ['cream', 'peach', 'sage', 'lavender', 'sky'];
   const COLOR_LABELS = { cream: '크림', peach: '살구', sage: '세이지', lavender: '라벤더', sky: '하늘' };
+  // Supabase RPC가 허용된 4색 외에는 cream으로 바꿔 저장하므로,
+  // sky는 메시지 끝의 보이지 않는 구분자로 함께 보존한다.
+  const SKY_MESSAGE_MARK = '\u2063';
+  function normalizeNote(item) {
+    if (!item || typeof item !== 'object') return item;
+    let message = String(item.message || '');
+    let color = COLORS.includes(item.color) ? item.color : 'cream';
+    if (message.endsWith(SKY_MESSAGE_MARK)) {
+      message = message.slice(0, -SKY_MESSAGE_MARK.length);
+      color = 'sky';
+    }
+    return { ...item, message, color };
+  }
+  function encodeGuestbookMessage(message, color) {
+    const clean = String(message || '');
+    if (color !== 'sky') return clean;
+    return clean.slice(0, 240 - SKY_MESSAGE_MARK.length) + SKY_MESSAGE_MARK;
+  }
+  function wireGuestbookColor(color) {
+    return color === 'sky' ? 'cream' : color;
+  }
 
   const modal = document.getElementById('guestbookModal');
   const closeBtn = document.getElementById('gbCloseBtn');
@@ -48,7 +69,7 @@
     }
     try {
       const data = await auth.sbFetch('guestbook?select=*&order=created_at.desc&limit=100');
-      notes = Array.isArray(data) ? data : [];
+      notes = Array.isArray(data) ? data.map(normalizeNote) : [];
       updateCounts();
     } catch (err) {
       console.error('Guestbook load failed:', err);
@@ -68,49 +89,55 @@
 
   async function createNote(nickname, message, color, editPass) {
     const cleanPass = (editPass || '').trim();
+    const wireMessage = encodeGuestbookMessage(message, color);
+    const wireColor = wireGuestbookColor(color);
     if (isOwnerMode && postAsOwner) {
-      return auth.sbFetch('rpc/guestbook_owner_post', {
+      const created = await auth.sbFetch('rpc/guestbook_owner_post', {
         method: 'POST',
         body: JSON.stringify({
           p_nickname: nickname,
-          p_message: message,
-          p_color: color
+          p_message: wireMessage,
+          p_color: wireColor
         })
       }, true);
+      return normalizeNote(created);
     }
-    return auth.sbFetch('rpc/guestbook_visitor_post', {
+    const created = await auth.sbFetch('rpc/guestbook_visitor_post', {
       method: 'POST',
       body: JSON.stringify({
         p_nickname: nickname,
-        p_message: message,
-        p_color: color,
+        p_message: wireMessage,
+        p_color: wireColor,
         p_passcode: cleanPass || null
       })
     });
+    return normalizeNote(created);
   }
 
   async function updateOwnerNote(id, message, color) {
-    return auth.sbFetch('rpc/guestbook_owner_update', {
+    const updated = await auth.sbFetch('rpc/guestbook_owner_update', {
       method: 'POST',
       body: JSON.stringify({
         p_id: id,
-        p_message: message.trim(),
-        p_color: color
+        p_message: encodeGuestbookMessage(message.trim(), color),
+        p_color: wireGuestbookColor(color)
       })
     }, true);
+    return normalizeNote(updated);
   }
 
   async function updateVisitorNote(id, passcode, nickname, message, color) {
-    return auth.sbFetch('rpc/guestbook_visitor_update', {
+    const updated = await auth.sbFetch('rpc/guestbook_visitor_update', {
       method: 'POST',
       body: JSON.stringify({
         p_id: id,
         p_passcode: passcode,
         p_nickname: (nickname || '').trim() || null,
-        p_message: message.trim(),
-        p_color: color
+        p_message: encodeGuestbookMessage(message.trim(), color),
+        p_color: wireGuestbookColor(color)
       })
     });
+    return normalizeNote(updated);
   }
 
   async function deleteVisitorNote(id, passcode) {
@@ -245,9 +272,19 @@
       sw.className = 'gb-swatch' + (c === editColor ? ' is-selected' : '');
       sw.dataset.color = c;
       sw.setAttribute('aria-label', `${COLOR_LABELS[c]} 메모지`);
+      sw.setAttribute('role', 'radio');
+      sw.setAttribute('aria-checked', String(c === editColor));
       sw.addEventListener('click', () => {
         editColor = c;
-        for (const el of colorGroup.children) el.classList.toggle('is-selected', el === sw);
+        for (const el of colorGroup.children) {
+          el.classList.toggle('is-selected', el === sw);
+          el.setAttribute('aria-checked', String(el === sw));
+        }
+        // 편집 중인 메모 카드에도 고른 종이색을 바로 반영한다.
+        const cardEl = eForm.closest('.gb-card');
+        if (cardEl) {
+          for (const color of COLORS) cardEl.classList.toggle(`gb-card--${color}`, color === c);
+        }
       });
       colorGroup.append(sw);
     }
