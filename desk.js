@@ -302,6 +302,50 @@
   const EXTRA_OBJECTS = window.STUDIO_EXTRA_OBJECTS || { BUILDERS: {}, CATALOG: [] };
   const OBJECT_CATALOG = [...BASE_OBJECT_CATALOG, ...EXTRA_OBJECTS.CATALOG];
 
+  // 실물 상대 크기 배율 (최소 하한 0.58로 작은 소품도 선명하게 유지, 대형 소품은 1.00~1.05)
+  const MIN_OBJECT_SCALE = 0.58;
+  const MAX_OBJECT_SCALE = 1.05;
+  const OBJECT_RELATIVE_SCALE = {
+    // 대형 / 키 큰 오브젝트 (0.94 ~ 1.05)
+    widebookshelf: 1.00, bookshelf: 1.00,
+    yogamat: 1.05, guitar: 1.05, telescope: 0.98, monstera: 1.02,
+    monitor: 1.00, turntable: 0.98, vinepot: 0.98, laptop: 0.96, lingodock: 0.96,
+    typewriter: 0.96, bookstand: 0.96, yogabolster: 0.96, globe: 0.96, armillary: 0.96,
+    bust: 0.96, plant: 0.96, driedflower: 0.96, sunflower: 0.96, archive: 0.95,
+    speaker: 0.94, mirror: 0.94, bonsai: 0.94,
+    // 준대형 · 존재감 있는 오브젝트 (0.88 ~ 0.93)
+    book: 0.92, reading: 0.92, folio: 0.92, keyboard: 0.92, yogapose: 0.92,
+    moonlamp: 0.92, trophy: 0.92, terrarium: 0.92, balloon: 0.92, shipbottle: 0.92,
+    dictionary: 0.90, fishbowl: 0.90, cat: 0.90, tuxedocat: 0.90, teddy: 0.90,
+    cactus: 0.88, tulip: 0.88, vinyl: 0.88, chess: 0.88, wine: 0.88, shiba: 0.88,
+    // 중형 데스크 · 취미 오브젝트 (0.78 ~ 0.87)
+    clock: 0.86, tablet: 0.86, mic: 0.86, sketchbook: 0.86, clipboard: 0.86,
+    radio: 0.86, headphones: 0.86, candlestick: 0.86, coral: 0.86, thermos: 0.86,
+    musicbox: 0.86, notebook: 0.84, projector: 0.84, metronome: 0.84, palette: 0.84,
+    frame: 0.84, dripper: 0.84, mokapot: 0.84, teapot: 0.84, singingbowl: 0.84,
+    matcha: 0.82, diffuser: 0.82, incense: 0.82, hourglass: 0.82, snowglobe: 0.82,
+    catpot: 0.82, robot: 0.82, rocketfig: 0.82,
+    drive: 0.80, camcorder: 0.80, coffeetin: 0.80, astronaut: 0.80, matryoshka: 0.80,
+    // 소형 핸드헬드 · 탁상 소품 (0.68 ~ 0.76)
+    pencils: 0.76, bookmarks: 0.74, inkwell: 0.74, yarn: 0.74,
+    camera: 0.65, polaroid: 0.65, phone: 0.70, notepad: 0.70, candle: 0.70,
+    mug: 0.72, succulent: 0.72, shelljar: 0.72, mushroom: 0.72,
+    gameboy: 0.70, calculator: 0.70, jamjar: 0.70,
+    cassette: 0.68, stamps: 0.68, whiskey: 0.68,
+    // 최소 크기 하한선이 적용된 아기자기한 미니어처 · 디저트 (0.58 ~ 0.66)
+    macaron: 0.66, letter: 0.64, cake: 0.64, croissant: 0.64,
+    compass: 0.62, donut: 0.62, crane: 0.62, paperboat: 0.62,
+    dice: 0.58
+  };
+
+  function getObjectScale(objectId, isDeskBay = false) {
+    const raw = OBJECT_RELATIVE_SCALE[objectId];
+    const clamped = clamp(Number.isFinite(raw) ? raw : 0.84, MIN_OBJECT_SCALE, MAX_OBJECT_SCALE);
+    if (!isDeskBay) return clamped;
+    // 책상 슬롯은 선반보다 세로 폭이 얕아 소품이 지나치게 작아지지 않도록 완만하게 보정
+    return clamp(0.80 + (clamped - MIN_OBJECT_SCALE) * 0.45, 0.78, 1.02);
+  }
+
   function buildDefaultDeskSlots() {
     return {
       'desk-0': null,
@@ -1528,7 +1572,8 @@
   function fitInBay(bay, objW, objH, padXRatio = .09, padTopRatio = .12) {
     const padX = Math.max(10, bay.w * padXRatio);
     const padTop = Math.max(13, bay.h * padTopRatio);
-    return Math.max(.12, Math.min((bay.w - padX * 2) / objW, (bay.h - padTop) / objH));
+    const rel = Number.isFinite(bay && bay.relScale) ? bay.relScale : 1;
+    return Math.max(.12, Math.min((bay.w - padX * 2) / objW, (bay.h - padTop) / objH) * rel);
   }
 
   /* ── 큐레이션 장식 소품 (비어 있는 칸에만 자동 배치) ──────────────────── */
@@ -3368,11 +3413,12 @@
       if (type === 'phone' && !motionIds.phone) motionIds.phone = item.id;
       if (type === 'camera' && !motionIds.camera) motionIds.camera = item.id;
 
-      const objSvg = OBJECT_BUILDERS[type](subBay, item, { seconds });
-      const extraClass = type === 'phone' ? ' instagram-phone' : '';
-      const plateMarkup = item.name ? shelfPlate(subBay, item) : '';
       // 책상 위 슬롯(desk-*)은 상부 선반이 없으므로 허공에 뜨는 선반 스포트라이트(baySpot)를 생략
       const isDeskBay = Boolean(parentBay && String(parentBay.id || '').startsWith('desk-'));
+      const scaledBay = { ...subBay, relScale: getObjectScale(type, isDeskBay) };
+      const objSvg = OBJECT_BUILDERS[type](scaledBay, item, { seconds });
+      const extraClass = type === 'phone' ? ' instagram-phone' : '';
+      const plateMarkup = item.name ? shelfPlate(subBay, item) : '';
       const spotMarkup = isDeskBay ? '' : baySpot(subBay, parentBay.id);
 
       if (isDecor) {
@@ -4256,10 +4302,13 @@
     light();
   }
 
-  function renderPreviewSvg(objectId, accent) {
+  function renderPreviewSvg(objectId, accent, useRelativeScale = false) {
     const type = OBJECT_BUILDERS[objectId] ? objectId : 'folio';
-    const clipId = `prev-${type}`;
-    const previewBay = { id: clipId, x: 0, y: 0, w: 120, h: 96, cx: 60, surfaceY: 92, plankY: 92, plankH: 10 };
+    const clipId = `prev-${type}${useRelativeScale ? '-rel' : ''}`;
+    const previewBay = {
+      id: clipId, x: 0, y: 0, w: 120, h: 96, cx: 60, surfaceY: 92, plankY: 92, plankH: 10,
+      relScale: useRelativeScale ? getObjectScale(type, false) : 1
+    };
     let body = OBJECT_BUILDERS[type](previewBay, { accent: accent || '' }, { seconds: '0' });
     if (type === 'book') {
       body = body.replace('<g class="page-l"></g><g class="page-r"></g>',
@@ -4289,6 +4338,7 @@
 
   window.studioDesk = {
     CATALOG: OBJECT_CATALOG,
+    getObjectScale,
     SLOT_META: STUDIO_SLOT_META,
     MOBILE_SLOT_META,
     MOBILE_SLOT_KEYS,

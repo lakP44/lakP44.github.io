@@ -8,7 +8,8 @@
   function fitInBay(bay, objW, objH, padXRatio = .09, padTopRatio = .13) {
     const padX = Math.max(8, bay.w * padXRatio);
     const padTop = Math.max(10, bay.h * padTopRatio);
-    return Math.max(.12, Math.min((bay.w - padX * 2) / objW, (bay.h - padTop) / objH));
+    const rel = Number.isFinite(bay && bay.relScale) ? bay.relScale : 1;
+    return Math.max(.12, Math.min((bay.w - padX * 2) / objW, (bay.h - padTop) / objH) * rel);
   }
 
   function wrap(bay, w, h, inner, shadowRx = 72, padX = .09, padTop = .13) {
