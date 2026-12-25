@@ -4176,13 +4176,14 @@
 
   function renderPreviewSvg(objectId, accent) {
     const type = OBJECT_BUILDERS[objectId] ? objectId : 'folio';
-    const previewBay = { id: 'prev', x: 0, y: 0, w: 120, h: 96, cx: 60, surfaceY: 92, plankY: 92, plankH: 10 };
+    const clipId = `prev-${type}`;
+    const previewBay = { id: clipId, x: 0, y: 0, w: 120, h: 96, cx: 60, surfaceY: 92, plankY: 92, plankH: 10 };
     let body = OBJECT_BUILDERS[type](previewBay, { accent: accent || '' }, { seconds: '0' });
     if (type === 'book') {
       body = body.replace('<g class="page-l"></g><g class="page-r"></g>',
         `<g class="page-l">${leaf(0, 0)}</g><g class="page-r">${leaf(1, 0)}</g>`);
     }
-    return `<svg viewBox="0 0 120 98" aria-hidden="true"><defs><clipPath id="clip-prev"><rect width="120" height="98"/></clipPath></defs>${body}</svg>`;
+    return `<svg viewBox="0 0 120 98" aria-hidden="true"><defs><clipPath id="clip-${clipId}"><rect width="120" height="98"/></clipPath></defs>${body}</svg>`;
   }
 
   function syncDecorOverlayClasses() {
