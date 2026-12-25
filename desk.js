@@ -3319,7 +3319,7 @@
       wy = winTop + winFrame;
 
       // 좌측 하단 벽면(창문과 책상 사이): 왼쪽엔 스탠드 빛 여백, 오른쪽엔 방명록 코르크보드
-      const alcoveTop = winTop + winOuterH + 8;
+      const alcoveTop = winTop + winOuterH + (compact ? 32 : 8);
       const alcoveH = Math.max(88, deskTop - alcoveTop);
       const boardW = clamp(mobLeftW * .56, 92, 152);
       const boardH = clamp(alcoveH * (isDecor ? .62 : .58), isDecor ? 78 : 108, 166);
@@ -3335,7 +3335,7 @@
         wh = clamp(wh * .86, 118, 190); winOuterH = wh + winFrame * 2;
         const bw = clamp(mobLeftW * .395, 66, 124), u = Math.min(mobLeftW * .515, 178) / 204, plank = 204 * u, g = clamp(mobLeftW - bw - plank, 8, 34);
         const bh = bw * 1.40, blockH = Math.max(bh + 12, 222 * u), l = mobLeftL + (mobLeftW - plank - g - bw) / 2;
-        const bottom = winTop + winOuterH + Math.max(16, (deskTop - winTop - winOuterH - blockH - 122) * .5) + blockH;
+        const bottom = winTop + winOuterH + Math.max(32, (deskTop - winTop - winOuterH - blockH - 122) * .5) + blockH;
         exBox = { x: l - 18 * u, y: bottom - 269 * u, u };
         boardBox = { x: l + plank + g, y: bottom - bh, w: bw, h: bh };
       }
@@ -3591,17 +3591,26 @@
 
     /* ── 창문 안 우주 (windowItem) + 상단 접어 올린 린넨 로만 쉐이드 ── */
     const shadeH = clamp(wh * (compact ? .155 : .145), compact ? 20 : 28, compact ? 30 : 44);
-    const titlePx = wide && exBox ? clamp(ww * .090, 10.5, 22) : wide ? clamp(ww * .072, 20, 30) : clamp(ww * .096, 14, 21);
     const pr = wide ? clamp(ww * .066, 18, 29) : clamp(ww * .088, 13, 21);
     const sx = ww * .76, sy = Math.max(shadeH + pr * 1.35, wh * .34);
     const rx = wide ? ww * .35 : ww * .29, ry = wide ? wh * .65 : wh * .64;
-    const orbitalX = exBox ? clamp(ww * .075, 7, compact ? 9 : 18) : compact ? 9 : 18;
-    const orbitalY = shadeH + titlePx * 1.18;
-    const paneLeftW = Math.max(exBox ? 34 : 58, (ww / 2 - winFrame * .45) - orbitalX - (exBox ? 9 : 6));
 
     const winTitle = windowItem ? windowItem.name : 'ORBITAL';
-    const orbitalLabel = `
-      <text class="name sky-name" data-maxw="${f(paneLeftW)}" x="${f(orbitalX)}" y="${f(orbitalY)}" font-size="${f(titlePx)}" text-anchor="start">${esc(winTitle)}</text>`;
+    const winFamily = hasHangul(winTitle) ? 'serif' : 'sans';
+    const winPlateH = compact ? 19 : 22;
+    const winPlateW = clamp(ww * (compact ? .56 : .48), compact ? 86 : 104, compact ? 116 : 138);
+    const winPlateX = ww / 2 - winPlateW / 2;
+    const winPlateY = wh + winFrame + (compact ? 11.5 : 14);
+    const winPlateFs = compact ? 10.8 : 12.4;
+    const winPlateBaseline = winPlateY + winPlateH * .71;
+    const winLetterSpacing = winFamily === 'sans' ? ' letter-spacing=".05em"' : '';
+    const orbitalPlate = `
+      <g class="shelf-plate sky-plate">
+        <rect x="${f(winPlateX + 1.5)}" y="${f(winPlateY + 3)}" width="${f(winPlateW)}" height="${f(winPlateH)}" rx="${f(winPlateH / 2)}" fill="#050a0c" opacity=".26" pointer-events="none"/>
+        <rect x="${f(winPlateX)}" y="${f(winPlateY)}" width="${f(winPlateW)}" height="${f(winPlateH)}" rx="${f(winPlateH / 2)}" fill="url(#shelfFrame)"/>
+        <rect class="plate-bg" x="${f(winPlateX)}" y="${f(winPlateY)}" width="${f(winPlateW)}" height="${f(winPlateH)}" rx="${f(winPlateH / 2)}" fill="#140c08" fill-opacity=".28" stroke="#f5deb3" stroke-opacity=".34" stroke-width="1"/>
+        <text class="name shelf-name shelf-name--${winFamily}" data-label="${esc(windowItem ? windowItem.id : 'orbital')}" data-maxw="${f(winPlateW - 14)}" data-maxh="${f(winPlateH - 4)}" x="${f(ww / 2)}" y="${f(winPlateBaseline)}" font-size="${f(winPlateFs)}"${winLetterSpacing} text-anchor="middle" pointer-events="none">${esc(winTitle)}</text>
+      </g>`;
 
     let seed = 3327;
     const rand = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
@@ -3610,7 +3619,6 @@
     for (let i = 0; i < 54; i++) {
       const x = 14 + rand() * (ww - 28);
       const y = shadeH + 10 + rand() * Math.max(20, wh - shadeH - 22);
-      if (x < Math.min(230, ww * .46) && y < orbitalY + 10) continue;
       if (Math.hypot(x - sx, y - sy) < pr * 1.8) continue;
       const tint = starTints[i % starTints.length];
       const rad = .55 + rand() * 1.35;
@@ -3619,6 +3627,7 @@
     const flare = (cx, cy, s, op = .92) =>
       `<path class="sparkle" d="M${f(cx)} ${f(cy - s)} Q${f(cx + s * .14)} ${f(cy - s * .14)} ${f(cx + s)} ${f(cy)} Q${f(cx + s * .14)} ${f(cy + s * .14)} ${f(cx)} ${f(cy + s)} Q${f(cx - s * .14)} ${f(cy + s * .14)} ${f(cx - s)} ${f(cy)} Q${f(cx - s * .14)} ${f(cy - s * .14)} ${f(cx)} ${f(cy - s)} Z" fill="#fff5de" opacity="${op}"/>`;
     const extraStars =
+      flare(ww * .22, Math.max(shadeH + 22, wh * .27), compact ? 3.4 : 4.6, .84) +
       flare(ww * .58, Math.max(shadeH + 18, wh * .22), compact ? 4.4 : 6.2, .92) +
       flare(ww * .89, wh * .67, compact ? 3.8 : 5.2, .82) +
       flare(ww * .16, wh * .78, compact ? 3.2 : 4.2, .72);
@@ -4085,7 +4094,6 @@
             </g>
           </g>
           ${glassLine}
-          ${orbitalLabel}
           <!-- 중앙 창살(멀리언) + 좌/우 유리면 음영 -->
           <rect x="${f(ww / 2 - winFrame * .42 - 3.5)}" y="0" width="3.5" height="${f(wh)}" fill="#061020" opacity=".16"/>
           <rect x="${f(ww / 2 + winFrame * .42)}" y="0" width="2.5" height="${f(wh)}" fill="#061020" opacity=".09"/>
@@ -4099,6 +4107,7 @@
         <rect x="${f(-winFrame - (compact ? 7 : 13))}" y="${f(wh + winFrame + (compact ? 5 : 7))}" width="${f(ww + winFrame * 2 + (compact ? 14 : 26))}" height="5" rx="2.5" fill="#061019" opacity=".26"/>
         <rect x="${f(-winFrame - (compact ? 7 : 13))}" y="${f(wh + winFrame - 3)}" width="${f(ww + winFrame * 2 + (compact ? 14 : 26))}" height="${compact ? 9 : 11}" rx="3.5" fill="url(#sillGrad)" stroke="#b3a48e" stroke-opacity=".55" stroke-width=".9"/>
         <path d="M${f(-winFrame - (compact ? 5 : 10))} ${f(wh + winFrame - 1.4)} H${f(ww + winFrame + (compact ? 5 : 10))}" stroke="#fffdf8" stroke-opacity=".75" stroke-width="1.3" stroke-linecap="round"/>
+        ${orbitalPlate}
         <rect class="ring" x="${-winFrame - 4}" y="${-winFrame - 4}" width="${f(ww + winFrame * 2 + 8)}" height="${f(wh + winFrame * 2 + 8)}" rx="7"/>
       </g>
     </a>
