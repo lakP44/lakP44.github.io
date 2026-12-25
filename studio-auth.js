@@ -1,4 +1,4 @@
-// 락락의 아지트 공용 주인장 인증(주인장의 구글 계정, 또는 비밀번호 + 인증앱 6자리 TOTP) + REST/RPC 헬퍼
+// 락락의 아지트 공용 주인장 인증(서버에 정해 둔 구글 계정) + REST/RPC 헬퍼
 (() => {
   'use strict';
 
@@ -11,10 +11,9 @@
   let ownerVerified = false;
   const listeners = new Set();
 
-  // by: 방금 구글로 주인장이 되었으면 'google'
-  function emit(by) {
+  function emit() {
     for (const fn of listeners) {
-      try { fn({ isOwner: ownerVerified, by }); } catch (_) {}
+      try { fn({ isOwner: ownerVerified }); } catch (_) {}
     }
   }
 
@@ -96,40 +95,12 @@
     return ownerVerified;
   }
 
-  async function loginWithTotp(passcode, totp) {
-    const cleanPass = String(passcode || '');
-    const cleanTotp = String(totp || '').replace(/[^0-9]/g, '');
-    if (!cleanPass.trim()) {
-      throw new Error('1단계 주인장 비밀번호를 입력해 주세요.');
-    }
-    if (cleanTotp.length !== 6) {
-      throw new Error('인증앱의 6자리 숫자를 입력해 주세요.');
-    }
-    const data = await sbFetch('rpc/studio_totp_login', {
-      method: 'POST',
-      body: JSON.stringify({ p_passcode: cleanPass, p_totp: cleanTotp })
-    });
-    if (!data || !data.token) {
-      throw new Error('인증에 실패했습니다. 다시 확인해 주세요.');
-    }
-    saveSession({ token: data.token, expires_at: data.expires_at || '' });
-    ownerVerified = true;
-    emit();
-    return true;
-  }
-
-  // 서버가 주인장의 구글 계정임을 확인하고 준 확인 값을 받는다. 비밀번호로 들어왔을 때와 똑같이 쓴다
+  // 서버가 주인장의 구글 계정임을 확인하고 준 확인 값을 받는다. 주인장 기능을 부를 때마다 함께 보낸다
   function adopt(data) {
     if (!data || !data.token) return;
     saveSession({ token: data.token, expires_at: data.expires_at || '' });
     ownerVerified = true;
-    emit('google');
-  }
-
-  // 지금 로그인한 구글 계정을 주인장으로 연결한다. send 는 구글 로그인을 붙여 서버에 보내는 함수다
-  function linkGoogle(send) {
-    if (!session || !session.token) return Promise.reject(new Error('주인장 로그인이 필요합니다.'));
-    return send({ p_token: session.token });
+    emit();
   }
 
   async function logout() {
@@ -168,9 +139,7 @@
       fn({ isOwner: ownerVerified });
       return () => listeners.delete(fn);
     },
-    loginWithTotp,
     adopt,
-    linkGoogle,
     logout,
     sbFetch
   };

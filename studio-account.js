@@ -1,5 +1,5 @@
 // 설정 창: 구글 로그인, 내 기록(방명록 글과 받은 답글, 나눔함 책), 주인장 메뉴.
-// 로그인은 book-exchange/store.js 하나를 나눔함·방명록과 함께 쓴다. 그 파일을 못 불러오면 설정 버튼은 예전처럼 주인장 로그인 창을 연다.
+// 로그인은 book-exchange/store.js 하나를 나눔함·방명록과 함께 쓴다. 그 파일을 못 불러오면 이 창도 없다.
 (() => {
   'use strict';
 
@@ -10,7 +10,6 @@
 
   const MINE_KEY = 'rakrak_my_notes';     // { ids: 내 글 번호, seen: 답글을 마지막으로 본 때 }
   const NICK_KEY = 'rakrak_gb_nick';      // 방명록에 마지막으로 쓴 별명
-  const LINKED_KEY = 'rakrak_owner_google'; // 이 기기의 구글 계정이 주인장으로 연결됨
   const get = key => { try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; } };
   const put = (key, value) => {
     try {
@@ -113,11 +112,9 @@
 
   function ownerPart() {
     if (!auth.isOwner()) return '';
-    const link = !store.signedIn() ? '<p>구글로 로그인해 연결해 두면 다음부터 비밀번호 없이 들어올 수 있어요.</p>'
-      : get(LINKED_KEY) ? '' : '<div class="exm-note acc-link"><p><b>이 구글 계정을 주인장으로 연결할까요?</b> 다음부터 비밀번호와 인증 숫자 없이 구글로만 들어올 수 있어요.</p><button type="button" class="exm-sub" data-a="link">주인장으로 연결하기</button></div>';
     return `<section><h4>아지트 관리</h4><div class="acc-menu">
       <button type="button" data-a="hub" data-v="decor">꾸미기</button><button type="button" data-a="hub" data-v="works">Works</button>
-      <button type="button" data-a="hub" data-v="books">책 창고</button><button type="button" data-a="books" data-v="owner">들어온 책</button></div>${link}</section>`;
+      <button type="button" data-a="hub" data-v="books">책 창고</button><button type="button" data-a="books" data-v="owner">들어온 책</button></div></section>`;
   }
 
   function loginPart() {
@@ -169,7 +166,7 @@
   function load() {
     if (!store.signedIn()) return;
     const fail = e => { message = e.message; if (isOpen()) render(); };
-    // 이미 로그인된 기기에서 주인장으로 연결했을 수 있으니 열 때 한 번 묻는다
+    // 주인장 확인 값은 30일 동안 안 쓰면 끝난다. 구글 로그인이 남아 있으면 여기서 다시 받는다
     if (!auth.isOwner()) store.ownerLogin().catch(() => {});
     loadNotes().then(() => {
       if (!isOpen()) return;
@@ -217,14 +214,6 @@
         b.disabled = true;
         try { await store.signIn(null, 'settings'); } catch (x) { message = x.message; render(); }
         return;
-      case 'link':
-        b.disabled = true;
-        try {
-          // 주인장 확인 값은 studioAuth 만 알고 있어서, 그 값과 구글 로그인을 함께 보내는 일은 거기에 맡긴다
-          await auth.linkGoogle(args => store.run('studio_google_link', args));
-          put(LINKED_KEY, true); message = '';
-        } catch (x) { message = x.message; }
-        return render();
       case 'copy':
         try { await navigator.clipboard.writeText(store.link('settings')); b.textContent = '복사했어요. 브라우저 주소창에 붙여 넣어 주세요'; }
         catch (_) { b.outerHTML = `<input readonly value="${esc(store.link('settings'))}" aria-label="설정 주소">`; }
@@ -275,7 +264,7 @@
 
   let was = store.signedIn();
   store.onAccount(on => {
-    if (was && !on) { mine = null; books = null; put(MINE_KEY, null); put(LINKED_KEY, null); }
+    if (was && !on) { mine = null; books = null; put(MINE_KEY, null); }
     was = on;
     paintButton();
     if (isOpen()) { render(); if (on) load(); }
@@ -283,8 +272,7 @@
     else if (on && !get(MINE_KEY)) loadNotes().catch(() => {});
     heard.forEach(fn => fn());
   });
-  auth.onChange(({ isOwner, by }) => {
-    if (isOwner && by === 'google') put(LINKED_KEY, true);
+  auth.onChange(() => {
     paintButton();
     if (isOpen()) render();
   });
@@ -292,12 +280,6 @@
   document.addEventListener('DOMContentLoaded', async () => {
     const back = await store.resume();
     if (back) return window.studioAccount.back(back);
-    const want = new URLSearchParams(location.search).get('open');
-    if (want === 'settings') return open();
-    // 구글 계정을 연결하기 전이나 구글을 못 쓸 때를 위한 주인장만의 입구
-    if (want === 'owner') {
-      if (await auth.ready()) open();
-      else if (window.openOwnerGate) window.openOwnerGate();
-    }
+    if (new URLSearchParams(location.search).get('open') === 'settings') open();
   });
 })();

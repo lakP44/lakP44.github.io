@@ -1006,14 +1006,8 @@
     });
   }
 
-  // ── 2) 주인장 2단계 인증 게이트 & 실시간 게임형 책장 꾸미기 모드 ──────────
+  // ── 2) 실시간 게임형 책장 꾸미기 모드 (주인장 로그인은 studio-account.js) ──────────
   const settingsBtn = document.getElementById('studioSettingsBtn');
-  const authModal = document.getElementById('studioSettingsModal');
-  const authCloseBtn = document.getElementById('ssCloseBtn');
-  const passInput = document.getElementById('ssPassInput');
-  const otpInput = document.getElementById('ssOtpInput');
-  const verifyOtpBtn = document.getElementById('ssVerifyOtpBtn');
-  const authMsgEl = document.getElementById('ssAuthMsg');
 
   const hudEl = document.getElementById('studioDecorHud');
   const viewSwitchEl = document.getElementById('sdViewSwitch');
@@ -1133,7 +1127,7 @@
   const dragPreviewEl = document.getElementById('sdDragPreview');
   const dragLabelEl = document.getElementById('sdDragLabel');
 
-  if (!authModal || !hudEl || !dockEl || !desk || !auth) return;
+  if (!hudEl || !dockEl || !desk || !auth) return;
 
   const ACCENTS = [
     '#d69952', '#b84a35', '#cf6a52', '#2dd4bf',
@@ -1263,13 +1257,6 @@
     applyHistoryEntry(next, `다시 실행했습니다 (Ctrl+Y)`);
   }
 
-  function setAuthMsg(text, isError = false) {
-    if (!authMsgEl) return;
-    authMsgEl.textContent = text;
-    authMsgEl.classList.toggle('is-error', isError);
-    authMsgEl.hidden = !text;
-  }
-
   function setHudStatus(text, isError = false) {
     if (!hudStatusEl) return;
     hudStatusEl.textContent = text || '소품을 책장으로 끌어놓거나 칸을 눌러 배치하세요';
@@ -1322,25 +1309,6 @@
     return entries;
   }
 
-  /* ── 2단계 인증 모달 열기 / 닫기 ────────────────────────────────────── */
-  function openAuthGate() {
-    setAuthMsg('');
-    authModal.hidden = false;
-    authModal.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('gb-open');
-    requestAnimationFrame(() => authModal.classList.add('is-open'));
-    setTimeout(() => { if (passInput) passInput.focus(); }, 60);
-  }
-
-  function closeAuthGate() {
-    authModal.classList.remove('is-open');
-    authModal.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('gb-open');
-    setTimeout(() => {
-      if (!authModal.classList.contains('is-open')) authModal.hidden = true;
-    }, 240);
-  }
-
   /* ── 실시간 게임형 꾸미기 모드 진입 / 종료 ──────────────────────────── */
   function scheduleDecorRelayout() {
     if (!isDecorating || !desk.redraw) return;
@@ -1351,7 +1319,7 @@
 
   function enterDecoratingMode(forcedView = null) {
     if (isDecorating) return;
-    closeAuthGate();
+    document.body.classList.remove('gb-open');
     isDecorating = true;
     dirty = false;
     originalSlots = desk.getSlots();
@@ -1443,19 +1411,18 @@
       }
       return;
     }
-    // 누구나 여는 설정 창. studio-account.js 를 못 불러왔을 때만 예전처럼 주인장 화면을 바로 연다
+    // 누구나 여는 설정 창. studio-account.js 를 못 불러왔으면 이미 주인장인 사람만 관리 화면으로 간다
     if (window.studioAccount) {
       window.studioAccount.open();
     } else if (auth.isOwner()) {
       openStudioHub('decor');
     } else {
-      openAuthGate();
+      alert('설정을 불러오지 못했어요. 새로고침해 주세요.');
     }
   }
 
   window.openStudioSettings = openStudioSettings;
   window.openStudioHub = openStudioHub;
-  window.openOwnerGate = openAuthGate;
 
   /* ── 하단 인벤토리 독 렌더링 ────────────────────────────────────────── */
   function syncDockTab() {
@@ -3509,7 +3476,6 @@
       enterDecoratingMode();
       return;
     }
-    closeAuthGate();
     hubOpen = true;
     hubTab = initialTab;
     hubOriginalSlots = desk.getSlots();
@@ -3724,52 +3690,7 @@
     });
   }
 
-  /* ── 1단계 비밀번호 + 2단계 인증앱 6자리 TOTP 로그인 ────────────────── */
-  async function handleTotpLogin() {
-    if (!passInput || !otpInput) return;
-    setAuthMsg('');
-    if (verifyOtpBtn) {
-      verifyOtpBtn.disabled = true;
-      verifyOtpBtn.textContent = '확인 중...';
-    }
-    try {
-      await auth.loginWithTotp(passInput.value, otpInput.value);
-      passInput.value = '';
-      otpInput.value = '';
-      setAuthMsg('');
-      closeAuthGate();
-      if (window.studioAccount) window.studioAccount.open();
-      else openStudioHub('decor');
-    } catch (err) {
-      setAuthMsg(err.message, true);
-    } finally {
-      if (verifyOtpBtn) {
-        verifyOtpBtn.disabled = false;
-        verifyOtpBtn.textContent = '로그인';
-      }
-    }
-  }
-
-  if (passInput) {
-    passInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        if (otpInput) otpInput.focus();
-      }
-    });
-  }
-  if (verifyOtpBtn) verifyOtpBtn.addEventListener('click', handleTotpLogin);
-  if (otpInput) {
-    otpInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); handleTotpLogin(); }
-    });
-  }
-
   if (settingsBtn) settingsBtn.addEventListener('click', openStudioSettings);
-  if (authCloseBtn) authCloseBtn.addEventListener('click', closeAuthGate);
-  authModal.addEventListener('click', e => {
-    if (e.target === authModal) closeAuthGate();
-  });
 
   addEventListener('keydown', e => {
     if (isDecorating && (e.ctrlKey || e.metaKey) && !e.altKey) {
@@ -3799,8 +3720,6 @@
         closeStudioBookshelf();
       } else if (isDecorating) {
         if (!dirty || confirm('저장하지 않은 변경을 취소하고 나갈까요?')) exitDecoratingMode(true);
-      } else if (!authModal.hidden) {
-        closeAuthGate();
       } else if (noteModal && !noteModal.hidden) {
         closeStudioNote();
       }

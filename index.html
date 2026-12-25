@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261226a">
+<link rel="stylesheet" href="style.css?v=20261226b">
 <link rel="stylesheet" href="book-exchange/exchange.css?v=20261226a">
 </head>
 <body>
@@ -608,38 +608,6 @@
   </div>
 </div>
 
-<!-- 주인장 2단계 인증 게이트 모달 (로그인 전 설정 클릭 시 표시, 통과 즉시 실시간 꾸미기 모드 진입) -->
-<div class="gb-backdrop" id="studioSettingsModal" hidden aria-hidden="true">
-  <div class="gb-sheet ss-auth-sheet" role="dialog" aria-modal="true" aria-labelledby="ssTitle">
-    <div class="gb-handle" aria-hidden="true"><span></span></div>
-    <header class="gb-header">
-      <div class="gb-heading">
-        <span class="gb-eyebrow">OWNER STUDIO SETTINGS</span>
-        <h2 class="gb-title" id="ssTitle">책장 꾸미기</h2>
-      </div>
-      <button type="button" class="gb-icon-btn gb-close-btn" id="ssCloseBtn" aria-label="설정 닫기">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-          <path d="M5 5l10 10M15 5 5 15"/>
-        </svg>
-      </button>
-    </header>
-
-    <div class="ss-auth-gate" id="ssAuthGate">
-      <p class="ss-auth-desc">주인장 비밀번호와 인증앱(Google Authenticator 등) 6자리 숫자를 입력해 주세요.</p>
-      <div class="gb-owner-login-stack">
-        <div class="gb-owner-login">
-          <input type="password" id="ssPassInput" class="gb-input" placeholder="1단계: 주인장 비밀번호" autocomplete="current-password">
-        </div>
-        <div class="gb-owner-login">
-          <input type="text" id="ssOtpInput" class="gb-input" inputmode="numeric" maxlength="6" placeholder="2단계: 인증앱 6자리 숫자" autocomplete="one-time-code">
-          <button type="button" class="gb-btn-secondary" id="ssVerifyOtpBtn">로그인</button>
-        </div>
-      </div>
-      <p class="gb-owner-msg" id="ssAuthMsg" hidden></p>
-    </div>
-  </div>
-</div>
-
 <!-- 실시간 책장 꾸미기 모드 · 상단 플로팅 HUD -->
 <div class="sd-hud" id="studioDecorHud" hidden aria-label="책장 꾸미기 제어 바">
   <div class="sd-hud-left">
@@ -777,16 +745,16 @@
   </div>
 </div>
 
-<script src="studio-auth.js?v=20261226a"></script>
+<script src="studio-auth.js?v=20261226b"></script>
 <script src="motion.js?v=20261225x"></script>
 <script src="studio-objects.js?v=20261225z"></script>
 <script src="book-exchange/mailbox.js?v=20261226a"></script>
 <script src="book-exchange/store.js?v=20261226a"></script>
-<script src="studio-account.js?v=20261226a"></script>
+<script src="studio-account.js?v=20261226b"></script>
 <script src="desk.js?v=20261225aa"></script>
 <script src="guestbook.js?v=20261226a"></script>
 <script src="book-exchange/exchange.js?v=20261226a"></script>
-<script src="studio-editor.js?v=20261226a"></script>
+<script src="studio-editor.js?v=20261226b"></script>
 <script src="studio-audio.js?v=20261225x"></script>
 </body>
 </html>

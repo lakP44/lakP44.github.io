@@ -364,7 +364,6 @@ body::after{
 .acc-menu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .acc-menu button{min-height:46px;padding:0 6px;border-radius:12px;border:1px solid var(--card-border);background:var(--card-active-bg);color:var(--ink);font:600 13.5px/1.2 var(--sans);cursor:pointer}
 .acc-menu button:hover{background:var(--card-hover-bg)}
-.acc-link{display:grid;gap:12px}
 .acc-notes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .acc-notes li{padding:12px 14px;border-radius:12px;background:var(--card-bg)}
 .acc .acc-msg{color:var(--ink);font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1791,13 +1790,6 @@ body.gb-open{overflow:hidden}
   background:color-mix(in srgb,var(--accent) 7%,transparent)
 }
 .gb-owner-panel[hidden]{display:none}
-.gb-owner-login-stack{
-  display:flex;
-  flex-direction:column;
-  gap:8px
-}
-.gb-owner-login-stack[hidden]{display:none}
-.gb-owner-login,
 .gb-owner-active{
   display:flex;
   align-items:center;
@@ -1834,19 +1826,11 @@ body.gb-open{overflow:hidden}
   background:var(--accent);
   color:var(--accent-ink)
 }
-.gb-owner-login[hidden],
 .gb-owner-active[hidden]{display:none}
 .gb-owner-pill{
   font:600 12.5px/1.3 var(--sans);
   color:var(--accent)
 }
-.gb-owner-msg{
-  margin:7px 0 0;
-  font:500 12px/1.4 var(--sans);
-  color:var(--accent)
-}
-.gb-owner-msg.is-error{color:var(--danger)}
-.gb-owner-msg[hidden]{display:none}
 
 .gb-notice{
   padding:10px 22px;
@@ -2351,18 +2335,6 @@ body.gb-open{overflow:hidden}
   width:min(680px,100%);
   max-height:min(88vh,840px)
 }
-.ss-auth-gate{
-  padding:20px 22px 26px;
-  display:flex;
-  flex-direction:column;
-  gap:12px
-}
-.ss-auth-gate[hidden]{display:none}
-.ss-auth-desc{
-  margin:0;
-  font:400 13.5px/1.6 var(--sans);
-  color:var(--ink-muted)
-}
 .ss-editor-wrap{
   flex:1;
   min-height:0;
@@ -2701,9 +2673,6 @@ body.is-decorating .works-section,
 body.is-decorating .site-footer{
   visibility:hidden;
   pointer-events:none
-}
-.ss-auth-sheet{
-  width:min(460px,100%)
 }
 
 /* SVG 실시간 책장 드롭존 오버레이 */
