@@ -3209,13 +3209,13 @@
       };
 
       if (exMail) {
-        // 창문을 줄이고 [창문 | 책 나눔함 | 방명록]을 한 줄로. 선반 밑면과 방명록 밑면을 맞춘다
+        // 창문을 줄이고 [창문 | 책 나눔함 | 방명록]을 한 줄로. 좌우 책장 여백과 창턱·나눔함·방명록 간격을 고르게 배분
         const bw = clamp(centerW * .172, 82, 124), u = clamp(centerW * .216, 98, 158) / 182, plank = 204 * u;
-        const g1 = clamp(centerW * .042, 14, 34), g2 = clamp(centerW * .042, 13, 34);
+        const g1 = clamp(centerW * .068, 26, 52), g2 = clamp(centerW * .048, 16, 36);
         curtainBand = 0;
-        winOuterW = clamp(centerW - bw - plank - g1 - g2 - clamp(centerW * .06, 12, 60), 146, 276);
+        winOuterW = clamp(centerW - bw - plank - g1 - g2 - clamp(centerW * .08, 22, 64), 146, 276);
         winOuterH = clamp(Math.min(availWinH, winOuterW * 1.12), 176, 296);
-        const winAll = winOuterW + curtainBand * 2, l = centerMid - (winAll + g1 + plank + g2 + bw) / 2;
+        const winAll = winOuterW, l = centerMid - (winAll + g1 + plank + g2 + bw) / 2;
         winTop = stageTop + Math.max(12, (deskTop - stageTop - winOuterH) * .30);
         winOuterLeft = l + curtainBand; ww = winOuterW - winFrame * 2; wh = winOuterH - winFrame * 2;
         wx = winOuterLeft + winFrame; wy = winTop + winFrame;
