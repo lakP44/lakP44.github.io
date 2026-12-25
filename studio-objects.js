@@ -2724,45 +2724,38 @@
         <path d="M26 -155 C32 -160 37 -155 36 -147 C36 -140 32 -134 27 -132 C26 -139 25 -147 26 -155 Z" fill="#c9beaf"/>
         <path d="M31 -153 C34 -150 33 -143 29 -138" fill="none" stroke="#918372" stroke-width="1.7" stroke-linecap="round"/>
 
-        <!-- strongly modelled marble face with balanced classical proportions and a square jaw -->
-        <path d="M-23 -173 C-26 -163 -27 -153 -26 -143 C-25 -134 -24 -128 -19 -122 C-14 -117 -7 -113 0 -112 C7 -113 14 -117 19 -122 C24 -128 25 -134 26 -143 C27 -153 26 -163 23 -173 C18 -178 -18 -178 -23 -173 Z" fill="${a}"/>
-        <path d="M3 -175 C12 -170 19 -161 21 -150 C22 -141 23 -132 18 -124 C15 -120 10 -116 6 -113 C13 -119 15 -128 15 -137 C15 -148 12 -160 8 -167 Z" fill="#7d7061" opacity=".26"/>
-        <path d="M-18 -168 C-12 -174 -3 -175 3 -173" fill="none" stroke="#fffdf7" stroke-width="4.4" stroke-linecap="round" opacity=".58"/>
-        <path d="M-20 -145 C-19 -138 -17 -132 -18 -126" fill="none" stroke="#fffaf2" stroke-width="5" stroke-linecap="round" opacity=".3"/>
-        <path d="M17 -145 C22 -139 22 -130 18 -123 C15 -127 14 -138 17 -145 Z" fill="#706354" opacity=".23"/>
-        <path d="M-20 -128 C-23 -125 -23 -120 -20 -117 M20 -128 C23 -125 23 -120 20 -117" fill="none" stroke="#8d7f6f" stroke-width="1.6" stroke-linecap="round" opacity=".45"/>
+        <!-- serene classical marble face: smooth sunlit planes, calm blank-eye sculpture style -->
+        <path d="M-22 -173 C-25 -163 -26 -153 -24.5 -143 C-23 -134 -21 -127 -16.5 -121 C-12 -116 -6 -113 0 -112 C6 -113 12 -116 16.5 -121 C21 -127 23 -134 24.5 -143 C26 -153 25 -163 22 -173 C17 -178 -17 -178 -22 -173 Z" fill="${a}"/>
+        <!-- gentle warm shadow on the right plane of the face -->
+        <path d="M4 -175 C13 -170 19 -160 21 -149 C22.5 -139 21.5 -130 17 -122 C13.5 -118 9 -114.5 4 -112.5 C10 -119 12.5 -129 12.5 -139 C12.5 -150 10.5 -161 7 -168 Z" fill="#8b7d6d" opacity=".22"/>
+        <!-- soft forehead & left cheekbone sunlit highlights -->
+        <path d="M-16 -167 C-10 -173 -2 -174 4 -172" fill="none" stroke="#fffdf8" stroke-width="3.8" stroke-linecap="round" opacity=".62"/>
+        <path d="M-18 -144 C-17.5 -137 -15.5 -130 -13 -124" fill="none" stroke="#fffbf4" stroke-width="3.6" stroke-linecap="round" opacity=".42"/>
 
-        <!-- deep-set eyes beneath a heavy, level brow ridge -->
-        <path d="M-22 -151 C-18 -155.5 -10 -156.5 -4 -152.5 C-7 -147.5 -14 -145.5 -21 -147.5 Z" fill="#766859" opacity=".44"/>
-        <path d="M4 -152.5 C10 -156.5 18 -155.5 22 -151 C21 -147 14 -145.5 7 -147.5 Z" fill="#6e6052" opacity=".48"/>
-        <path d="M-22 -156.4 C-17 -159 -10 -158.4 -3.4 -155.3 M3.4 -155.3 C10 -158.4 17 -159 22 -156.4" fill="none" stroke="#fffaf2" stroke-width="2.8" stroke-linecap="round" opacity=".66"/>
-        <path d="M-21 -149.5 C-17 -152.6 -9 -152.6 -5 -149.5 C-9 -147.5 -15 -146.5 -19 -147.5 Z" fill="#f2ebdf" opacity=".62"/>
-        <path d="M-22 -149.5 C-17 -153.6 -8 -153.7 -4 -149.6" fill="none" stroke="#6f6153" stroke-width="1.85" stroke-linecap="round" opacity=".86"/>
-        <path d="M-18 -146.7 C-14 -144.8 -8 -145.6 -5 -148.5" fill="none" stroke="#9d8f7f" stroke-width="1.1" stroke-linecap="round" opacity=".72"/>
-        <circle cx="-13" cy="-149" r="1.12" fill="#827465" opacity=".48"/>
-        <path d="M4 -149.5 C8 -152.6 16 -152.6 20 -149.5 C16 -147.5 10 -146.5 6 -147.5 Z" fill="#eee6da" opacity=".58"/>
-        <path d="M4 -149.6 C8 -153.7 17 -153.6 21 -149.6" fill="none" stroke="#6a5c4e" stroke-width="1.85" stroke-linecap="round" opacity=".88"/>
-        <path d="M6 -146.7 C10 -144.8 16 -145.6 19 -148.5" fill="none" stroke="#938575" stroke-width="1.1" stroke-linecap="round" opacity=".74"/>
-        <circle cx="13" cy="-149" r="1.12" fill="#7e7061" opacity=".5"/>
-        <path d="M-22 -154.3 C-16 -156.8 -9 -156.2 -3.4 -153.6 M3.4 -153.6 C9 -156.2 16 -156.8 22 -154.3" fill="none" stroke="#77695a" stroke-width="2.35" stroke-linecap="round" opacity=".56"/>
-        <path d="M-1.9 -157.6 C-2.6 -155.6 -2.4 -153.8 -1.2 -152.6 M1.9 -157.6 C2.6 -155.6 2.4 -153.8 1.3 -152.6" fill="none" stroke="#958777" stroke-width="1.1" stroke-linecap="round" opacity=".5"/>
+        <!-- calm classical brow & sculpted blank-eye marble eyelids (no dark hollows or staring pupils) -->
+        <path d="M-19.5 -153.5 C-15 -156.5 -8.5 -156 -3 -153 M3 -153 C8.5 -156 15 -156.5 19.5 -153.5" fill="none" stroke="#9e907f" stroke-width="1.65" stroke-linecap="round" opacity=".62"/>
+        <path d="M-19 -155.2 C-14.5 -158 -8.5 -157.6 -3.5 -154.8 M3.5 -154.8 C8.5 -157.6 14.5 -158 19 -155.2" fill="none" stroke="#fffdf8" stroke-width="1.9" stroke-linecap="round" opacity=".68"/>
+        <!-- subtle soft shadow tucked just beneath the brow -->
+        <path d="M-18 -151.5 C-14 -154 -8 -153.8 -4.5 -151.5 C-8 -149.2 -14 -149.2 -18 -151.5 Z" fill="#b4a695" opacity=".32"/>
+        <path d="M4.5 -151.5 C8 -153.8 14 -154 18 -151.5 C14 -149.2 8 -149.2 4.5 -151.5 Z" fill="#a89a89" opacity=".36"/>
+        <!-- graceful peaceful almond marble eyelids -->
+        <path d="M-17.5 -148.6 Q-11.5 -151.4 -5.5 -148.6" fill="none" stroke="#877868" stroke-width="1.45" stroke-linecap="round" opacity=".7"/>
+        <path d="M-16.2 -147.2 Q-11.5 -145.6 -6.8 -147.2" fill="none" stroke="#a69887" stroke-width="1" stroke-linecap="round" opacity=".55"/>
+        <path d="M5.5 -148.6 Q11.5 -151.4 17.5 -148.6" fill="none" stroke="#827363" stroke-width="1.45" stroke-linecap="round" opacity=".72"/>
+        <path d="M6.8 -147.2 Q11.5 -145.6 16.2 -147.2" fill="none" stroke="#9d8f7e" stroke-width="1" stroke-linecap="round" opacity=".58"/>
 
-        <!-- straight classical nose, carved nostril wings and tip highlight -->
-        <path d="M-3.5 -152.5 C-4.5 -146 -5.5 -138.5 -8.5 -131.5 C-10 -128.2 -6 -126.5 -2 -126.5 C1.5 -126.5 5.5 -127.5 8.5 -130.7 C5.5 -138 4.5 -146 4 -152.5 Z" fill="#fffaf2" opacity=".66"/>
-        <path d="M4 -152.5 C5 -145.5 5.5 -138.5 8.5 -130.7 C10 -128.2 8 -126.5 6 -126.5 C3 -128.5 2 -133.5 1 -139.5 C0 -145 0 -149.5 .5 -152.5 Z" fill="#736556" opacity=".34"/>
-        <path d="M-5.1 -148.8 C-6 -143.2 -7.2 -137.2 -9.3 -132.3" fill="none" stroke="#9c8e7e" stroke-width="1.55" stroke-linecap="round" opacity=".52"/>
-        <path d="M-9.5 -130 C-12 -129 -11 -126.4 -8 -126.5 C-6.5 -127.1 -6.2 -129.2 -7.3 -130 Z" fill="#968878" opacity=".64"/>
-        <path d="M9.5 -130 C12 -129 11 -126.4 8 -126.5 C6.5 -127.1 6.2 -129.2 7.3 -130 Z" fill="#897b6b" opacity=".7"/>
-        <path d="M-7.4 -128 Q-5.2 -126.3 -3.2 -127 M3.2 -127 Q5.2 -126.3 7.4 -128" fill="none" stroke="#695b4d" stroke-width="1.45" stroke-linecap="round" opacity=".74"/>
-        <ellipse cx="-1.8" cy="-130.8" rx="2.2" ry="1.5" fill="#fff" opacity=".54"/>
+        <!-- refined straight classical Greek nose -->
+        <path d="M-2.4 -152.5 C-3.2 -146.5 -4 -139.5 -5.8 -133 C-6.6 -130.4 -3.6 -129 0 -129 C3.2 -129 5.8 -130.2 5.4 -133 C3.8 -139.5 3.2 -146.5 2.6 -152.5 Z" fill="#fffaf2" opacity=".62"/>
+        <path d="M2.6 -152.5 C3.4 -146 4 -139.5 5.4 -133 C6.2 -130.4 4.8 -129.2 3.2 -129.2 C1.4 -131 .8 -136 .4 -142 C0 -147 .2 -150 .6 -152.5 Z" fill="#8f8171" opacity=".28"/>
+        <path d="M-4.6 -130.2 Q0 -128.4 4.6 -130.2" fill="none" stroke="#8c7d6d" stroke-width="1.25" stroke-linecap="round" opacity=".56"/>
+        <ellipse cx="-1.1" cy="-132.4" rx="1.7" ry="1.2" fill="#fff" opacity=".65"/>
 
-        <!-- firm mouth, carved philtrum and a cleft chin -->
-        <path d="M0 -126.1 V-123.2" stroke="#958777" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
-        <path d="M-12.5 -122.7 C-8.5 -125 -4 -124.9 -1 -122.8 C1.2 -124.9 5.5 -125 10.5 -122.7 C9.2 -120.5 5.5 -120.2 1 -120.5 C-3.2 -120.2 -7.3 -120.2 -12.5 -122.7 Z" fill="#a69887" opacity=".58"/>
-        <path d="M-13 -122.4 C-8 -124.4 -1.5 -123.9 0 -122.4 C2 -123.9 7.2 -124.1 12.5 -121.2" fill="none" stroke="#6d5f50" stroke-width="1.55" stroke-linecap="round" opacity=".82"/>
-        <path d="M-9.5 -121.8 C-4.5 -119.8 4.8 -119.8 9.8 -121.8 C6.5 -117.8 2.8 -117.2 0 -117.3 C-3 -117.2 -6.6 -118.2 -9.5 -121.8 Z" fill="#faf3e9" opacity=".7"/>
-        <path d="M-7.5 -116.9 Q0 -115.2 8 -117.2" fill="none" stroke="#7c6b5a" stroke-width="1.45" stroke-linecap="round" opacity=".48"/>
-        <path d="M0 -116.3 V-114.3" stroke="#918373" stroke-width="1.25" stroke-linecap="round" opacity=".38"/>
+        <!-- calm serene classical mouth & softly rounded chin -->
+        <path d="M0 -127.8 V-125.5" stroke="#a69887" stroke-width="1" stroke-linecap="round" opacity=".45"/>
+        <path d="M-8.8 -123.6 C-5.5 -125.1 -2.2 -124.8 0 -123.8 C2.2 -124.8 5.5 -125.1 8.8 -123.6 C6.5 -122 2.4 -121.6 0 -121.8 C-2.4 -121.6 -6.5 -122 -8.8 -123.6 Z" fill="#baa996" opacity=".44"/>
+        <path d="M-8.5 -123.2 Q0 -121.4 8.5 -123.2" fill="none" stroke="#857666" stroke-width="1.25" stroke-linecap="round" opacity=".66"/>
+        <path d="M-6.4 -121.8 Q0 -119.6 6.4 -121.8" fill="none" stroke="#fffdf7" stroke-width="1.5" stroke-linecap="round" opacity=".72"/>
+        <path d="M-4.8 -118.4 Q0 -117.2 4.8 -118.4" fill="none" stroke="#998a79" stroke-width="1.1" stroke-linecap="round" opacity=".4"/>
 
         <!-- short curly hair cap: irregular overlapping carved curls, receding at the temples -->
         <path d="M-27 -164 C-34 -174 -31 -184 -22 -189 C-12 -195 11 -195 22 -189 C34 -183 35 -171 30 -161 L25 -148 L19 -154 C18 -162 14 -168 7 -171 C0 -174 -8 -173 -15 -169 C-20 -166 -22 -158 -23 -151 L-28 -151 Z" fill="#bdb1a0"/>
@@ -4248,16 +4241,19 @@
         <circle cx="${(s * .38).toFixed(1)}" cy="${(s * .38).toFixed(1)}" r=".9" fill="#6c4f29" opacity=".6"/>
       </g>`;
       let pins = '';
-      for (let i = 0; i < 8; i++) {
-        const x = -30 + i * 3.3;
-        pins += `<circle cx="${x.toFixed(1)}" cy="${(-89 + (i % 2) * 2.8).toFixed(1)}" r="1" fill="#73522a"/>`;
-        pins += `<circle cx="${(x + 1.6).toFixed(1)}" cy="${(-84 + (i % 2) * 2.2).toFixed(1)}" r=".95" fill="#73522a"/>`;
+      for (let i = 0; i < 16; i++) {
+        const x = -31 + i * 3.55;
+        pins += `<circle cx="${x.toFixed(1)}" cy="${(-90.8 + (i % 3) * 1.4).toFixed(1)}" r=".85" fill="#5e3e19"/>`;
+        if (i % 2 === 0) {
+          pins += `<circle cx="${(x + 1.5).toFixed(1)}" cy="${(-86.8 + ((i >> 1) % 2) * 1.2).toFixed(1)}" r=".8" fill="#5e3e19"/>`;
+        }
       }
       let tines = '';
-      for (let i = 0; i < 13; i++) {
-        const x = 3.4 + i * 3.15;
-        const bottom = -79.2 + ((i === 2 || i === 5 || i === 8 || i === 11) ? 1 : 0) + (i % 3 === 0 ? -.4 : 0);
-        tines += `<path d="M${x.toFixed(1)} -88.2 V${bottom.toFixed(1)}"/>`;
+      for (let i = 0; i < 18; i++) {
+        const x = -32.2 + i * 3.4;
+        // 저음(좌측)은 길고 고음(우측)으로 갈수록 미세하게 짧아지는 실제 오르골 빗 + 핀 실린더에 맞닿는 끝단
+        const baseY = -77.2 - (i * 0.14);
+        tines += `<path d="M${x.toFixed(1)} ${baseY.toFixed(1)} V-85.1"/>`;
       }
       const open = 'M-77 -70 H63 L52 -97 H-66 Z';
       const floor = 'M-75 -71.8 H61 L50.8 -95.2 H-64.8 Z';
@@ -4336,25 +4332,43 @@
             <path d="M-66 -97 H52 L51 -92.5 H-65.5 Z" fill="#2c151d" opacity=".7"/>
             <path d="M-75 -72 L-64.8 -95 L-60 -94.6 L-71.5 -72 Z" fill="#fff" opacity=".07"/>
             <path d="M61 -72 L50.8 -95.2 L46 -95 L56.8 -72 Z" fill="#120a0d" opacity=".22"/>
-            <!-- 황동 베드플레이트, 기어, 핀 실린더, 강철 빗 -->
-            <rect x="-47" y="-93" width="94" height="18.8" rx="3" fill="#b38e4e" stroke="#6c4d27" stroke-width="1.1"/>
-            <rect x="-45" y="-92.2" width="90" height="2" rx="1" fill="#f3d18b" opacity=".42"/>
-            <rect x="-45" y="-76" width="90" height="1.8" rx=".9" fill="#5a3f20" opacity=".35"/>
-            <circle cx="-42.2" cy="-84.8" r="4.3" fill="#d1ac60" stroke="#6e4f27" stroke-width=".9"/>
-            <circle cx="-42.2" cy="-84.8" r="1.6" fill="#7b5a2e"/>
-            <path d="M-42.2 -89.1 V-88 M-42.2 -81.6 V-80.5 M-46.5 -84.8 H-45.4 M-39 -84.8 H-37.9" fill="none" stroke="#6e4f27" stroke-width="1.2"/>
-            <rect x="-36" y="-92" width="34" height="13" rx="6" fill="#cca755" stroke="#725329" stroke-width="1.05"/>
-            <rect x="-34" y="-91" width="29" height="2.2" rx="1.1" fill="#f7d893" opacity=".52"/>
-            <ellipse cx="-35.5" cy="-85.5" rx="3" ry="6.5" fill="#a17e41" stroke="#6d4d27" stroke-width=".8"/>
-            <ellipse cx="-35.5" cy="-85.5" rx="1.2" ry="3" fill="#6f5029" opacity=".6"/>
+            <!-- 황동 베드플레이트, 구동 기어, 뒤쪽 핀 실린더, 실린더 핀을 직접 튕기는 앞쪽 강철 빗, 거버너 팬 -->
+            <rect x="-50" y="-94.2" width="100" height="21" rx="2.8" fill="#ad8746" stroke="#634520" stroke-width="1.1"/>
+            <rect x="-48.5" y="-93.4" width="97" height="1.8" rx=".9" fill="#f3d18b" opacity=".45"/>
+            <rect x="-48.5" y="-75.4" width="97" height="1.6" rx=".8" fill="#523718" opacity=".4"/>
+
+            <!-- 좌측 황동 구동 기어 + 실린더 축 베어링 -->
+            <circle cx="-42.5" cy="-88.8" r="4.6" fill="#d4af62" stroke="#664720" stroke-width=".9"/>
+            <circle cx="-42.5" cy="-88.8" r="1.8" fill="#755328"/>
+            <path d="M-42.5 -93.4 V-92.1 M-42.5 -85.5 V-84.2 M-47.1 -88.8 H-45.8 M-39.2 -88.8 H-37.9" fill="none" stroke="#664720" stroke-width="1.15"/>
+            <rect x="-38.5" y="-92.2" width="3.2" height="6.8" rx="1" fill="#8f6b34" stroke="#5b3e1b" stroke-width=".7"/>
+
+            <!-- 뒤쪽 가로 황동 핀 실린더(드럼) -->
+            <rect x="-35.5" y="-93" width="63.5" height="8.6" rx="3.4" fill="#d3ae5c" stroke="#6b4c24" stroke-width="1"/>
+            <rect x="-33.5" y="-92.2" width="59.5" height="2" rx="1" fill="#fadfa0" opacity=".62"/>
+            <rect x="-33.5" y="-86.2" width="59.5" height="1.4" rx=".7" fill="#6b4a20" opacity=".32"/>
+            <ellipse cx="-35.2" cy="-88.7" rx="2" ry="4.3" fill="#a17e41" stroke="#664720" stroke-width=".75"/>
+            <ellipse cx="27.8" cy="-88.7" rx="2" ry="4.3" fill="#b7914d" stroke="#664720" stroke-width=".75"/>
             ${pins}
-            <!-- 빗: 베이스 바와 가지런한 강철 이 -->
-            <rect x="1" y="-92.5" width="44" height="4.5" rx="1.4" fill="#d9dde1" stroke="#635b50" stroke-width=".8"/>
-            <path d="M2.5 -92.1 H43" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".8"/>
-            <g fill="none" stroke="#cbd2d9" stroke-width="1.15" stroke-linecap="round">${tines}</g>
+
+            <!-- 우측 조속기(거버너) 기어 & 팬 -->
+            <rect x="29.5" y="-92" width="3" height="6.4" rx="1" fill="#8f6b34" stroke="#5b3e1b" stroke-width=".7"/>
+            <circle cx="38.5" cy="-88.5" r="4.2" fill="#c9a255" stroke="#634520" stroke-width=".85"/>
+            <path d="M35.5 -88.5 H41.5 M38.5 -91.5 V-85.5" stroke="#fff0c4" stroke-opacity=".65" stroke-width="1.1"/>
+            <circle cx="38.5" cy="-88.5" r="1.4" fill="#664720"/>
+
+            <!-- 앞쪽 강철 빗(콤): 실린더 앞면을 향해 뻗어 핀을 직접 튕기는 18개 조율 톱니 -->
+            <path d="M-33.5 -85.1 H28.5" stroke="#362412" stroke-opacity=".5" stroke-width="1.2"/>
+            <g fill="none" stroke="#dbe2e8" stroke-width="1.2" stroke-linecap="round">${tines}</g>
+            <!-- 빗 하단 강철 베이스 바(좌측 저음 두껍게 -> 우측 고음 사선 테이퍼) + 고정 나사 -->
+            <path d="M-34.5 -78.2 L28.5 -80.4 V-75.2 H-34.5 Z" fill="#cfd6dd" stroke="#5b544a" stroke-width=".85"/>
+            <path d="M-33 -77.6 L27 -79.8" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width=".9"/>
+            <g fill="#a68144" stroke="#5c3f1c" stroke-width=".6">
+              <circle cx="-26" cy="-76.6" r="1.6"/><circle cx="20" cy="-77.4" r="1.6"/>
+            </g>
             <g fill="#70522b">
-              <circle cx="4.2" cy="-90.2" r="1.2"/><circle cx="41.2" cy="-90.2" r="1.2"/>
-              <circle cx="-44.2" cy="-76.6" r="1.1"/><circle cx="44.2" cy="-76.6" r="1.1"/>
+              <circle cx="-46.8" cy="-76.2" r="1.1"/><circle cx="46.8" cy="-76.2" r="1.1"/>
+              <circle cx="-46.8" cy="-91.8" r="1"/><circle cx="46.8" cy="-91.8" r="1"/>
             </g>
             <!-- 유리 덮개의 옅은 반사 -->
             <path d="${floor}" fill="#b8dbe4" opacity=".07"/>
@@ -4446,183 +4460,137 @@
     /* ── 8. 요가 · 웰니스 (4종) ─────────────────────────────────────────── */
     yogamat(bay, item) {
       const a = esc(item.accent || '#678876');
-      // 천연 코르크 미세 입자 패턴 (앞면/윗면/측면 명암 반영)
+      // 천연 코르크 미세 입자 (동일 규격 블록 2개 앞면·윗면·측면)
       const corkPts = [
-        // 아래 블록 앞면
-        [15, -45, 1.3, 0], [24, -42, 1.0, 1], [36, -46, 1.4, 0], [50, -43, 1.1, 2], [63, -45, 1.3, 0], [72, -41, 1.0, 1],
-        [18, -32, 1.2, 1], [29, -35, 1.5, 0], [60, -33, 1.2, 0], [70, -31, 1.4, 2],
-        [16, -18, 1.1, 0], [26, -21, 1.4, 2], [35, -13, 1.0, 1], [54, -15, 1.3, 0], [66, -19, 1.2, 1], [73, -10, 1.1, 0],
-        [20, -7, 1.2, 2], [44, -6, 1.0, 0], [62, -7, 1.3, 1],
-        // 아래 블록 오른쪽 측면 (어두운 톤)
-        [80, -44, 1.1, 2], [85, -36, 1.3, 2], [81, -24, 1.2, 2], [86, -15, 1.0, 2],
-        // 위 블록 앞면 & 윗면
-        [19, -82, 1.2, 0], [31, -78, 1.4, 1], [45, -83, 1.1, 0], [58, -79, 1.3, 2], [69, -81, 1.0, 0],
-        [23, -68, 1.3, 2], [37, -71, 1.1, 0], [51, -66, 1.4, 1], [64, -70, 1.2, 0], [72, -62, 1.1, 2],
-        [26, -58, 1.0, 1], [42, -57, 1.3, 0], [58, -59, 1.1, 2],
-        [30, -90, 1.1, 1], [48, -91, 1.3, 0], [64, -89, 1.0, 1],
-        [78, -78, 1.2, 2], [82, -66, 1.1, 2], [79, -56, 1.0, 2]
+        // 아래 블록 (x: 4..78, y: -28..0)
+        [10, -22, 1.1, 0], [22, -19, 1.0, 1], [36, -24, 1.2, 0], [52, -21, 1.0, 2], [66, -23, 1.1, 0], [74, -18, .9, 1],
+        [14, -10, 1.0, 1], [28, -8, 1.2, 0], [56, -11, 1.1, 2], [70, -7, 1.0, 0],
+        [82, -22, 1.0, 2], [87, -14, 1.1, 2],
+        // 위 블록 (x: 9..83, y: -56..-28)
+        [15, -50, 1.1, 0], [28, -46, 1.2, 1], [44, -51, 1.0, 0], [59, -47, 1.1, 2], [73, -49, 1.0, 0],
+        [19, -37, 1.0, 2], [35, -39, 1.1, 0], [52, -35, 1.2, 1], [69, -38, 1.0, 0],
+        [24, -60, 1.0, 1], [48, -61, 1.1, 0], [71, -60, 1.0, 1],
+        [87, -49, 1.0, 2], [91, -39, 1.1, 2]
       ].map(([x, y, r, t]) => {
         const fill = t === 0 ? '#8c5c30' : t === 1 ? '#f5ddb2' : '#633d1d';
-        const op = t === 2 ? '.42' : '.38';
-        return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" opacity="${op}"/>`;
+        return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" opacity="${t === 2 ? '.42' : '.36'}"/>`;
       }).join('');
-
-      // 매트 미세 와플 직물 텍스처 (세로/가로 교차 음각)
-      let matGrid = '';
-      for (let x = -72; x <= -16; x += 7) {
-        matGrid += `<path d="M${x} -152 V-6"/>`;
-      }
-      for (let y = -142; y <= -14; y += 14) {
-        matGrid += `<path d="M-76 ${y} Q-44 ${y + 7} -12 ${y}"/>`;
-      }
 
       return wrap(bay, 224, 186, `
         <defs>
           <clipPath id="ym-body-${bay.id}">
-            <path d="M-76 -156 C-76 -169 -12 -169 -12 -156 L-12 -10 C-12 2 -76 2 -76 -10 Z"/>
+            <path d="M-74 -158 C-74 -167 -28 -167 -28 -158 L-28 -8 C-28 1 -74 1 -74 -8 Z"/>
           </clipPath>
           <linearGradient id="ym-cyl-${bay.id}" x1="0" x2="1">
-            <stop offset="0" stop-color="#14211b" stop-opacity=".28"/>
-            <stop offset=".16" stop-color="#fffaf0" stop-opacity=".24"/>
-            <stop offset=".34" stop-color="#fffaf0" stop-opacity=".08"/>
-            <stop offset=".68" stop-color="#121e18" stop-opacity=".06"/>
-            <stop offset=".88" stop-color="#0f1a15" stop-opacity=".36"/>
-            <stop offset="1" stop-color="#1c2c24" stop-opacity=".22"/>
+            <stop offset="0" stop-color="#14211b" stop-opacity=".26"/>
+            <stop offset=".2" stop-color="#fffaf0" stop-opacity=".24"/>
+            <stop offset=".42" stop-color="#fffaf0" stop-opacity=".06"/>
+            <stop offset=".72" stop-color="#121e18" stop-opacity=".08"/>
+            <stop offset=".9" stop-color="#0d1712" stop-opacity=".36"/>
+            <stop offset="1" stop-color="#1a2922" stop-opacity=".2"/>
           </linearGradient>
           <linearGradient id="ym-strap-${bay.id}" x1="0" x2="1">
-            <stop offset="0" stop-color="#6b3e22"/>
-            <stop offset=".24" stop-color="#a86d43"/>
-            <stop offset=".52" stop-color="#8b5532"/>
-            <stop offset=".86" stop-color="#522e18"/>
-            <stop offset="1" stop-color="#3c2010"/>
+            <stop offset="0" stop-color="#cfc2ab"/>
+            <stop offset=".28" stop-color="#f3ead9"/>
+            <stop offset=".68" stop-color="#dfd2bc"/>
+            <stop offset="1" stop-color="#a8987e"/>
           </linearGradient>
           <linearGradient id="ym-cork-front-${bay.id}" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#deb784"/>
-            <stop offset=".58" stop-color="#cb9d68"/>
-            <stop offset="1" stop-color="#b4834e"/>
+            <stop offset="0" stop-color="#dfb886"/>
+            <stop offset=".6" stop-color="#cc9e69"/>
+            <stop offset="1" stop-color="#b58550"/>
           </linearGradient>
           <linearGradient id="ym-cork-top-${bay.id}" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#efd4aa"/>
-            <stop offset="1" stop-color="#d4aa75"/>
+            <stop offset="0" stop-color="#f0d6ad"/>
+            <stop offset="1" stop-color="#d5ab77"/>
           </linearGradient>
         </defs>
 
-        <!-- 접지 그림자 (매트 & 코르크 블록) -->
-        <ellipse cx="-44" cy="-1.5" rx="35" ry="4.6" fill="#0b0502" opacity=".48"/>
-        <ellipse cx="48" cy="-1.5" rx="44" ry="4.4" fill="#0b0502" opacity=".44"/>
+        <!-- 바닥 접지 그림자 -->
+        <ellipse cx="-50" cy="-1.5" rx="26" ry="4" fill="#0b0502" opacity=".48"/>
+        <ellipse cx="47" cy="-1.5" rx="48" ry="4.4" fill="#0b0502" opacity=".45"/>
 
-        <!-- 뒤쪽 매트 어깨끈 (가죽 스트랩 고리) -->
-        <path d="M-74 -109 C-91 -93 -91 -61 -74 -45" fill="none" stroke="#3c2010" stroke-width="7.2" stroke-linecap="round"/>
-        <path d="M-74 -109 C-90 -93 -90 -61 -74 -45" fill="none" stroke="#8a5432" stroke-width="5.2" stroke-linecap="round"/>
-        <path d="M-75 -107 C-88 -92 -88 -62 -75 -47" fill="none" stroke="#c88d60" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
-        <path d="M-74 -108 C-89 -92 -89 -62 -74 -46" fill="none" stroke="#f2d6ae" stroke-opacity=".35" stroke-width=".85" stroke-dasharray="2.4 2.4"/>
+        <!-- 왼쪽: 슬림하고 깔끔한 스튜디오 롤 요가매트 (살짝 자연스러운 각도) -->
+        <g transform="translate(2 0) rotate(-3 -51 0)">
+          <!-- 뒤쪽 면 캐리 스트랩 곡선 -->
+          <path d="M-73 -116 C-87 -98 -87 -64 -73 -46" fill="none" stroke="#9e8e74" stroke-width="5.4" stroke-linecap="round"/>
+          <path d="M-73 -116 C-86 -98 -86 -64 -73 -46" fill="none" stroke="#eee4d2" stroke-width="3.8" stroke-linecap="round"/>
+          <path d="M-74 -114 C-84 -97 -84 -65 -74 -48" fill="none" stroke="#b9a88e" stroke-opacity=".55" stroke-width=".9" stroke-dasharray="2.4 2.2"/>
 
-        <!-- 왼쪽: 세워둔 돌돌 말린 프리미엄 요가매트 -->
-        <path d="M-76 -156 C-76 -169 -12 -169 -12 -156 L-12 -10 C-12 2 -76 2 -76 -10 Z" fill="${a}"/>
-        <g clip-path="url(#ym-body-${bay.id})">
-          <!-- 원통 입체 쉐이딩 + 와플 직조 미세 결 -->
-          <rect x="-78" y="-170" width="68" height="174" fill="url(#ym-cyl-${bay.id})"/>
-          <g fill="none" stroke="#fff8eb" stroke-opacity=".06" stroke-width=".9">${matGrid}</g>
-          <path d="M-76 -16 C-56 -5 -32 -5 -12 -16 V4 H-76 Z" fill="#0d1712" opacity=".32"/>
-          <!-- 매트 말린 바깥 이음매(살짝 겹친 끝단 세로 라인) -->
-          <path d="M-24 -146 V-4" stroke="#13201a" stroke-opacity=".36" stroke-width="1.8"/>
-          <path d="M-25.5 -146 V-4" stroke="#fff8eb" stroke-opacity=".18" stroke-width="1"/>
+          <!-- 매트 원통 본체 (슬림 비율 46x158) -->
+          <path d="M-74 -158 C-74 -167 -28 -167 -28 -158 L-28 -8 C-28 1 -74 1 -74 -8 Z" fill="${a}"/>
+          <g clip-path="url(#ym-body-${bay.id})">
+            <rect x="-76" y="-170" width="50" height="174" fill="url(#ym-cyl-${bay.id})"/>
+            <path d="M-74 -14 C-58 -5 -44 -5 -28 -14 V4 H-74 Z" fill="#0d1712" opacity=".32"/>
+            <!-- 말린 끝단 미세 이음선 -->
+            <path d="M-36 -151 V-3" stroke="#14221c" stroke-opacity=".35" stroke-width="1.4"/>
+            <path d="M-37.3 -151 V-3" stroke="#fff8eb" stroke-opacity=".22" stroke-width=".9"/>
 
-          <!-- 상단/하단 가죽 스트랩 아래 드리운 그림자 -->
-          <path d="M-78 -100 Q-44 -89 -10 -100 V-95 Q-44 -84 -78 -95 Z" fill="#0d1612" opacity=".36"/>
-          <path d="M-78 -40 Q-44 -29 -10 -40 V-35 Q-44 -24 -78 -35 Z" fill="#0d1612" opacity=".36"/>
+            <!-- 미니멀 린넨/코튼 요가 스트랩 (상/하 슬림 밴드 + 그림자) -->
+            <path d="M-75 -109 Q-51 -102 -27 -109 V-105.5 Q-51 -98.5 -75 -105.5 Z" fill="#0d1612" opacity=".3"/>
+            <path d="M-75 -47 Q-51 -40 -27 -47 V-43.5 Q-51 -36.5 -75 -43.5 Z" fill="#0d1612" opacity=".3"/>
 
-          <!-- 상단 새들 가죽 스트랩 -->
-          <path d="M-78 -117 Q-44 -106 -10 -117 V-100 Q-44 -89 -78 -100 Z" fill="url(#ym-strap-${bay.id})"/>
-          <path d="M-78 -117 Q-44 -106 -10 -117" fill="none" stroke="#e2b082" stroke-opacity=".55" stroke-width="1.2"/>
-          <path d="M-78 -100 Q-44 -89 -10 -100" fill="none" stroke="#2c160a" stroke-opacity=".65" stroke-width="1.3"/>
-          <path d="M-76 -113 Q-44 -102 -12 -113 M-76 -104 Q-44 -93 -12 -104" fill="none" stroke="#f5d9b2" stroke-opacity=".38" stroke-width=".85" stroke-dasharray="2.6 2.2"/>
+            <path d="M-75 -119 Q-51 -112 -27 -119 V-109 Q-51 -102 -75 -109 Z" fill="url(#ym-strap-${bay.id})"/>
+            <path d="M-75 -119 Q-51 -112 -27 -119" fill="none" stroke="#fffdf7" stroke-opacity=".65" stroke-width="1"/>
+            <path d="M-74 -114 Q-51 -107 -28 -114" fill="none" stroke="#9e8e74" stroke-opacity=".45" stroke-width=".85" stroke-dasharray="2.4 2.2"/>
 
-          <!-- 하단 새들 가죽 스트랩 -->
-          <path d="M-78 -57 Q-44 -46 -10 -57 V-40 Q-44 -29 -78 -40 Z" fill="url(#ym-strap-${bay.id})"/>
-          <path d="M-78 -57 Q-44 -46 -10 -57" fill="none" stroke="#e2b082" stroke-opacity=".55" stroke-width="1.2"/>
-          <path d="M-78 -40 Q-44 -29 -10 -40" fill="none" stroke="#2c160a" stroke-opacity=".65" stroke-width="1.3"/>
-          <path d="M-76 -53 Q-44 -42 -12 -53 M-76 -44 Q-44 -33 -12 -44" fill="none" stroke="#f5d9b2" stroke-opacity=".38" stroke-width=".85" stroke-dasharray="2.6 2.2"/>
+            <path d="M-75 -57 Q-51 -50 -27 -57 V-47 Q-51 -40 -75 -47 Z" fill="url(#ym-strap-${bay.id})"/>
+            <path d="M-75 -57 Q-51 -50 -27 -57" fill="none" stroke="#fffdf7" stroke-opacity=".65" stroke-width="1"/>
+            <path d="M-74 -52 Q-51 -45 -28 -52" fill="none" stroke="#9e8e74" stroke-opacity=".45" stroke-width=".85" stroke-dasharray="2.4 2.2"/>
 
-          <!-- 중앙 세로 손잡이 스트랩 + 그림자 -->
-          <rect x="-48" y="-104" width="12.5" height="58" fill="#141e19" opacity=".28"/>
-          <rect x="-50" y="-104" width="11.5" height="58" fill="url(#ym-strap-${bay.id})" stroke="#3c2010" stroke-width=".8"/>
-          <path d="M-47.8 -102 V-48 M-40.8 -102 V-48" stroke="#f2d6ae" stroke-opacity=".38" stroke-width=".8" stroke-dasharray="2.2 2.2"/>
+            <!-- 중앙 세로 코튼 스트랩 -->
+            <rect x="-54" y="-111" width="8.5" height="62" fill="#121e18" opacity=".2"/>
+            <rect x="-55" y="-111" width="8" height="62" fill="url(#ym-strap-${bay.id})" stroke="#a6967c" stroke-width=".65"/>
+            <path d="M-51 -109 V-51" stroke="#9e8e74" stroke-opacity=".42" stroke-width=".8" stroke-dasharray="2.2 2.2"/>
+          </g>
+          <path d="M-74 -158 L-74 -8 C-74 1 -28 1 -28 -8 L-28 -158" fill="none" stroke="#18241e" stroke-opacity=".42" stroke-width="1"/>
 
-          <!-- 하단 직조 코튼 브랜드 라벨 -->
-          <rect x="-66" y="-27" width="18" height="10" rx="1.6" fill="#f2e8d5" stroke="#a69478" stroke-width=".7"/>
-          <path d="M-62.5 -22 H-51.5" stroke="#6c5a46" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>
-        </g>
-        <!-- 매트 바깥 윤곽 미세 테두리 -->
-        <path d="M-76 -156 L-76 -10 C-76 2 -12 2 -12 -10 L-12 -156" fill="none" stroke="#18241e" stroke-opacity=".45" stroke-width="1.1"/>
+          <!-- 슬림한 황동 D링 2개 -->
+          <rect x="-57" y="-115.5" width="12" height="8" rx="3" fill="none" stroke="#5b3e1b" stroke-width="3.2"/>
+          <rect x="-57" y="-115.5" width="12" height="8" rx="3" fill="none" stroke="url(#brass)" stroke-width="2"/>
+          <rect x="-57" y="-53.5" width="12" height="8" rx="3" fill="none" stroke="#5b3e1b" stroke-width="3.2"/>
+          <rect x="-57" y="-53.5" width="12" height="8" rx="3" fill="none" stroke="url(#brass)" stroke-width="2"/>
 
-        <!-- 입체 황동 버클 & 리벳 (상/하) -->
-        <g>
-          <rect x="-52.5" y="-110" width="16.5" height="12.5" rx="3" fill="none" stroke="#5b3e1b" stroke-width="4.4"/>
-          <rect x="-52.5" y="-110" width="16.5" height="12.5" rx="3" fill="none" stroke="url(#brass)" stroke-width="2.9"/>
-          <path d="M-50 -108.8 H-38.5" stroke="#fff2c8" stroke-opacity=".75" stroke-width=".9" stroke-linecap="round"/>
-          <path d="M-51 -103.8 H-37.5" stroke="#cfa45c" stroke-width="2.2" stroke-linecap="round"/>
-          <circle cx="-44.2" cy="-103.8" r="1.4" fill="#6b4a22"/>
-          <circle cx="-44.2" cy="-91" r="1.7" fill="#d8b26a" stroke="#6b4a22" stroke-width=".7"/>
-          <circle cx="-44.7" cy="-91.5" r=".6" fill="#fff6d6"/>
-        </g>
-        <g>
-          <rect x="-52.5" y="-50" width="16.5" height="12.5" rx="3" fill="none" stroke="#5b3e1b" stroke-width="4.4"/>
-          <rect x="-52.5" y="-50" width="16.5" height="12.5" rx="3" fill="none" stroke="url(#brass)" stroke-width="2.9"/>
-          <path d="M-50 -48.8 H-38.5" stroke="#fff2c8" stroke-opacity=".75" stroke-width=".9" stroke-linecap="round"/>
-          <path d="M-51 -43.8 H-37.5" stroke="#cfa45c" stroke-width="2.2" stroke-linecap="round"/>
-          <circle cx="-44.2" cy="-43.8" r="1.4" fill="#6b4a22"/>
-          <circle cx="-44.2" cy="-58" r="1.7" fill="#d8b26a" stroke="#6b4a22" stroke-width=".7"/>
-          <circle cx="-44.7" cy="-58.5" r=".6" fill="#fff6d6"/>
+          <!-- 말린 매트 상단 2중 스파이럴 단면 (슬림 타원 23x8) -->
+          <ellipse cx="-51" cy="-158" rx="23" ry="8" fill="${a}" stroke="#1c2a24" stroke-opacity=".5" stroke-width="1"/>
+          <ellipse cx="-51" cy="-158" rx="21.8" ry="7.1" fill="#f0e7d6" opacity=".82"/>
+          <path d="M-30.5 -158 C-30.5 -162.2 -39.6 -164.6 -51 -164.6 C-62.4 -164.6 -71.2 -161.8 -71.2 -158 C-71.2 -154 -61.8 -151.4 -51 -151.4 C-41 -151.4 -34.2 -153.8 -34.2 -157.5 C-34.2 -160.4 -41.8 -162.4 -51 -162.4 C-59.2 -162.4 -65.4 -160.2 -65.4 -157.7 C-65.4 -155 -58.6 -153.4 -51 -153.4 C-44.6 -153.4 -40 -155.1 -40 -157.6 C-40 -159.4 -45.2 -160.6 -51 -160.6 C-55.6 -160.6 -59 -159.3 -59 -157.8" fill="none" stroke="${a}" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M-31.2 -158 C-31.2 -161.8 -40 -164 -51 -164 C-62 -164 -70.4 -161.4 -70.4 -158 C-70.4 -154.5 -61.2 -152.1 -51 -152.1 C-41.6 -152.1 -35 -154.2 -35 -157.5" fill="none" stroke="#18241e" stroke-opacity=".42" stroke-width=".95" stroke-linecap="round"/>
+          <ellipse cx="-51" cy="-157.8" rx="4.4" ry="1.6" fill="#15201b" opacity=".78"/>
         </g>
 
-        <!-- 상단 소용돌이(스파이럴) 말린 단면: 2중 쿠션층(안쪽 크림 폼 + 바깥 컬러) -->
-        <ellipse cx="-44" cy="-156" rx="32" ry="11.8" fill="${a}" stroke="#1c2a24" stroke-opacity=".55" stroke-width="1.2"/>
-        <ellipse cx="-44" cy="-156" rx="30.8" ry="10.8" fill="#efe6d5" opacity=".78"/>
-        <path d="M-14.8 -156 C-14.8 -162.2 -28.4 -165.8 -44 -165.8 C-59.6 -165.8 -72.2 -161.6 -72.2 -156 C-72.2 -150.2 -58.8 -146.2 -44 -146.2 C-30.2 -146.2 -20.2 -149.8 -20.2 -155.2 C-20.2 -159.6 -31 -162.6 -44 -162.6 C-55.4 -162.6 -64.4 -159.4 -64.4 -155.5 C-64.4 -151.6 -54.8 -149.2 -44 -149.2 C-34.8 -149.2 -28.2 -151.8 -28.2 -155.3 C-28.2 -158.1 -35.8 -159.8 -44 -159.8 C-50.6 -159.8 -55.4 -157.8 -55.4 -155.6 C-55.4 -153.4 -49.8 -152.2 -44 -152.2" fill="none" stroke="${a}" stroke-width="3.2" stroke-linecap="round"/>
-        <path d="M-15.6 -156 C-15.6 -161.6 -28.8 -165 -44 -165 C-59 -165 -71.2 -161 -71.2 -156 C-71.2 -150.8 -58.2 -147.2 -44 -147.2 C-30.8 -147.2 -21.2 -150.4 -21.2 -155.2 C-21.2 -159.2 -31.6 -161.8 -44 -161.8 C-54.8 -161.8 -63.4 -158.9 -63.4 -155.5 C-63.4 -152.2 -54.2 -150 -44 -150 C-35.5 -150 -29.2 -152.3 -29.2 -155.3" fill="none" stroke="#18241e" stroke-opacity=".44" stroke-width="1.15" stroke-linecap="round"/>
-        <path d="M-70 -158 C-66 -163.5 -52 -166.5 -36 -166" fill="none" stroke="#fffaf0" stroke-opacity=".6" stroke-width="1.3" stroke-linecap="round"/>
-        <ellipse cx="-44" cy="-155.6" rx="6.2" ry="2.4" fill="#18241f" opacity=".76"/>
-        <ellipse cx="-44" cy="-155.2" rx="4.2" ry="1.4" fill="#0b110e" opacity=".75"/>
-
-        <!-- 오른쪽: 모서리 면취된 천연 코르크 요가 블록 2단 적층 -->
+        <!-- 오른쪽: 실물 비율(23x15x10cm)의 동일 규격 코르크 요가 블록 2단 적층 -->
         <g>
-          <!-- 아래 블록 -->
-          <path d="M12 -49 L25 -58 H89 L76 -49 Z" fill="url(#ym-cork-top-${bay.id})" stroke="#966a3c" stroke-opacity=".45" stroke-width=".9"/>
-          <path d="M76 -49 L89 -58 V-9 L76 0 Z" fill="#9a6e41" stroke="#6b4825" stroke-opacity=".45" stroke-width=".9"/>
-          <path d="M76 -49 L89 -58 V-52 L76 -43 Z" fill="#c79b6a" opacity=".4"/>
-          <path d="M76 -12 L89 -20 V-9 L76 0 Z" fill="#5e3d1d" opacity=".32"/>
-          <rect x="12" y="-49" width="64" height="49" rx="4.5" fill="url(#ym-cork-front-${bay.id})" stroke="#8e6337" stroke-opacity=".55" stroke-width="1"/>
-          <!-- 면취(베벨) 하이라이트 & 하단 접지 그늘 -->
-          <path d="M16 -47.4 H72" stroke="#fff0d2" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M13.6 -45 V-5" stroke="#f9e3be" stroke-opacity=".45" stroke-width="1.3" stroke-linecap="round"/>
-          <path d="M12.5 -7 H75.5 V-2.5 Q75.5 -.5 72 -.5 H16 Q12.5 -.5 12.5 -2.5 Z" fill="#6b4522" opacity=".34"/>
-          <!-- 레이저 각인 연꽃 만다라 엠블럼 -->
-          <g transform="translate(44 -23.5)" fill="none" stroke="#7c4e24" stroke-linecap="round" stroke-linejoin="round">
-            <circle r="13.5" stroke-opacity=".28" stroke-width=".9" stroke-dasharray="1.8 2.2"/>
-            <path d="M0 -9.5 C3.8 -5 3.8 1.5 0 6 C-3.8 1.5 -3.8 -5 0 -9.5 Z" stroke-opacity=".6" stroke-width="1.35"/>
-            <path d="M0 6 C-6.5 4.8 -10.8 -.5 -10.8 -6 C-5.5 -5 -2 -1 0 6 Z" stroke-opacity=".55" stroke-width="1.25"/>
-            <path d="M0 6 C6.5 4.8 10.8 -.5 10.8 -6 C5.5 -5 2 -1 0 6 Z" stroke-opacity=".55" stroke-width="1.25"/>
-            <path d="M-12 8.2 Q0 10.5 12 8.2" stroke-opacity=".45" stroke-width="1.1"/>
-            <circle cx="0" cy="-11.5" r="1.1" fill="#7c4e24" fill-opacity=".55" stroke="none"/>
+          <!-- 아래 블록 (74x28 납작한 브릭 비율) -->
+          <path d="M4 -28 L18 -38 H92 L78 -28 Z" fill="url(#ym-cork-top-${bay.id})" stroke="#966a3c" stroke-opacity=".45" stroke-width=".9"/>
+          <path d="M78 -28 L92 -38 V-10 L78 0 Z" fill="#9a6e41" stroke="#6b4825" stroke-opacity=".45" stroke-width=".9"/>
+          <path d="M78 -10 L92 -19 V-10 L78 0 Z" fill="#5b3a1a" opacity=".32"/>
+          <rect x="4" y="-28" width="74" height="28" rx="4" fill="url(#ym-cork-front-${bay.id})" stroke="#8e6337" stroke-opacity=".55" stroke-width="1"/>
+          <path d="M8 -26.5 H74" stroke="#fff0d2" stroke-opacity=".78" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M5.6 -24.5 V-4.5" stroke="#f9e3be" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M4.5 -5.5 H77.5 V-2 Q77.5 -.5 74 -.5 H8 Q4.5 -.5 4.5 -2 Z" fill="#6b4522" opacity=".32"/>
+          <!-- 아래 블록 중앙 미니멀 연꽃 음각 -->
+          <g transform="translate(41 -13.5)" fill="none" stroke="#7c4e24" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M0 -6.5 C2.8 -3.5 2.8 1 0 4.2 C-2.8 1 -2.8 -3.5 0 -6.5 Z" stroke-opacity=".58" stroke-width="1.2"/>
+            <path d="M0 4.2 C-4.8 3.4 -8 -.2 -8 -4.2 C-4 -3.5 -1.5 -.6 0 4.2 Z" stroke-opacity=".52" stroke-width="1.1"/>
+            <path d="M0 4.2 C4.8 3.4 8 -.2 8 -4.2 C4 -3.5 1.5 -.6 0 4.2 Z" stroke-opacity=".52" stroke-width="1.1"/>
+            <path d="M-9.5 5.6 H9.5" stroke-opacity=".4" stroke-width=".95"/>
           </g>
 
           <!-- 위 블록이 아래 블록 윗면에 드리우는 그림자 -->
-          <path d="M15 -49 L25 -55.5 H83 L74 -49 Z" fill="#4f2f12" opacity=".36"/>
+          <path d="M9 -28 L22 -36.5 H90 L79 -28 Z" fill="#4f2f12" opacity=".38"/>
 
-          <!-- 위 블록 (자연스럽게 2px 어긋나게 올림) -->
-          <g transform="translate(3 -50)">
-            <path d="M11 -35 L23 -43.5 H83 L71 -35 Z" fill="url(#ym-cork-top-${bay.id})" stroke="#966a3c" stroke-opacity=".45" stroke-width=".9"/>
-            <path d="M24 -42 H80" stroke="#fff5de" stroke-opacity=".65" stroke-width="1.2" stroke-linecap="round"/>
-            <path d="M71 -35 L83 -43.5 V-8.5 L71 0 Z" fill="#9c7043" stroke="#6b4825" stroke-opacity=".45" stroke-width=".9"/>
-            <path d="M71 -10 L83 -18 V-8.5 L71 0 Z" fill="#5b3a1a" opacity=".3"/>
-            <rect x="11" y="-35" width="60" height="35" rx="4.5" fill="url(#ym-cork-front-${bay.id})" stroke="#8e6337" stroke-opacity=".55" stroke-width="1"/>
-            <path d="M15 -33.4 H67" stroke="#fff2d6" stroke-opacity=".8" stroke-width="1.5" stroke-linecap="round"/>
-            <path d="M12.6 -31 V-4" stroke="#fae6c4" stroke-opacity=".48" stroke-width="1.3" stroke-linecap="round"/>
-            <path d="M11.5 -5.5 H70.5 V-2 Q70.5 -.5 67 -.5 H15 Q11.5 -.5 11.5 -2 Z" fill="#694320" opacity=".28"/>
-            <path d="M26 -17.5 H56" stroke="#85562a" stroke-opacity=".28" stroke-width="1.1" stroke-linecap="round"/>
+          <!-- 위 블록 (아래 블록과 완벽히 동일한 74x28 규격, 5px 살짝 어긋나게 적층) -->
+          <g transform="translate(5 -29)">
+            <path d="M4 -28 L18 -38 H92 L78 -28 Z" fill="url(#ym-cork-top-${bay.id})" stroke="#966a3c" stroke-opacity=".45" stroke-width=".9"/>
+            <path d="M19 -36.4 H88" stroke="#fff5de" stroke-opacity=".68" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M78 -28 L92 -38 V-10 L78 0 Z" fill="#9c7043" stroke="#6b4825" stroke-opacity=".45" stroke-width=".9"/>
+            <path d="M78 -10 L92 -19 V-10 L78 0 Z" fill="#5b3a1a" opacity=".28"/>
+            <rect x="4" y="-28" width="74" height="28" rx="4" fill="url(#ym-cork-front-${bay.id})" stroke="#8e6337" stroke-opacity=".55" stroke-width="1"/>
+            <path d="M8 -26.5 H74" stroke="#fff2d6" stroke-opacity=".8" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M5.6 -24.5 V-4.5" stroke="#fae6c4" stroke-opacity=".48" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M4.5 -5 H77.5 V-2 Q77.5 -.5 74 -.5 H8 Q4.5 -.5 4.5 -2 Z" fill="#694320" opacity=".28"/>
           </g>
-          <!-- 천연 코르크 입자 질감 -->
           ${corkPts}
         </g>`, 92);
     },
@@ -4683,11 +4651,17 @@
             <stop offset=".93" stop-color="#59370f"/>
             <stop offset="1" stop-color="#9e6d2c"/>
           </linearGradient>
-          <radialGradient id="sb-inside-${bay.id}" cx="38%" cy="32%" r="72%">
-            <stop offset="0" stop-color="#9c6c28"/>
-            <stop offset=".55" stop-color="#5d3b12"/>
-            <stop offset="1" stop-color="#362008"/>
-          </radialGradient>
+          <clipPath id="sbowl-inner-clip-${bay.id}">
+            <ellipse cx="-14" cy="-100" rx="57.5" ry="12.2"/>
+          </clipPath>
+          <linearGradient id="sb-inside-${bay.id}" x1="0" y1=".2" x2="1" y2=".5">
+            <stop offset="0" stop-color="#2a1605"/>
+            <stop offset=".26" stop-color="#4d2c0b"/>
+            <stop offset=".58" stop-color="#9e6d26"/>
+            <stop offset=".84" stop-color="#ecc676"/>
+            <stop offset=".95" stop-color="#c48f3e"/>
+            <stop offset="1" stop-color="#6b4316"/>
+          </linearGradient>
           <linearGradient id="sb-cushion-${bay.id}" x1="0" x2="1">
             <stop offset="0" stop-color="#5a2029"/>
             <stop offset=".26" stop-color="#963e4b"/>
@@ -4743,17 +4717,22 @@
           ${chasedBand}
         </g>
 
-        <!-- 싱잉볼 상단 베벨 림 & 선반 가공 내부 공명면 -->
+        <!-- 싱잉볼 상단 베벨 림 & 속이 깊게 빈 오목한 내부 (좌측 음영 -> 우측 내벽 반사광) -->
         <ellipse cx="-14" cy="-100" rx="62" ry="14.6" fill="#eed290" stroke="#6b4518" stroke-width="1.35"/>
-        <ellipse cx="-14" cy="-100" rx="56.5" ry="11.8" fill="url(#sb-inside-${bay.id})"/>
-        <!-- 선반 깎임 동심원 결 -->
-        <ellipse cx="-14" cy="-98.8" rx="49" ry="9.2" fill="none" stroke="#b8883c" stroke-opacity=".35" stroke-width="1"/>
-        <ellipse cx="-14" cy="-98" rx="37" ry="6.4" fill="none" stroke="#cfa052" stroke-opacity=".35" stroke-width=".95"/>
-        <ellipse cx="-14" cy="-97.4" rx="23" ry="3.8" fill="none" stroke="#e4be73" stroke-opacity=".32" stroke-width=".9"/>
-        <ellipse cx="-14" cy="-97" rx="10" ry="1.8" fill="#2c1705" opacity=".45"/>
-        <!-- 림 상단 강렬한 금속 스페큘러 광택 -->
+        <ellipse cx="-14" cy="-100" rx="57.5" ry="12.2" fill="url(#sb-inside-${bay.id})"/>
+        <g clip-path="url(#sbowl-inner-clip-${bay.id})">
+          <!-- 오목하게 아래로 깊어지는 바닥 구멍 음영 (차있는 액체 느낌이 아닌 텅 빈 깊이감) -->
+          <ellipse cx="-16" cy="-86" rx="44" ry="11.5" fill="#1e0f04" opacity=".78"/>
+          <ellipse cx="-14" cy="-82" rx="34" ry="9" fill="#0d0601" opacity=".68"/>
+          <!-- 좌상단 빛이 맞은편 오른쪽 내벽을 비추는 세로 금속 반사광 -->
+          <path d="M18 -113 C24 -105 23 -94 16 -86 H34 C41 -94 42 -105 34 -113 Z" fill="#fff5cc" opacity=".3"/>
+          <path d="M-72 -110 C-66 -97 -54 -89 -36 -86 H-72 Z" fill="#150a02" opacity=".55"/>
+          <!-- 뒤쪽 내벽 상단 경계 음영선 -->
+          <path d="M-69 -101 A57.5 12.2 0 0 1 41 -101" fill="none" stroke="#2c1706" stroke-opacity=".55" stroke-width="1.4"/>
+        </g>
+        <!-- 림 상단 날카로운 금속 스페큘러 광택 -->
         <path d="M-71 -103.5 A62 14.6 0 0 1 -22 -114.2" fill="none" stroke="#fff9e2" stroke-opacity=".85" stroke-width="2" stroke-linecap="round"/>
-        <path d="M-66 -94.5 Q-14 -82.5 38 -94.5" fill="none" stroke="#fff6d4" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M-66 -94.5 Q-14 -82.5 38 -94.5" fill="none" stroke="#fff6d4" stroke-opacity=".62" stroke-width="1.6" stroke-linecap="round"/>
 
         <!-- 오른쪽: 싱잉볼 곡면에 물리적으로 밀착해 기대어 놓은 원목·스웨이드 말렛 -->
         <g>
