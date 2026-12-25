@@ -3170,7 +3170,7 @@
 
       cabinets = [makeTower('left', leftX), makeTower('right', rightX)];
 
-      curtainBand = clamp(centerW * .036, 18, 28);
+      curtainBand = 0;
       const boardW = clamp(centerW * .255, 134, 192);
       const wallGap = clamp(centerW * .038, 18, 30);
       const availWinH = Math.max(210, deskTop - stageTop - 36);
@@ -3212,8 +3212,8 @@
         // 창문을 줄이고 [창문 | 책 나눔함 | 방명록]을 한 줄로. 선반 밑면과 방명록 밑면을 맞춘다
         const bw = clamp(centerW * .172, 82, 124), u = clamp(centerW * .216, 98, 158) / 182, plank = 204 * u;
         const g1 = clamp(centerW * .042, 14, 34), g2 = clamp(centerW * .042, 13, 34);
-        curtainBand = clamp(centerW * .028, 11, 20);
-        winOuterW = clamp(centerW - bw - plank - g1 - g2 - curtainBand * 2 - clamp(centerW * .06, 12, 60), 138, 252);
+        curtainBand = 0;
+        winOuterW = clamp(centerW - bw - plank - g1 - g2 - clamp(centerW * .06, 12, 60), 146, 276);
         winOuterH = clamp(Math.min(availWinH, winOuterW * 1.12), 176, 296);
         const winAll = winOuterW + curtainBand * 2, l = centerMid - (winAll + g1 + plank + g2 + bw) / 2;
         winTop = stageTop + Math.max(12, (deskTop - stageTop - winOuterH) * .30);
@@ -3307,10 +3307,10 @@
       mobLeftW = mobLeftR - mobLeftL;
       centerMid = (mobLeftL + mobLeftR) / 2;
 
-      // 좌측 상단: 커튼 창문 (ORBITAL)
-      curtainBand = clamp(mobLeftW * .062, 11, 18);
-      winOuterW = Math.max(130, mobLeftW - curtainBand * 2);
-      winOuterLeft = mobLeftL + curtainBand;
+      // 좌측 상단: 건축 창문 + 상단 린넨 로만 쉐이드 (ORBITAL)
+      curtainBand = 0;
+      winOuterW = Math.max(138, mobLeftW - 4);
+      winOuterLeft = mobLeftL + (mobLeftW - winOuterW) / 2;
       winTop = stageTop + 6;
       wh = clamp(Math.min(winOuterW * 1.0, (deskTop - winTop) * (isDecor ? .41 : .45)), isDecor ? 104 : 140, 214);
       ww = winOuterW - winFrame * 2;
@@ -3589,13 +3589,14 @@
       `<clipPath id="clip-${bay.id}"><rect x="${f(bay.x)}" y="${f(bay.y)}" width="${f(bay.w)}" height="${f(bay.h + 2)}"/></clipPath>`
     ).join('');
 
-    /* ── 창문 안 우주 (windowItem) ── */
-    const titlePx = wide && exBox ? clamp(ww * .092, 10.5, 22) : wide ? clamp(ww * .072, 20, 30) : clamp(ww * .102, 15, 22);
-    const pr = wide ? clamp(ww * .062, 18, 28) : clamp(ww * .086, 13, 21);
-    const sx = ww * .77, sy = wh * .27;
-    const rx = wide ? ww * .37 : ww * .29, ry = wide ? wh * .62 : wh * .60;
-    const orbitalX = exBox ? clamp(ww * .075, 7, compact ? 9 : 20) : compact ? 9 : 20;
-    const orbitalY = orbitalX + titlePx * .95;
+    /* ── 창문 안 우주 (windowItem) + 상단 접어 올린 린넨 로만 쉐이드 ── */
+    const shadeH = clamp(wh * (compact ? .155 : .145), compact ? 20 : 28, compact ? 30 : 44);
+    const titlePx = wide && exBox ? clamp(ww * .090, 10.5, 22) : wide ? clamp(ww * .072, 20, 30) : clamp(ww * .096, 14, 21);
+    const pr = wide ? clamp(ww * .066, 18, 29) : clamp(ww * .088, 13, 21);
+    const sx = ww * .76, sy = Math.max(shadeH + pr * 1.35, wh * .34);
+    const rx = wide ? ww * .35 : ww * .29, ry = wide ? wh * .65 : wh * .64;
+    const orbitalX = exBox ? clamp(ww * .075, 7, compact ? 9 : 18) : compact ? 9 : 18;
+    const orbitalY = shadeH + titlePx * 1.18;
     const paneLeftW = Math.max(exBox ? 34 : 58, (ww / 2 - winFrame * .45) - orbitalX - (exBox ? 9 : 6));
 
     const winTitle = windowItem ? windowItem.name : 'ORBITAL';
@@ -3603,68 +3604,119 @@
     const subTracking = compact ? '.065em' : '.11em';
     const orbitalLabel = `
       <text class="name sky-name" data-maxw="${f(paneLeftW)}" x="${f(orbitalX)}" y="${f(orbitalY)}" font-size="${f(titlePx)}" text-anchor="start">${esc(winTitle)}</text>
-      <text class="sky-sub" data-maxw="${f(paneLeftW)}" x="${f(orbitalX + 1)}" y="${f(orbitalY + clamp(titlePx * .64, 14, 20))}" font-size="${f(clamp(titlePx * .35, 8.5, 11))}" letter-spacing="${subTracking}" text-anchor="start">${esc(winSub)}</text>`;
+      <text class="sky-sub" data-maxw="${f(paneLeftW)}" x="${f(orbitalX + 1)}" y="${f(orbitalY + clamp(titlePx * .62, 13, 19))}" font-size="${f(clamp(titlePx * .34, 8.2, 10.8))}" letter-spacing="${subTracking}" text-anchor="start">${esc(winSub)}</text>`;
 
     let seed = 3327;
     const rand = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
+    const starTints = ['#fff7e8', '#fff7e8', '#dbeaff', '#ffe5b8'];
     const stars = [];
-    for (let i = 0; i < 44; i++) {
-      const x = 20 + rand() * (ww - 40);
-      const y = 16 + rand() * (wh - 32);
-      if (x < Math.min(240, ww * .42) && y < orbitalY + 26) continue;
-      if (Math.hypot(x - sx, y - sy) < pr * 1.85) continue;
-      stars.push(`<circle class="star" cx="${f(x)}" cy="${f(y)}" r="${f(.7 + rand() * 1.45)}" style="--dur:${f(3.2 + rand() * 4.2)}s;--delay:-${f(rand() * 7)}s"/>`);
+    for (let i = 0; i < 54; i++) {
+      const x = 14 + rand() * (ww - 28);
+      const y = shadeH + 10 + rand() * Math.max(20, wh - shadeH - 22);
+      if (x < Math.min(230, ww * .46) && y < orbitalY + 26) continue;
+      if (Math.hypot(x - sx, y - sy) < pr * 1.8) continue;
+      const tint = starTints[i % starTints.length];
+      const rad = .55 + rand() * 1.35;
+      stars.push(`<circle class="star" cx="${f(x)}" cy="${f(y)}" r="${f(rad)}" fill="${tint}" style="--dur:${f(3.0 + rand() * 4.4)}s;--delay:-${f(rand() * 7)}s"/>`);
     }
-    const extraStars = `
-      <path class="sparkle" d="M${f(ww * .58)} ${f(wh * .14)}v11M${f(ww * .58 - 5.5)} ${f(wh * .14 + 5.5)}h11" fill="none" stroke="#fff2d8" stroke-width="1.5" stroke-linecap="round"/>
-      <path class="sparkle" d="M${f(ww * .9)} ${f(wh * .64)}v9M${f(ww * .9 - 4.5)} ${f(wh * .64 + 4.5)}h9" fill="none" stroke="#fff2d8" stroke-width="1.3" stroke-linecap="round"/>`;
+    const flare = (cx, cy, s, op = .92) =>
+      `<path class="sparkle" d="M${f(cx)} ${f(cy - s)} Q${f(cx + s * .14)} ${f(cy - s * .14)} ${f(cx + s)} ${f(cy)} Q${f(cx + s * .14)} ${f(cy + s * .14)} ${f(cx)} ${f(cy + s)} Q${f(cx - s * .14)} ${f(cy + s * .14)} ${f(cx - s)} ${f(cy)} Q${f(cx - s * .14)} ${f(cy - s * .14)} ${f(cx)} ${f(cy - s)} Z" fill="#fff5de" opacity="${op}"/>`;
+    const extraStars =
+      flare(ww * .58, Math.max(shadeH + 18, wh * .22), compact ? 4.4 : 6.2, .92) +
+      flare(ww * .89, wh * .67, compact ? 3.8 : 5.2, .82) +
+      flare(ww * .16, wh * .78, compact ? 3.2 : 4.2, .72);
 
-    const ringBack = `<g transform="rotate(-18)"><ellipse rx="${f(pr * 1.82)}" ry="${f(pr * .41)}" fill="none" stroke="url(#ringGrad)" stroke-width="${f(pr * .085)}" opacity=".55"/><ellipse rx="${f(pr * 1.99)}" ry="${f(pr * .47)}" fill="none" stroke="#fff0d0" stroke-opacity=".2" stroke-width="1.2"/></g>`;
-    const ringFront = `<g transform="rotate(-18)"><path d="M${f(-pr * 1.82)} 0 A ${f(pr * 1.82)} ${f(pr * .41)} 0 0 0 ${f(pr * 1.82)} 0" fill="none" stroke="url(#ringGrad)" stroke-width="${f(pr * .095)}" stroke-linecap="round"/></g>`;
+    // ORBITAL 천체 궤도선 (행성을 감싸며 우주 깊이를 더하는 미세 궤도 아크 & 노드)
+    const orbitRx1 = Math.max(pr * 3.1, ww * .34);
+    const orbitRy1 = Math.max(pr * 1.35, wh * .16);
+    const orbitRx2 = orbitRx1 * 1.48;
+    const orbitRy2 = orbitRy1 * 1.52;
+    const orbitalGuides = `<g transform="translate(${f(sx)} ${f(sy)}) rotate(-19)" fill="none" pointer-events="none" style="opacity:calc(.34 + var(--star) * .48)">
+      <ellipse rx="${f(orbitRx1)}" ry="${f(orbitRy1)}" stroke="var(--sky-ink)" stroke-opacity=".20" stroke-width="1"/>
+      <ellipse rx="${f(orbitRx2)}" ry="${f(orbitRy2)}" stroke="var(--sky-ink)" stroke-opacity=".14" stroke-width=".9" stroke-dasharray="3.2 4.6"/>
+      <circle cx="${f(-orbitRx1 * .84)}" cy="${f(orbitRy1 * .54)}" r="2.2" fill="#ffe4a8" fill-opacity=".75"/>
+      <circle cx="${f(orbitRx1 * .62)}" cy="${f(-orbitRy1 * .78)}" r="1.6" fill="#cde3ff" fill-opacity=".68"/>
+      <path d="M${f(-orbitRx2 * .52)} ${f(orbitRy2 * .85)} l3 -3 l3 3 l-3 3 Z" fill="var(--sky-ink)" fill-opacity=".38"/>
+    </g>`;
+
+    const ringBack = `<g transform="rotate(-18)">
+      <ellipse rx="${f(pr * 1.88)}" ry="${f(pr * .42)}" fill="none" stroke="url(#ringGrad)" stroke-width="${f(pr * .11)}" opacity=".52"/>
+      <ellipse rx="${f(pr * 2.16)}" ry="${f(pr * .49)}" fill="none" stroke="#ffecc8" stroke-opacity=".24" stroke-width="${f(Math.max(1.2, pr * .045))}"/>
+      <path d="M${f(pr * .35)} ${f(-pr * .40)} A ${f(pr * 1.92)} ${f(pr * .43)} 0 0 1 ${f(pr * 1.88)} 0" fill="none" stroke="#0c1026" stroke-opacity=".42" stroke-width="${f(pr * .15)}"/>
+    </g>`;
+    const ringFront = `<g transform="rotate(-18)">
+      <path d="M${f(-pr * 1.88)} 0 A ${f(pr * 1.88)} ${f(pr * .42)} 0 0 0 ${f(pr * 1.88)} 0" fill="none" stroke="url(#ringGrad)" stroke-width="${f(pr * .115)}" stroke-linecap="round"/>
+      <path d="M${f(-pr * 2.16)} 0 A ${f(pr * 2.16)} ${f(pr * .49)} 0 0 0 ${f(pr * 2.16)} 0" fill="none" stroke="#fff3d6" stroke-opacity=".34" stroke-width="${f(Math.max(1.1, pr * .04))}" stroke-linecap="round"/>
+      <path d="M${f(-pr * 1.52)} ${f(pr * .18)} A ${f(pr * 1.88)} ${f(pr * .42)} 0 0 0 ${f(-pr * .15)} ${f(pr * .41)}" fill="none" stroke="#fff9e8" stroke-opacity=".48" stroke-width="${f(Math.max(1, pr * .032))}" stroke-linecap="round"/>
+    </g>`;
     const planet = `<g transform="translate(${f(sx)} ${f(sy)})">
-      <circle r="${f(pr * 2.65)}" fill="url(#planetHalo)"/>
+      <circle r="${f(pr * 2.75)}" fill="url(#planetHalo)"/>
       <g class="planet">
         ${ringBack}
         <circle r="${f(pr)}" fill="url(#planetFill)"/>
         <g clip-path="url(#planetClip)">
-          <ellipse cx="${f(pr * .08)}" cy="${f(-pr * .32)}" rx="${f(pr * 1.1)}" ry="${f(pr * .2)}" fill="#ffe1a2" opacity=".18" transform="rotate(-16)"/>
-          <ellipse cx="${f(-pr * .1)}" cy="${f(pr * .25)}" rx="${f(pr * 1.15)}" ry="${f(pr * .27)}" fill="#603259" opacity=".25" transform="rotate(-16)"/>
-          <ellipse cx="${f(-pr * .28)}" cy="${f(-pr * .37)}" rx="${f(pr * .48)}" ry="${f(pr * .2)}" fill="#fff8e8" opacity=".2" transform="rotate(-30 ${f(-pr * .28)} ${f(-pr * .37)})" filter="url(#softBlur)"/>
+          <ellipse cx="${f(pr * .06)}" cy="${f(-pr * .34)}" rx="${f(pr * 1.16)}" ry="${f(pr * .18)}" fill="#ffe6b0" opacity=".22" transform="rotate(-16)"/>
+          <ellipse cx="${f(-pr * .08)}" cy="${f(pr * .02)}" rx="${f(pr * 1.2)}" ry="${f(pr * .14)}" fill="#f29d63" opacity=".16" transform="rotate(-16)"/>
+          <ellipse cx="${f(-pr * .1)}" cy="${f(pr * .28)}" rx="${f(pr * 1.15)}" ry="${f(pr * .24)}" fill="#5a2c54" opacity=".28" transform="rotate(-16)"/>
+          <ellipse cx="${f(-pr * .30)}" cy="${f(-pr * .38)}" rx="${f(pr * .46)}" ry="${f(pr * .20)}" fill="#fffaf0" opacity=".26" transform="rotate(-30 ${f(-pr * .30)} ${f(-pr * .38)})" filter="url(#softBlur)"/>
           <circle r="${f(pr)}" fill="url(#planetShade)"/>
+          <path d="M${f(-pr * .78)} ${f(-pr * .54)} A${f(pr * .96)} ${f(pr * .96)} 0 0 1 ${f(pr * .32)} ${f(-pr * .90)}" fill="none" stroke="#fff6df" stroke-opacity=".45" stroke-width="${f(Math.max(1.2, pr * .055))}" stroke-linecap="round"/>
         </g>
         ${ringFront}
       </g>
     </g>`;
 
-    const glassLine = `<path d="M${f(ww * .11)} 0H${f(ww * .175)}L${f(ww * .06)} ${f(wh)}H0Z" fill="#fff" opacity=".042"/>` +
-      `<path d="M${f(ww * .22)} 0H${f(ww * .238)}L${f(ww * .122)} ${f(wh)}H${f(ww * .104)}Z" fill="#fff" opacity=".032"/>`;
-    const latch = `<g transform="translate(${f(ww / 2)} ${f(wh * .52)})">
-      <rect x="-6" y="-21" width="12" height="42" rx="6" fill="url(#latchGrad)"/>
-      <circle cy="-8" r="2.5" fill="#77644d"/><circle cy="8.5" r="2.5" fill="#77644d"/>
-    </g>`;
-
-    const curtainMarkup = (() => {
-      const cw = Math.max(10, curtainBand - (wide ? 4 : 2));
-      const cTop = winTop - 6;
-      const cBottom = wide ? Math.min(winTop + winOuterH + 4, deskTop - 10) : (winTop + winOuterH + 6);
-      const cH = Math.max(80, cBottom - cTop);
-      const sxScale = cw / 54;
-      const rodPad = wide ? 5 : 4;
-      const rodH = wide ? 5.5 : 4.5;
-      const finialR = wide ? 4.8 : 3.8;
-      const drape = (x, flip) => `<g transform="translate(${f(x)} ${f(cTop)}) scale(${f(flip * sxScale)} 1)">
-        <path d="M0 0 H54 C58 ${f(cH * .34)} 52 ${f(cH * .68)} 44 ${f(cH)} H4 C0 ${f(cH * .68)} 3 ${f(cH * .32)} 0 0 Z" fill="url(#curtainGrad)"/>
-        <path d="M15 4 C19 ${f(cH * .34)} 16 ${f(cH * .68)} 13 ${f(cH - 2)} M34 3 C38 ${f(cH * .34)} 34 ${f(cH * .68)} 29 ${f(cH - 2)}" fill="none" stroke="#6d5a48" stroke-opacity=".14" stroke-width="4.2"/>
-        <path d="M8 2 C11 ${f(cH * .34)} 8 ${f(cH * .66)} 6 ${f(cH - 3)}" fill="none" stroke="#fffaf0" stroke-opacity=".42" stroke-width="1.8"/>
-      </g>`;
+    // 상단 접어 올린 따뜻한 린넨 로만 쉐이드 + 우측 원목 태슬 당김줄
+    const romanShade = (() => {
+      const p1 = shadeH * .38;
+      const p2 = shadeH * .70;
+      const p3 = shadeH;
+      const cordX = ww - (compact ? 5.5 : 11);
+      const cordLen = clamp(wh * (compact ? .25 : .31), compact ? 28 : 42, compact ? 58 : 96);
+      const cordEndY = p3 + cordLen;
       return `<g pointer-events="none">
-        <rect x="${f(winOuterLeft - curtainBand - rodPad)}" y="${f(winTop - 11)}" width="${f(winOuterW + curtainBand * 2 + rodPad * 2)}" height="${f(rodH)}" rx="${f(rodH / 2)}" fill="url(#rodGrad)"/>
-        <circle cx="${f(winOuterLeft - curtainBand - rodPad)}" cy="${f(winTop - 11 + rodH / 2)}" r="${f(finialR)}" fill="#a27d55"/>
-        <circle cx="${f(winOuterLeft + winOuterW + curtainBand + rodPad)}" cy="${f(winTop - 11 + rodH / 2)}" r="${f(finialR)}" fill="#a27d55"/>
-        ${drape(winOuterLeft - curtainBand + (wide ? 2 : 1), 1)}
-        ${drape(winOuterLeft + winOuterW + curtainBand - (wide ? 2 : 1), -1)}
+        <!-- 쉐이드 아래 유리면에 떨어지는 부드러운 그림자 -->
+        <rect x="0" y="${f(p3 - 1)}" width="${f(ww)}" height="${f(compact ? 7 : 10)}" fill="#070d1c" opacity=".26"/>
+        <!-- 상단 월넛·황동 헤드레일 -->
+        <rect x="0" y="0" width="${f(ww)}" height="${f(compact ? 5.5 : 7)}" fill="#4d3423"/>
+        <rect x="0" y="${f(compact ? 4.5 : 6)}" width="${f(ww)}" height="1.2" fill="#cfa664" opacity=".55"/>
+        <!-- 1단 주름 -->
+        <path d="M0 ${f(compact ? 5.5 : 7)} H${f(ww)} V${f(p1)} Q${f(ww * .5)} ${f(p1 + 3.2)} 0 ${f(p1)} Z" fill="url(#romanShadeGrad)"/>
+        <path d="M0 ${f(p1)} Q${f(ww * .5)} ${f(p1 + 3.2)} ${f(ww)} ${f(p1)}" fill="none" stroke="#6c5947" stroke-opacity=".28" stroke-width="1.4"/>
+        <!-- 2단 주름 -->
+        <path d="M0 ${f(p1 - 1)} H${f(ww)} V${f(p2)} Q${f(ww * .5)} ${f(p2 + 3.6)} 0 ${f(p2)} Z" fill="url(#romanShadeGrad)"/>
+        <path d="M0 ${f(p1 + 1.5)} H${f(ww)}" fill="none" stroke="#fffdf7" stroke-opacity=".35" stroke-width="1"/>
+        <path d="M0 ${f(p2)} Q${f(ww * .5)} ${f(p2 + 3.6)} ${f(ww)} ${f(p2)}" fill="none" stroke="#635140" stroke-opacity=".32" stroke-width="1.5"/>
+        <!-- 3단 하단 주름 + 미세 스티치 헴라인 -->
+        <path d="M0 ${f(p2 - 1)} H${f(ww)} V${f(p3)} Q${f(ww * .5)} ${f(p3 + 3.2)} 0 ${f(p3)} Z" fill="url(#romanShadeGrad)"/>
+        <path d="M0 ${f(p2 + 1.5)} H${f(ww)}" fill="none" stroke="#fffdf7" stroke-opacity=".38" stroke-width="1"/>
+        <path d="M0 ${f(p3 - 2.6)} Q${f(ww * .5)} ${f(p3 + .4)} ${f(ww)} ${f(p3 - 2.6)}" fill="none" stroke="#99846d" stroke-opacity=".34" stroke-width=".9" stroke-dasharray="3 2.6"/>
+        <path d="M0 ${f(p3)} Q${f(ww * .5)} ${f(p3 + 3.2)} ${f(ww)} ${f(p3)}" fill="none" stroke="#594737" stroke-opacity=".38" stroke-width="1.4"/>
+        <!-- 우측 미세 당김줄 & 원목·황동 구슬 태슬 -->
+        <path d="M${f(cordX)} ${f(p3 + 1)} V${f(cordEndY)}" stroke="#e9dcc4" stroke-opacity=".75" stroke-width="${compact ? 1.2 : 1.5}" stroke-linecap="round"/>
+        <circle cx="${f(cordX)}" cy="${f(cordEndY + 2)}" r="${compact ? 2.2 : 2.8}" fill="url(#brass)" stroke="#684a22" stroke-width=".7"/>
+        <path d="M${f(cordX - (compact ? 2.4 : 3.2))} ${f(cordEndY + 4.5)} Q${f(cordX)} ${f(cordEndY + (compact ? 11 : 14))} ${f(cordX + (compact ? 2.4 : 3.2))} ${f(cordEndY + 4.5)} Z" fill="#7c5438" stroke="#3f2718" stroke-width=".7"/>
       </g>`;
     })();
+
+    const glassLine = `<path d="M${f(ww * .11)} 0H${f(ww * .18)}L${f(ww * .06)} ${f(wh)}H0Z" fill="#fff" opacity=".045"/>` +
+      `<path d="M${f(ww * .225)} 0H${f(ww * .246)}L${f(ww * .126)} ${f(wh)}H${f(ww * .106)}Z" fill="#fff" opacity=".032"/>` +
+      `<rect x="0" y="0" width="${f(ww)}" height="${f(wh)}" fill="none" stroke="#08101c" stroke-opacity=".28" stroke-width="3"/>`;
+
+    // 건축용 황동 에스파뇰레트 창문 손잡이 (알약형 제거 -> 베벨 백플레이트 + L자 황동 레버)
+    const latch = `<g transform="translate(${f(ww / 2)} ${f(wh * .54)})" pointer-events="none">
+      <rect x="-4.5" y="-17.5" width="10" height="36" rx="2.8" fill="#0d0805" opacity=".24"/>
+      <rect x="-5" y="-18" width="10" height="35" rx="2.6" fill="url(#latchGrad)" stroke="#7c5e34" stroke-width=".9"/>
+      <rect x="-3.4" y="-16.4" width="6.8" height="31.8" rx="1.6" fill="none" stroke="#fff4d2" stroke-opacity=".42" stroke-width=".7"/>
+      <circle cx="0" cy="-12.5" r="1.25" fill="#6b4e27"/>
+      <circle cx="0" cy="12" r="1.25" fill="#6b4e27"/>
+      <!-- L자 곡선 황동 레버 -->
+      <circle cx="0" cy="-2" r="3.6" fill="#9a7540" stroke="#624620" stroke-width=".8"/>
+      <path d="M0 -2 C2.8 -2 4.2 0 4 4 L3.4 15.5 C3.3 17.5 1.8 18.8 0 18.8 C-1.8 18.8 -2.8 17.5 -2.6 15.5 L-2.2 3 C-2.1 0 -1.5 -2 0 -2 Z" fill="url(#brass)" stroke="#624620" stroke-width=".8"/>
+      <path d="M-.4 1 V14.5" stroke="#fff3ce" stroke-opacity=".68" stroke-width="1" stroke-linecap="round"/>
+    </g>`;
+
+    const curtainMarkup = '';
 
     const shelfMarkup = cabinets.map(renderCabinet).join('');
 
@@ -3914,6 +3966,10 @@
       <linearGradient id="frameGrad" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#f2eadb"/><stop offset="1" stop-color="#d7cbb8"/></linearGradient>
       <linearGradient id="sillGrad" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#d6cab6"/></linearGradient>
       <linearGradient id="curtainGrad" x1="0" x2="1"><stop offset="0" stop-color="#e5dccb"/><stop offset=".48" stop-color="#fbf5e8"/><stop offset="1" stop-color="#d5cab7"/></linearGradient>
+      <linearGradient id="romanShadeGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#faf3e6"/><stop offset=".55" stop-color="#ede2cf"/><stop offset="1" stop-color="#d7c8b0"/></linearGradient>
+      <linearGradient id="rocketHull" x1="0" x2="1"><stop offset="0" stop-color="#fffdf8"/><stop offset=".38" stop-color="#f3eadb"/><stop offset=".75" stop-color="#cfc5b6"/><stop offset="1" stop-color="#8f8982"/></linearGradient>
+      <linearGradient id="rocketNose" x1="0" x2="1"><stop offset="0" stop-color="#f07855"/><stop offset=".52" stop-color="#cf4e34"/><stop offset="1" stop-color="#8c2e1f"/></linearGradient>
+      <linearGradient id="milkyWay" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7c9bff" stop-opacity="0"/><stop offset=".35" stop-color="#9cb5ff" stop-opacity=".14"/><stop offset=".55" stop-color="#f5d4b0" stop-opacity=".12"/><stop offset=".85" stop-color="#997cff" stop-opacity=".08"/><stop offset="1" stop-color="#7c9bff" stop-opacity="0"/></linearGradient>
       <linearGradient id="rodGrad" x2="0" y2="1"><stop offset="0" stop-color="#b58d5c"/><stop offset="1" stop-color="#684b31"/></linearGradient>
       <linearGradient id="latchGrad" x1="0" x2="1"><stop offset="0" stop-color="#d2b27c"/><stop offset=".5" stop-color="#f3dbae"/><stop offset="1" stop-color="#a78555"/></linearGradient>
       <linearGradient id="shelfFrame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#866246"/><stop offset=".52" stop-color="#634632"/><stop offset="1" stop-color="#473022"/></linearGradient>
@@ -3938,7 +3994,6 @@
       ${clipDefs}
       ${deskClipDefs}
       <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#bcd4ff" stop-opacity=".08"/><stop offset=".48" stop-color="#fff3d9" stop-opacity=".64"/><stop offset="1" stop-color="#fff8e7" stop-opacity=".26"/></linearGradient>
-      <linearGradient id="rocketHull" x1="0" x2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#f7ead6"/><stop offset="1" stop-color="#bdb8b0"/></linearGradient>
       <linearGradient id="beam" x1="0" y1="0" x2=".38" y2="1"><stop offset="0" stop-color="#ffe8ad" stop-opacity=".34"/><stop offset=".55" stop-color="#ffe3a0" stop-opacity=".13"/><stop offset="1" stop-color="#ffe3a0" stop-opacity=".01"/></linearGradient>
       <radialGradient id="lampHalo"><stop offset="0" stop-color="#ffe3a0" stop-opacity=".5"/><stop offset=".5" stop-color="#ffd98e" stop-opacity=".15"/><stop offset="1" stop-color="#ffd98e" stop-opacity="0"/></radialGradient>
       <linearGradient id="lampGreen" x1="0" x2="1"><stop offset="0" stop-color="#31584c"/><stop offset=".48" stop-color="#23463d"/><stop offset="1" stop-color="#152e2b"/></linearGradient>
@@ -3976,43 +4031,81 @@
 
     <a class="sky" data-site="${esc(windowItem ? windowItem.id : 'orbital')}" href="${esc(windowItem ? windowItem.href : '#')}"${windowItem && windowItem.target ? ` target="${esc(windowItem.target)}"` : ''}${windowItem && windowItem.rel ? ` rel="${esc(windowItem.rel)}"` : ''} aria-label="${esc(windowItem ? windowItem.ariaLabel : 'ORBITAL')}">
       <g transform="translate(${f(wx)} ${f(wy)})">
-        <rect x="${f(-winFrame + 5)}" y="${f(-winFrame + 9)}" width="${f(ww + winFrame * 2)}" height="${f(wh + winFrame * 2)}" rx="${winFrame + 2}" fill="#070e16" opacity=".24" filter="url(#softBlur)"/>
-        <rect x="${-winFrame}" y="${-winFrame}" width="${f(ww + winFrame * 2)}" height="${f(wh + winFrame * 2)}" rx="5" fill="url(#frameGrad)"/>
-        <rect x="${-winFrame}" y="${-winFrame}" width="${f(ww + winFrame * 2)}" height="${f(wh + winFrame * 2)}" rx="5" fill="none" stroke="#fffaf0" stroke-opacity=".36" stroke-width="1.2"/>
+        <!-- 벽면 그림자 & 입체 건축 창틀(외부 몰딩 + 코너 마이터 + 내부 깊이 음영) -->
+        <rect x="${f(-winFrame + 4)}" y="${f(-winFrame + 8)}" width="${f(ww + winFrame * 2)}" height="${f(wh + winFrame * 2 + 4)}" rx="6" fill="#070e16" opacity=".28" filter="url(#softBlur)"/>
+        <rect x="${-winFrame}" y="${-winFrame}" width="${f(ww + winFrame * 2)}" height="${f(wh + winFrame * 2)}" rx="4.5" fill="url(#frameGrad)" stroke="#b6a791" stroke-opacity=".55" stroke-width="1"/>
+        <rect x="${f(-winFrame + 1.4)}" y="${f(-winFrame + 1.4)}" width="${f(ww + winFrame * 2 - 2.8)}" height="${f(wh + winFrame * 2 - 2.8)}" rx="3.2" fill="none" stroke="#fffdf7" stroke-opacity=".62" stroke-width="1.2"/>
+        <!-- 창틀 4모서리 마이터 이음선 -->
+        <g stroke="#b8a892" stroke-opacity=".42" stroke-width="1">
+          <path d="M${-winFrame} ${-winFrame} L0 0 M${f(ww + winFrame)} ${-winFrame} L${f(ww)} 0 M${-winFrame} ${f(wh + winFrame)} L0 ${f(wh)} M${f(ww + winFrame)} ${f(wh + winFrame)} L${f(ww)} ${f(wh)}"/>
+        </g>
+        <!-- 안쪽 창틀 리세스(창이 벽 안쪽으로 들어간 깊이감) -->
+        <rect x="-2.5" y="-2.5" width="${f(ww + 5)}" height="${f(wh + 5)}" rx="2.5" fill="#9c8e7a"/>
         <g clip-path="url(#pane)">
           <rect width="${f(ww)}" height="${f(wh)}" fill="url(#sky)"/>
           <g class="nebula">
-            <circle cx="${f(ww * .26)}" cy="${f(wh * .36)}" r="${f(ww * .42)}" fill="url(#nebulaA)"/>
-            <circle cx="${f(ww * .8)}" cy="${f(wh * .72)}" r="${f(ww * .27)}" fill="url(#nebulaB)"/>
+            <path d="M${f(-ww * .1)} ${f(wh * .92)} L${f(ww * .95)} ${f(-wh * .08)} L${f(ww * 1.18)} ${f(wh * .18)} L${f(ww * .16)} ${f(wh * 1.12)} Z" fill="url(#milkyWay)"/>
+            <circle cx="${f(ww * .26)}" cy="${f(wh * .42)}" r="${f(ww * .44)}" fill="url(#nebulaA)"/>
+            <circle cx="${f(ww * .82)}" cy="${f(wh * .72)}" r="${f(ww * .30)}" fill="url(#nebulaB)"/>
           </g>
-          <g class="stars" fill="#fff6e6" style="opacity:var(--star)">${stars.join('')}${extraStars}</g>
+          ${orbitalGuides}
+          <g class="stars" style="opacity:var(--star)">${stars.join('')}${extraStars}</g>
           ${planet}
           <g class="lift">
-            <path class="trail" fill="url(#trailGrad)" opacity=".7"/>
+            <path class="trail" fill="url(#trailGrad)" opacity=".72"/>
+            <!-- 세련된 레트로-아키텍처 우주선 (패널 라인·황동 창틀·리브 벨 노즐) -->
             <g class="rocket">
               <g class="thrust">
-                <path class="flame-outer" d="M-9 28Q-11 46-5 55Q0 64 0 69Q3 54 8 43L9 28Z" fill="#ff9f4c" opacity=".86"/>
-                <path class="flame" d="M-5 28Q-4 43 0 52Q4 41 5 28Z" fill="#fff2ad"/>
+                <path class="flame-outer" d="M-8.5 29 C-11 45 -6 57 0 70 C6 57 11 45 8.5 29 Z" fill="#f58a3d" opacity=".82"/>
+                <path class="flame" d="M-5 29 C-5.5 42 -2.5 51 0 58 C2.5 51 5.5 42 5 29 Z" fill="#fff2b5"/>
+                <path d="M-2.2 29 C-2 37 -1 42 0 46 C1 42 2 37 2.2 29 Z" fill="#ffffff" opacity=".9"/>
               </g>
-              <path d="M-15-2L-33 32Q-17 26-11 16Z" fill="#a83c2c"/>
-              <path d="M15-2L33 32Q17 26 11 16Z" fill="#d05a33"/>
-              <path d="M0-69C23-46 24-3 14 27Q7 34 0 33Q-7 34-14 27C-24-3-23-46 0-69Z" fill="url(#rocketHull)"/>
-              <path d="M0-69C13-53 18-31 14 26Q8 32 0 32Z" fill="#8a8c8c" opacity=".2"/>
-              <path d="M0-69C9-58 14-46 17-33Q0-41-17-33C-14-46-9-58 0-69Z" fill="#df5b3a"/>
-              <path d="M-16 22Q0 15 16 22L12 33Q0 38-12 33Z" fill="#1e3b51"/>
-              <circle cy="-11" r="10.2" fill="#162d45" stroke="#d3e4d8" stroke-width="2.4"/>
-              <circle cx="-2.5" cy="-13" r="3" fill="#bdebe3" opacity=".86"/>
-              <path d="M-10-30Q0-36 10-30" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+              <!-- 좌/우 스웹트 에어로 날개 (금속 리딩엣지 + 입체 명암) -->
+              <path d="M-12.5 2 C-22 10 -29 22 -30 33 L-18 25 C-14.5 22 -12 18 -10.5 14 Z" fill="#8c3024" stroke="#5c1e16" stroke-width=".8"/>
+              <path d="M-12.5 3 C-21 11 -27 21 -28.5 30" fill="none" stroke="#e89a7e" stroke-opacity=".42" stroke-width="1.2" stroke-linecap="round"/>
+              <path d="M12.5 2 C22 10 29 22 30 33 L18 25 C14.5 22 12 18 10.5 14 Z" fill="#cf5236" stroke="#7d2b1d" stroke-width=".8"/>
+              <path d="M12.5 3 C21 11 27 21 28.5 30" fill="none" stroke="#ffd2b8" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>
+              <!-- 슬림 테이퍼드 메탈 동체 -->
+              <path d="M0 -68 C15 -48 18.5 -10 12.5 23 L-12.5 23 C-18.5 -10 -15 -48 0 -68 Z" fill="url(#rocketHull)" stroke="#6c655c" stroke-opacity=".55" stroke-width=".9"/>
+              <!-- 버밀리온 노즈콘 + 금속 광택 -->
+              <path d="M0 -68 C8.5 -56 12.8 -44 14.8 -33 Q0 -38.5 -14.8 -33 C-12.8 -44 -8.5 -56 0 -68 Z" fill="url(#rocketNose)"/>
+              <path d="M-3 -62 C-7.5 -53 -10.5 -44 -11.8 -35.5" fill="none" stroke="#ffd8c4" stroke-opacity=".58" stroke-width="1.6" stroke-linecap="round"/>
+              <!-- 동체 좌측 스페큘러 광택 & 리벳 패널 밴드 -->
+              <path d="M-10.5 -28 C-12.5 -10 -12 6 -9.5 20" fill="none" stroke="#ffffff" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/>
+              <path d="M-14.5 -32.8 Q0 -38 14.5 -32.8" fill="none" stroke="#5b3d30" stroke-opacity=".42" stroke-width="1.1"/>
+              <path d="M-15.4 5 Q0 1.2 15.4 5" fill="none" stroke="#7c756b" stroke-opacity=".42" stroke-width="1"/>
+              <path d="M-14.2 12.5 Q0 9.4 14.2 12.5" fill="none" stroke="#c95438" stroke-opacity=".72" stroke-width="2.2"/>
+              <!-- 하단 티타늄 스커트 & 벨 엔진 노즐 -->
+              <path d="M-12.8 20 Q0 16.5 12.8 20 L10.2 28.5 Q0 31.5 -10.2 28.5 Z" fill="#233749" stroke="#13212e" stroke-width=".8"/>
+              <path d="M-7.5 28 L-9.5 33.5 Q0 35.8 9.5 33.5 L7.5 28 Z" fill="#182735" stroke="#4d6275" stroke-width=".7"/>
+              <path d="M-6 31.5 Q0 33 6 31.5" fill="none" stroke="#ffb86c" stroke-opacity=".65" stroke-width="1.4"/>
+              <!-- 중앙 수직 도살 핀(입체감) -->
+              <path d="M0 10 L-2.4 26 H2.4 Z" fill="#b8422c"/>
+              <path d="M0 10 L-1.8 26 H0 Z" fill="#e87958" opacity=".7"/>
+              <!-- 황동 베젤 관측창 & 보조 텔레메트리 창 -->
+              <circle cy="-14" r="9.2" fill="#13263a" stroke="url(#brass)" stroke-width="2.6"/>
+              <circle cy="-14" r="7.4" fill="none" stroke="#091522" stroke-width="1"/>
+              <path d="M-4.8 -17.8 A6 6 0 0 1 2.8 -19.2" fill="none" stroke="#b8ecff" stroke-opacity=".82" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="2.6" cy="-11.2" r="1.3" fill="#ffe2a8" opacity=".55"/>
+              <circle cy="1.2" r="2.7" fill="#183148" stroke="url(#brass)" stroke-width="1.1"/>
+              <circle cx="-.8" cy=".5" r=".8" fill="#bfefff" opacity=".8"/>
             </g>
           </g>
           ${glassLine}
           ${orbitalLabel}
-          <rect x="${f(ww / 2 - winFrame * .45)}" y="0" width="${f(winFrame * .9)}" height="${f(wh)}" fill="url(#frameGrad)"/>
-          <rect x="${f(ww / 2 - winFrame * .45 - 4)}" y="0" width="4" height="${f(wh)}" fill="#061124" opacity=".11"/>
+          <!-- 중앙 창살(멀리언) + 좌/우 유리면 음영 -->
+          <rect x="${f(ww / 2 - winFrame * .42 - 3.5)}" y="0" width="3.5" height="${f(wh)}" fill="#061020" opacity=".16"/>
+          <rect x="${f(ww / 2 + winFrame * .42)}" y="0" width="2.5" height="${f(wh)}" fill="#061020" opacity=".09"/>
+          <rect x="${f(ww / 2 - winFrame * .42)}" y="0" width="${f(winFrame * .84)}" height="${f(wh)}" fill="url(#frameGrad)"/>
+          <path d="M${f(ww / 2 - winFrame * .42 + 1.2)} 0 V${f(wh)}" stroke="#fffdf7" stroke-opacity=".58" stroke-width="1.1"/>
+          <path d="M${f(ww / 2 + winFrame * .42 - .8)} 0 V${f(wh)}" stroke="#a89882" stroke-opacity=".55" stroke-width="1"/>
+          ${romanShade}
         </g>
         ${latch}
-        <rect x="${f(-winFrame - (compact ? 8 : 14))}" y="${f(wh + winFrame - 3)}" width="${f(ww + winFrame * 2 + (compact ? 16 : 28))}" height="${compact ? 8 : 10}" rx="4" fill="url(#sillGrad)"/>
-        <rect x="${f(-winFrame - (compact ? 8 : 14))}" y="${f(wh + winFrame + (compact ? 5 : 7))}" width="${f(ww + winFrame * 2 + (compact ? 16 : 28))}" height="3" rx="1.5" fill="#061019" opacity=".22"/>
+        <!-- 3D 건축 창턱(Sill): 상단 광택 + 하단 베벨 + 벽면 그림자 -->
+        <rect x="${f(-winFrame - (compact ? 7 : 13))}" y="${f(wh + winFrame + (compact ? 5 : 7))}" width="${f(ww + winFrame * 2 + (compact ? 14 : 26))}" height="5" rx="2.5" fill="#061019" opacity=".26"/>
+        <rect x="${f(-winFrame - (compact ? 7 : 13))}" y="${f(wh + winFrame - 3)}" width="${f(ww + winFrame * 2 + (compact ? 14 : 26))}" height="${compact ? 9 : 11}" rx="3.5" fill="url(#sillGrad)" stroke="#b3a48e" stroke-opacity=".55" stroke-width=".9"/>
+        <path d="M${f(-winFrame - (compact ? 5 : 10))} ${f(wh + winFrame - 1.4)} H${f(ww + winFrame + (compact ? 5 : 10))}" stroke="#fffdf8" stroke-opacity=".75" stroke-width="1.3" stroke-linecap="round"/>
         <rect class="ring" x="${-winFrame - 4}" y="${-winFrame - 4}" width="${f(ww + winFrame * 2 + 8)}" height="${f(wh + winFrame * 2 + 8)}" rx="7"/>
       </g>
     </a>
