@@ -121,54 +121,91 @@
     return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
   }
 
-  function extractDominantColorFromCanvas(canvas) {
+  function extractCoverPaletteFromCanvas(canvas) {
     try {
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) return null;
+      if (!ctx) return [];
       const { width, height } = canvas;
       const data = ctx.getImageData(0, 0, width, height).data;
       const buckets = new Map();
-      let sumR = 0, sumG = 0, sumB = 0, totalPx = 0;
+      let whiteCount = 0, darkCount = 0, totalPx = 0;
+      let darkR = 0, darkG = 0, darkB = 0;
 
       for (let i = 0; i < data.length; i += 4) {
         if (data[i + 3] < 180) continue;
         const r = data[i], g = data[i + 1], b = data[i + 2];
-        sumR += r; sumG += g; sumB += b; totalPx++;
+        totalPx++;
         const max = Math.max(r, g, b), min = Math.min(r, g, b);
         const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
         const sat = max === 0 ? 0 : (max - min) / max;
-        // 지나치게 하얀 여백이나 완전 검정 테두리는 대표 책등 색에서 감점
-        if (lum > 236 && sat < 0.14) continue;
-        if (lum < 16 && sat < 0.18) continue;
 
-        const key = `${Math.round(r / 24)}-${Math.round(g / 24)}-${Math.round(b / 24)}`;
-        const weight = 0.55 + sat * 1.65;
+        if (lum > 224 && sat < 0.16) {
+          whiteCount++;
+          continue;
+        }
+        if (lum < 36 && sat < 0.24) {
+          darkCount++;
+          darkR += r; darkG += g; darkB += b;
+        }
+
+        const key = `${Math.round(r / 28)}-${Math.round(g / 28)}-${Math.round(b / 28)}`;
         let entry = buckets.get(key);
         if (!entry) {
-          entry = { score: 0, r: 0, g: 0, b: 0, n: 0 };
+          entry = { r: 0, g: 0, b: 0, n: 0, satSum: 0 };
           buckets.set(key, entry);
         }
-        entry.score += weight;
-        entry.r += r; entry.g += g; entry.b += b; entry.n++;
+        entry.r += r; entry.g += g; entry.b += b; entry.n++; entry.satSum += sat;
       }
 
-      let best = null;
-      for (const entry of buckets.values()) {
-        if (!best || entry.score > best.score) best = entry;
+      if (!totalPx) return [];
+
+      const palette = [];
+      const rgbList = [];
+      const pushColor = (r, g, b) => {
+        const rr = Math.max(0, Math.min(255, Math.round(r)));
+        const gg = Math.max(0, Math.min(255, Math.round(g)));
+        const bb = Math.max(0, Math.min(255, Math.round(b)));
+        for (const prev of rgbList) {
+          const dist = Math.hypot(prev[0] - rr, prev[1] - gg, prev[2] - bb);
+          if (dist < 46) return false;
+        }
+        rgbList.push([rr, gg, bb]);
+        palette.push(rgbToHex(rr, gg, bb));
+        return true;
+      };
+
+      // 1순위: 표지 전체 면적의 대부분이 흰색/어두운 배경이면 실제 책등처럼 그 배경색을 우선 추천
+      if (whiteCount / totalPx >= 0.42) {
+        pushColor(242, 238, 230); // 깔끔한 종이 미색 화이트 (#f2eee6)
+      } else if (darkCount / totalPx >= 0.48 && darkCount > 0) {
+        pushColor(Math.max(28, darkR / darkCount), Math.max(26, darkG / darkCount), Math.max(28, darkB / darkCount));
       }
-      if (best && best.n > 0) {
-        return rgbToHex(best.r / best.n, best.g / best.n, best.b / best.n);
+
+      // 2순위: 면적 + 적당한 채도 순으로 표지 속 대표/포인트 컬러 최대 4개 추출
+      const ranked = [...buckets.values()].map(e => {
+        const avgSat = e.satSum / e.n;
+        return {
+          r: e.r / e.n,
+          g: e.g / e.n,
+          b: e.b / e.n,
+          score: e.n * (0.75 + avgSat * 0.9)
+        };
+      }).sort((a, b) => b.score - a.score);
+
+      for (const c of ranked) {
+        if (palette.length >= 4) break;
+        pushColor(c.r, c.g, c.b);
       }
-      if (totalPx > 0) {
-        return rgbToHex(sumR / totalPx, sumG / totalPx, sumB / totalPx);
-      }
+
+      if (!palette.length && whiteCount > 0) pushColor(242, 238, 230);
+      return palette;
     } catch (_) {}
-    return null;
+    return [];
   }
 
-  function extractColorFromCoverUrl(url) {
+  function extractPaletteFromCoverUrl(url) {
     return new Promise(resolve => {
-      if (!url) return resolve(null);
+      if (!url) return resolve([]);
       const img = new Image();
       if (/^https?:\/\//i.test(url)) img.crossOrigin = 'anonymous';
       img.onload = () => {
@@ -177,14 +214,14 @@
           canvas.width = 28;
           canvas.height = 40;
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          if (!ctx) return resolve(null);
+          if (!ctx) return resolve([]);
           ctx.drawImage(img, 0, 0, 28, 40);
-          resolve(extractDominantColorFromCanvas(canvas));
+          resolve(extractCoverPaletteFromCanvas(canvas));
         } catch (_) {
-          resolve(null);
+          resolve([]);
         }
       };
-      img.onerror = () => resolve(null);
+      img.onerror = () => resolve([]);
       img.src = url;
     });
   }
@@ -280,13 +317,14 @@
           if (!ctx) return reject(new Error('캔버스를 초기화할 수 없습니다.'));
           ctx.drawImage(img, 0, 0, w, h);
 
-          // 대표 책등 색 추출용 소형 캔버스
+          // 대표 책등 색 & 포인트 팔레트 추출용 소형 캔버스
           const sampleCanvas = document.createElement('canvas');
           sampleCanvas.width = 28;
           sampleCanvas.height = 40;
           const sctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
           if (sctx) sctx.drawImage(img, 0, 0, 28, 40);
-          const color = extractDominantColorFromCanvas(sampleCanvas);
+          const palette = extractCoverPaletteFromCanvas(sampleCanvas);
+          const color = palette[0] || null;
 
           const tryEncode = (mime, q) => {
             try {
@@ -327,7 +365,7 @@
             return reject(new Error('이미지가 너무 커서 압축에 실패했습니다. 표지 검색이나 URL 입력을 이용해 주세요.'));
           }
           const kb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
-          resolve({ dataUrl, color, kb });
+          resolve({ dataUrl, color, palette, kb });
         } catch (err) {
           reject(err);
         }
@@ -397,6 +435,40 @@
     let currentCover = '';
     let urlTimer = 0;
 
+    // 표지 추출 추천 색 칩 컨테이너 (힌트 아래에 자동 삽입)
+    const paletteBarEl = document.createElement('div');
+    paletteBarEl.className = 'sbe-cover-palette';
+    paletteBarEl.hidden = true;
+    if (hintEl && hintEl.parentElement) {
+      hintEl.insertAdjacentElement('afterend', paletteBarEl);
+    }
+
+    const renderExtractedPalette = palette => {
+      paletteBarEl.innerHTML = '';
+      if (!Array.isArray(palette) || !palette.length) {
+        paletteBarEl.hidden = true;
+        return;
+      }
+      const lbl = document.createElement('span');
+      lbl.className = 'sbe-cover-pal-label';
+      lbl.textContent = '표지 추천 색:';
+      paletteBarEl.append(lbl);
+      for (const hex of palette) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'ss-accent-dot sbe-cover-pal-dot';
+        dot.style.background = hex;
+        dot.title = `책등 색 ${hex} 적용`;
+        dot.setAttribute('aria-label', `표지 추천 책등 색 ${hex}`);
+        dot.addEventListener('click', () => {
+          if (typeof onColorExtracted === 'function') onColorExtracted(hex);
+          setHint(`표지 색(${hex})을 책등 색으로 적용했어요`);
+        });
+        paletteBarEl.append(dot);
+      }
+      paletteBarEl.hidden = false;
+    };
+
     const setHint = (msg, isError = false) => {
       if (!hintEl) return;
       hintEl.textContent = msg || '표지를 넣으면 책등 대표 색상을 자동으로 맞춰드립니다';
@@ -424,11 +496,12 @@
       previewEl.append(img);
     };
 
-    const applyColorFromUrl = async url => {
-      const col = await extractColorFromCoverUrl(url);
-      if (col && currentCover === url) {
-        if (typeof onColorExtracted === 'function') onColorExtracted(col);
-        setHint('표지에서 대표 책등 색을 자동 추출했어요 · 원하면 위에서 직접 바꿀 수 있어요');
+    const applyColorFromUrl = async (url, applyFirst = true) => {
+      const palette = await extractPaletteFromCoverUrl(url);
+      if (palette.length && currentCover === url) {
+        renderExtractedPalette(palette);
+        if (applyFirst && typeof onColorExtracted === 'function') onColorExtracted(palette[0]);
+        if (applyFirst) setHint('표지 대표 색을 책등에 적용했어요 · 다른 표지 색도 눌러볼 수 있어요');
       }
     };
 
@@ -441,9 +514,12 @@
           ? '직접 업로드된 표지 이미지가 적용됨 (URL 입력 시 대체)'
           : '표지 이미지 URL (선택 · 아래 버튼으로 검색/업로드)';
       }
-      if (resultsEl && !clean) {
-        resultsEl.hidden = true;
-        resultsEl.innerHTML = '';
+      if (!clean) {
+        renderExtractedPalette([]);
+        if (resultsEl) {
+          resultsEl.hidden = true;
+          resultsEl.innerHTML = '';
+        }
       }
       renderPreview();
       if (customHint) setHint(customHint);
@@ -455,8 +531,8 @@
       } else {
         setHint('');
       }
-      if (autoColor && clean && /^https?:\/\//i.test(clean)) {
-        applyColorFromUrl(clean);
+      if (clean && (autoColor || clean.startsWith('data:'))) {
+        applyColorFromUrl(clean, autoColor);
       }
     };
 
@@ -496,7 +572,7 @@
         if (!file) return;
         setHint('표지 이미지를 최적화하고 대표 색상을 추출하는 중...');
         try {
-          const { dataUrl, color, kb } = await compressCoverFile(file);
+          const { dataUrl, color, palette, kb } = await compressCoverFile(file);
           if (color && typeof onColorExtracted === 'function') onColorExtracted(color);
           if (resultsEl) { resultsEl.hidden = true; resultsEl.innerHTML = ''; }
           setCover(
@@ -504,6 +580,7 @@
             color ? `압축 완료 (${kb}KB) · 표지 대표 책등 색이 자동 적용되었어요` : `표지 업로드 완료 (${kb}KB)`,
             false
           );
+          if (Array.isArray(palette) && palette.length) renderExtractedPalette(palette);
         } catch (err) {
           setHint(err.message || '이미지 처리에 실패했습니다.', true);
         }
