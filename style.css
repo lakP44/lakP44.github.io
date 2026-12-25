@@ -39,6 +39,9 @@
   --glass-border:rgba(255,248,234,.14);
   --glass-hover:rgba(255,248,234,.12);
   --card-bg:rgba(255,248,234,.04);
+  --card-hover-bg:rgba(255,248,234,.11);
+  --card-active-bg:rgba(255,236,198,.18);
+  --card-active-ring:0 0 0 2px rgba(232,182,108,.34),0 8px 24px rgba(0,0,0,.32);
   --card-border:rgba(255,248,234,.12);
   --star:1;
   --serif:Hahmlet,"Noto Serif KR",Batang,serif;
@@ -566,9 +569,219 @@ body::after{
 #desk .shelf-item{
   animation:bayFade .36s var(--ease) both
 }
+#desk[data-turn-dir="next"] .shelf-item,
+#desk[data-turn-dir="next"] .shelf-decor-item{
+  animation:baySlideNext .3s var(--ease) both
+}
+#desk[data-turn-dir="prev"] .shelf-item,
+#desk[data-turn-dir="prev"] .shelf-decor-item{
+  animation:baySlidePrev .3s var(--ease) both
+}
 @keyframes bayFade{
   from{opacity:0;transform:translateY(5px)}
   to{opacity:1;transform:translateY(0)}
+}
+@keyframes baySlideNext{
+  from{opacity:0;transform:translateX(14px)}
+  to{opacity:1;transform:translateX(0)}
+}
+@keyframes baySlidePrev{
+  from{opacity:0;transform:translateX(-14px)}
+  to{opacity:1;transform:translateX(0)}
+}
+
+/* 모바일 책장 하단 < 01 / 02 > 페이지 컨트롤 */
+#desk .mob-pager-btn{
+  cursor:pointer;
+  outline:none;
+  -webkit-tap-highlight-color:transparent
+}
+#desk .mob-pager-btn .mob-pager-hover{
+  transition:opacity .18s ease
+}
+#desk .mob-pager-btn:hover .mob-pager-hover,
+#desk .mob-pager-btn:focus-visible .mob-pager-hover,
+#desk .mob-pager-btn:active .mob-pager-hover{
+  opacity:.24
+}
+#desk .mob-pager-label{
+  fill:#fff7e8;
+  font-family:var(--sans);
+  font-weight:700;
+  letter-spacing:.06em;
+  font-variant-numeric:tabular-nums;
+  user-select:none
+}
+.studio-stage.is-mobile-preview{
+  min-height:100vh;
+  background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--wall1) 52%,#0c1217),color-mix(in srgb,var(--wall2) 94%,#070b0f))
+}
+.studio-stage.is-mobile-preview .studio-mount{
+  display:flex;
+  justify-content:center
+}
+.studio-stage.is-mobile-preview #desk{
+  border-radius:0 0 22px 22px;
+  box-shadow:0 24px 60px rgba(3,7,11,.46),0 0 0 1px rgba(255,248,234,.14)
+}
+
+/* ── PC Hover Glass Tooltip & Mobile Tap Preview Card ───────────────── */
+.studio-tooltip{
+  position:fixed;
+  z-index:48;
+  top:0;
+  left:0;
+  max-width:272px;
+  padding:11px 13px 12px;
+  border-radius:14px;
+  border:1px solid var(--glass-border);
+  background:var(--glass);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  box-shadow:0 14px 36px rgba(4,9,13,.24);
+  color:var(--ink);
+  pointer-events:none;
+  opacity:0;
+  will-change:transform,opacity;
+  transition:opacity .15s ease
+}
+.studio-tooltip[hidden]{display:none}
+.studio-tooltip.is-open{opacity:1}
+.st-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:3px
+}
+.st-eyebrow{
+  font:700 9.5px/1.1 var(--sans);
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--accent)
+}
+.st-hint{
+  flex:none;
+  font:600 10px/1 var(--sans);
+  color:var(--ink-muted)
+}
+.st-title{
+  display:block;
+  font:700 13.5px/1.3 var(--serif);
+  letter-spacing:-.015em;
+  color:var(--ink)
+}
+.st-desc{
+  margin:4px 0 0;
+  font:400 12px/1.5 var(--sans);
+  color:var(--ink-muted)
+}
+
+.studio-preview{
+  position:fixed;
+  z-index:49;
+  left:0;
+  right:0;
+  bottom:0;
+  display:flex;
+  justify-content:center;
+  padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));
+  pointer-events:none;
+  opacity:0;
+  transform:translateY(18px);
+  transition:opacity .22s ease,transform .26s var(--ease)
+}
+.studio-preview[hidden]{display:none}
+.studio-preview.is-open{
+  opacity:1;
+  transform:translateY(0)
+}
+.sp-card{
+  pointer-events:auto;
+  width:min(440px,100%);
+  padding:11px 14px 13px;
+  border-radius:18px;
+  border:1px solid var(--glass-border);
+  background:var(--glass);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  box-shadow:0 16px 42px rgba(3,8,12,.32);
+  color:var(--ink)
+}
+.sp-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:4px
+}
+.sp-eyebrow{
+  font:700 10px/1 var(--sans);
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--accent)
+}
+.sp-close{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:24px;
+  height:24px;
+  padding:0;
+  border-radius:50%;
+  border:1px solid var(--card-border);
+  background:var(--card-bg);
+  color:var(--ink-muted);
+  font:600 15px/1 var(--sans);
+  cursor:pointer;
+  transition:background-color .16s ease,color .16s ease
+}
+.sp-close:hover,
+.sp-close:active{
+  background:var(--glass-hover);
+  color:var(--ink)
+}
+.sp-body{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px
+}
+.sp-copy{
+  flex:1;
+  min-width:0
+}
+.sp-title{
+  display:block;
+  font:700 15px/1.25 var(--serif);
+  letter-spacing:-.015em;
+  color:var(--ink)
+}
+.sp-desc{
+  margin:4px 0 0;
+  font:400 12.5px/1.48 var(--sans);
+  color:var(--ink-muted)
+}
+.sp-cta{
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  height:36px;
+  padding:0 14px;
+  border-radius:999px;
+  background:var(--accent);
+  color:var(--accent-ink);
+  text-decoration:none;
+  font:700 12px/1 var(--sans);
+  white-space:nowrap;
+  box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 32%,transparent);
+  transition:opacity .16s ease,transform .16s var(--ease)
+}
+.sp-cta:hover,
+.sp-cta:active{
+  opacity:.92;
+  transform:translateY(-1px)
 }
 
 /* ── SVG Interactive States ─────────────────────────────────────────── */
@@ -2290,7 +2503,9 @@ body.is-decorating{
   user-select:none;
   -webkit-user-select:none
 }
-body.is-decorating .studio-dock{
+body.is-decorating .studio-dock,
+body.is-decorating .studio-tooltip,
+body.is-decorating .studio-preview{
   display:none
 }
 body.is-decorating .works-section,
@@ -2385,6 +2600,36 @@ body.is-decorating .site-footer{
   color:var(--accent);
   font:700 11px/1 var(--sans);
   white-space:nowrap
+}
+.sd-view-switch{
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  padding:2px;
+  border-radius:999px;
+  border:1px solid var(--card-border);
+  background:var(--card-bg)
+}
+.sd-view-btn{
+  height:24px;
+  padding:0 10px;
+  border:0;
+  border-radius:999px;
+  background:transparent;
+  color:var(--ink-muted);
+  font:700 11px/1 var(--sans);
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background-color .16s ease,color .16s ease
+}
+.sd-view-btn:hover:not(.is-active){
+  color:var(--ink);
+  background:var(--glass-hover)
+}
+.sd-view-btn.is-active{
+  background:var(--accent);
+  color:var(--accent-ink)
 }
 .sd-hud-status{
   font:500 12px/1.2 var(--sans);
@@ -2580,6 +2825,7 @@ body.is-decorating .site-footer{
   border:1px solid var(--card-border);
   background:var(--card-bg)
 }
+.sd-mob-pager[hidden]{display:none!important}
 .sd-desk-switcher{
   display:none;
   align-items:center;
@@ -3048,7 +3294,7 @@ body.is-decorating .site-footer{
 }
 .sb-card.is-book-drag-over{
   border-color:var(--accent);
-  background:color-mix(in srgb,var(--accent) 14%,transparent);
+  background:var(--card-active-bg);
   box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 32%,transparent)
 }
 .sb-spine-title{
@@ -3083,15 +3329,20 @@ body.is-decorating .site-footer{
   border:1px solid var(--card-border);
   background:var(--card-bg);
   cursor:pointer;
-  transition:border-color .18s ease,background-color .18s ease,transform .18s var(--ease)
+  transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease,transform .18s var(--ease)
 }
 .sb-card:hover{
-  border-color:color-mix(in srgb,var(--ink) 26%,transparent);
-  background:var(--glass-hover)
+  border-color:color-mix(in srgb,var(--accent) 44%,var(--card-border));
+  background:var(--card-hover-bg)
 }
 .sb-card.is-highlighted{
   border-color:var(--accent);
-  background:color-mix(in srgb,var(--accent) 14%,transparent)
+  background:var(--card-active-bg);
+  box-shadow:var(--card-active-ring);
+  transform:translateY(-1px)
+}
+.sb-card.is-highlighted .sb-card-comment{
+  opacity:1
 }
 .sb-card-bar{
   flex:none;
@@ -3367,18 +3618,18 @@ body.is-decorating .site-footer{
   padding:8px 10px;
   border-radius:10px;
   border:1px solid var(--card-border);
-  background:rgba(255,250,240,.03);
+  background:var(--card-bg);
   color:var(--ink);
   text-align:left;
   cursor:pointer;
   transition:background .15s ease,border-color .15s ease
 }
 .sbp-pick-row:hover{
-  background:rgba(255,250,240,.08)
+  background:var(--card-hover-bg)
 }
 .sbp-pick-row.is-picked{
-  border-color:color-mix(in srgb,var(--accent) 62%,transparent);
-  background:color-mix(in srgb,var(--accent) 12%,transparent)
+  border-color:var(--accent);
+  background:var(--card-active-bg)
 }
 .sbp-check{
   flex:none;
@@ -3518,14 +3769,15 @@ body.is-decorating .site-footer{
 }
 .sbe-row.is-editing{
   border-color:var(--accent);
-  background:color-mix(in srgb,var(--accent) 14%,transparent)
+  background:var(--card-active-bg);
+  box-shadow:var(--card-active-ring)
 }
 .sbe-row.is-book-sortable{cursor:grab}
 .sbe-row.is-book-sortable:active{cursor:grabbing}
 .sbe-row.is-dragging{opacity:.35}
 .sbe-row.is-book-drag-over{
   border-color:var(--accent);
-  background:color-mix(in srgb,var(--accent) 14%,transparent);
+  background:var(--card-active-bg);
   box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 32%,transparent)
 }
 .sbe-swatch{
@@ -3593,6 +3845,7 @@ body.is-decorating .site-footer{
   .sd-mob-pager{display:inline-flex}
   .sd-desk-switcher{display:inline-flex}
   .sd-slot-badge{display:none}
+  .sd-slot-badge.is-always-visible{display:inline-flex}
 }
 @media (max-width:860px){
   .brand-role{display:none}
@@ -3656,10 +3909,14 @@ body.is-decorating .site-footer{
     top:58px;
     width:calc(100vw - 16px);
     padding:6px 8px 6px 10px;
-    gap:6px
+    gap:6px;
+    flex-wrap:wrap;
+    border-radius:16px
   }
+  .sd-hud-badge{display:none}
   .sd-hud-status{display:none}
-  .sd-hud-btn{height:28px;padding:0 9px;font-size:11px}
+  .sd-view-btn{height:24px;padding:0 8px;font-size:10.5px}
+  .sd-hud-btn{height:28px;padding:0 8px;font-size:11px}
   .sd-hud-btn.sd-hist-btn{min-width:28px;padding:0 7px;font-size:14px}
   .sd-hud-save{padding:0 12px}
   .sd-dock{

@@ -18,6 +18,25 @@
   const timeLabelEl = document.getElementById('timeLabel');
   const lampToggleBtn = document.getElementById('lampToggle');
 
+  // PC 호버 글래스 툴팁 & 모바일 첫 탭 하단 미리보기 카드 DOM
+  const tooltipEl = document.getElementById('studioTooltip');
+  const stEyebrowEl = document.getElementById('stEyebrow');
+  const stHintEl = document.getElementById('stHint');
+  const stTitleEl = document.getElementById('stTitle');
+  const stDescEl = document.getElementById('stDesc');
+
+  const previewEl = document.getElementById('studioPreviewSheet');
+  const spEyebrowEl = document.getElementById('spEyebrow');
+  const spTitleEl = document.getElementById('spTitle');
+  const spDescEl = document.getElementById('spDesc');
+  const spCtaLinkEl = document.getElementById('spCtaLink');
+  const spCtaTextEl = document.getElementById('spCtaText');
+  const spCloseBtn = document.getElementById('spCloseBtn');
+
+  let activeTipTarget = null;
+  let previewSiteId = null;
+  let lastPointerType = '';
+
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const f = v => Number(v).toFixed(2);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -90,6 +109,10 @@
   const shelfItems = siteList.filter(item => item !== windowItem && item !== deskItem);
 
   let shelfPage = 0;
+  let mobilePage = 0;
+  let mobileTurnDir = 0;
+  let mobileShelfBounds = null;
+  let lastSwipeAt = 0;
   let pendingShelfPage = null;
   let guestbookCount = null;
   let customSlots = null;
@@ -106,10 +129,14 @@
     active: false,
     selectedKey: 'left-1-0',
     hoverKey: null,
-    mobileGroup: 0
+    mobileGroup: 0,
+    editView: 'pc'
   };
 
   const DESK_SLOT_KEYS = ['desk-0', 'desk-1', 'desk-2'];
+  const MOBILE_ROW_COUNT = 4;
+  const MOBILE_SLOT_KEYS = ['m-0', 'm-1', 'm-2', 'm-3'];
+  const MOBILE_DESK_KEY = 'm-desk';
 
   const STUDIO_SLOT_META = [
     { key: 'left-0-0',  bayId: 'left-0',  subIdx: 0, label: '좌 상단 · 좌' },
@@ -129,29 +156,100 @@
     { key: 'desk-2',    bayId: 'desk-2',  subIdx: 2, label: '책상 · 우',   isDesk: true }
   ];
 
+  const MOBILE_SLOT_META = [
+    { key: 'm-0',    bayId: 'mob-0',    subIdx: 0, label: '모바일 1단', isMobile: true },
+    { key: 'm-1',    bayId: 'mob-1',    subIdx: 0, label: '모바일 2단', isMobile: true },
+    { key: 'm-2',    bayId: 'mob-2',    subIdx: 0, label: '모바일 3단', isMobile: true },
+    { key: 'm-3',    bayId: 'mob-3',    subIdx: 0, label: '모바일 4단', isMobile: true },
+    { key: 'm-desk', bayId: 'desk-mob', subIdx: 0, label: '모바일 책상', isMobile: true, isDesk: true }
+  ];
+
   const STUDIO_DISPLAY_ORDER = [
     'left-1-0', 'left-1-1', 'right-1-0', 'right-1-1',
     'left-2-0', 'left-2-1', 'right-2-0', 'right-2-1',
     'left-0-0', 'left-0-1', 'right-0-0', 'right-0-1'
   ];
   const MAX_SHELF_PAGES = 24;
-  // 1페이지는 기존 저장 데이터와 호환되도록 기본 키를 쓰고, 2페이지부터는 페이지 전용 키를 쓴다.
-  const pageSlotKey = (pageIndex, baseKey) => pageIndex > 0 ? `p${pageIndex + 1}:${baseKey}` : baseKey;
+  const isMobileSlotKey = key => /^(?:mp\d+:)?m-(?:[0-3]|desk)$/.test(String(key || ''));
+  const isDeskSlotKey = key => DESK_SLOT_KEYS.includes(key) || key === MOBILE_DESK_KEY;
   const baseSlotKey = key => {
-    const m = /^p(\d+):(.+)$/.exec(String(key || ''));
+    const m = /^(?:m?p)(\d+):(.+)$/.exec(String(key || ''));
     return m ? m[2] : String(key || '');
   };
-  function getShelfPageCount(slots) {
-    const raw = slots && Number(slots._shelfPageCount);
+  // 1페이지는 기존 저장 데이터와 호환되도록 기본 키를 쓰고, 2페이지부터는 페이지 전용 키를 쓴다.
+  const pageSlotKey = (pageIndex, baseKey, mode) => {
+    const cleanBase = baseSlotKey(baseKey);
+    if (isDeskSlotKey(cleanBase)) return cleanBase;
+    const isMob = mode === 'mobile' || isMobileSlotKey(cleanBase);
+    if (isMob) return pageIndex > 0 ? `mp${pageIndex + 1}:${cleanBase}` : cleanBase;
+    return pageIndex > 0 ? `p${pageIndex + 1}:${cleanBase}` : cleanBase;
+  };
+  function getShelfPageCount(slots, mode = 'pc') {
+    const prop = mode === 'mobile' ? '_mobilePageCount' : '_shelfPageCount';
+    const raw = slots && Number(slots[prop]);
     return Number.isFinite(raw) ? clamp(Math.floor(raw), 1, MAX_SHELF_PAGES) : 1;
   }
-  function getAllSlotKeys(slots) {
-    const keys = STUDIO_SLOT_META.map(m => m.key);
-    const pageCount = getShelfPageCount(slots);
-    for (let page = 1; page < pageCount; page++) {
-      for (const baseKey of STUDIO_DISPLAY_ORDER) keys.push(pageSlotKey(page, baseKey));
+  function getAllSlotKeys(slots, mode = 'all') {
+    const keys = [];
+    if (mode === 'all' || mode === 'pc') {
+      for (const m of STUDIO_SLOT_META) keys.push(m.key);
+      const pageCount = getShelfPageCount(slots, 'pc');
+      for (let page = 1; page < pageCount; page++) {
+        for (const baseKey of STUDIO_DISPLAY_ORDER) keys.push(pageSlotKey(page, baseKey, 'pc'));
+      }
+    }
+    if (mode === 'all' || mode === 'mobile') {
+      for (const m of MOBILE_SLOT_META) keys.push(m.key);
+      const mobCount = getShelfPageCount(slots, 'mobile');
+      for (let page = 1; page < mobCount; page++) {
+        for (const baseKey of MOBILE_SLOT_KEYS) keys.push(pageSlotKey(page, baseKey, 'mobile'));
+      }
     }
     return keys;
+  }
+
+  function cloneSlotForMobile(cfg, targetKey) {
+    if (!cfg || typeof cfg !== 'object') return null;
+    const copy = JSON.parse(JSON.stringify(cfg));
+    if (!copy.id || String(copy.id).startsWith('slot-')) {
+      copy.id = `slot-${targetKey}`;
+    }
+    return copy;
+  }
+
+  function seedMobileFromPc(slotsObj) {
+    if (!slotsObj || typeof slotsObj !== 'object') return slotsObj;
+    // 기존 모바일 키 정리
+    for (const k of Object.keys(slotsObj)) {
+      if (isMobileSlotKey(k)) delete slotsObj[k];
+    }
+    const pcPageCount = getShelfPageCount(slotsObj, 'pc');
+    const collected = [];
+    for (let page = 0; page < pcPageCount; page++) {
+      const topBooks = ['left-0-0', 'right-0-0'].filter(baseKey => {
+        const cfg = slotsObj[pageSlotKey(page, baseKey, 'pc')];
+        return cfg && (WIDE_ROW_OBJECTS.has(cfg.object) || (BOOKSHELF_OBJECTS.has(cfg.object) && Array.isArray(cfg.books) && cfg.books.length > 0));
+      });
+      const order = [...topBooks, ...STUDIO_DISPLAY_ORDER.filter(k => !topBooks.includes(k))];
+      for (const baseKey of order) {
+        const cfg = slotsObj[pageSlotKey(page, baseKey, 'pc')];
+        if (cfg) collected.push(cfg);
+      }
+    }
+    const mobPages = clamp(Math.max(1, Math.ceil(collected.length / MOBILE_ROW_COUNT)), 1, MAX_SHELF_PAGES);
+    for (let p = 0; p < mobPages; p++) {
+      for (let r = 0; r < MOBILE_ROW_COUNT; r++) {
+        const mk = pageSlotKey(p, MOBILE_SLOT_KEYS[r], 'mobile');
+        const src = collected[p * MOBILE_ROW_COUNT + r] || null;
+        slotsObj[mk] = src ? cloneSlotForMobile(src, mk) : null;
+      }
+    }
+    const deskSrc = slotsObj['desk-1'] || slotsObj['desk-0'] || slotsObj['desk-2'] || null;
+    slotsObj[MOBILE_DESK_KEY] = (deskSrc && !WIDE_ROW_OBJECTS.has(deskSrc.object))
+      ? cloneSlotForMobile(deskSrc, MOBILE_DESK_KEY)
+      : null;
+    slotsObj._mobilePageCount = mobPages;
+    return slotsObj;
   }
 
   const BOOKSHELF_OBJECTS = new Set(['bookshelf', 'widebookshelf']);
@@ -223,6 +321,7 @@
     if (!out['right-2-1']) out['right-2-1'] = { object: 'speaker', name: '', href: '', note: '', accent: '#e5ba68' };
     Object.assign(out, buildDefaultDeskSlots());
     out._shelfPageCount = 1;
+    seedMobileFromPc(out);
     return out;
   }
 
@@ -449,6 +548,39 @@
     const managedWorks = normalizeWorksList(raw && raw._works);
     if (managedWorks !== null) out._works = managedWorks;
     out._shelfPageCount = shelfPageCount;
+
+    // 모바일 독립 배치: 저장된 모바일 키가 있으면 정규화하고, 기존(레거시) 데이터는 PC 소품을 4칸씩 자동 초기 분배
+    const hasStoredMobile = Boolean(
+      raw && typeof raw === 'object' && (
+        raw._mobilePageCount !== undefined ||
+        Object.prototype.hasOwnProperty.call(raw, MOBILE_DESK_KEY) ||
+        Object.keys(raw).some(k => isMobileSlotKey(k))
+      )
+    );
+    if (hasStoredMobile) {
+      let mobilePageCount = 1;
+      const rawMobPages = Number(raw._mobilePageCount);
+      if (raw._mobilePageCount !== undefined && Number.isFinite(rawMobPages)) {
+        mobilePageCount = clamp(Math.floor(rawMobPages), 1, MAX_SHELF_PAGES);
+      } else {
+        for (const key of Object.keys(raw)) {
+          const match = /^mp(\d+):/.exec(key);
+          if (match) mobilePageCount = Math.max(mobilePageCount, Math.min(MAX_SHELF_PAGES, Number(match[1]) || 1));
+        }
+      }
+      for (let page = 0; page < mobilePageCount; page++) {
+        for (const baseKey of MOBILE_SLOT_KEYS) {
+          const key = pageSlotKey(page, baseKey, 'mobile');
+          out[key] = normalizeSlotConfig(raw[key], key);
+        }
+      }
+      const mobDeskCfg = normalizeSlotConfig(raw[MOBILE_DESK_KEY], MOBILE_DESK_KEY);
+      out[MOBILE_DESK_KEY] = (mobDeskCfg && !WIDE_ROW_OBJECTS.has(mobDeskCfg.object)) ? mobDeskCfg : null;
+      out._mobilePageCount = mobilePageCount;
+    } else {
+      seedMobileFromPc(out);
+    }
+
     return out;
   }
 
@@ -843,6 +975,11 @@
     set('--glass-border', isLightWall ? 'rgba(18,30,26,.16)' : 'rgba(255,248,234,.15)');
     set('--glass-hover', isLightWall ? 'rgba(18,30,26,.09)' : 'rgba(255,248,234,.12)');
     set('--card-bg', isLightWall ? 'rgba(255,252,245,.52)' : 'rgba(255,248,234,.045)');
+    set('--card-hover-bg', isLightWall ? 'rgba(255,253,247,.76)' : 'rgba(255,248,234,.11)');
+    set('--card-active-bg', isLightWall ? 'rgba(255,252,242,.95)' : 'rgba(255,236,198,.18)');
+    set('--card-active-ring', isLightWall
+      ? '0 0 0 2px rgba(214,148,72,.30), 0 8px 22px rgba(20,32,28,.12)'
+      : '0 0 0 2px rgba(232,182,108,.34), 0 8px 24px rgba(0,0,0,.32)');
     set('--card-border', isLightWall ? 'rgba(18,30,26,.14)' : 'rgba(255,248,234,.12)');
     set('--wall', wall1);
 
@@ -886,16 +1023,9 @@
     dockLinks.clear();
 
     if (isCompact) {
-      if (dockEl.parentElement) dockEl.parentElement.hidden = totalPages <= 1;
-      if (totalPages <= 1) return;
-      const explore = document.createElement('a');
-      explore.className = 'dock-item dock-explore';
-      explore.href = '#works';
-      explore.setAttribute('aria-label', `Selected Works 전체 ${allWorksList.length}개 작품 보기`);
-      explore.innerHTML = `<span class="dock-explore-label">Selected Works</span>` +
-        `<span class="dock-badge">${String(allWorksList.length).padStart(2, '0')}</span>` +
-        `<span class="dock-down" aria-hidden="true">↓</span>`;
-      dockEl.append(explore);
+      // 모바일은 책장 바로 아래에 전용 < 01 / 02 > 페이지 전환 컨트롤이 있으므로 하단 중복 도크를 숨긴다.
+      if (dockEl.parentElement) dockEl.parentElement.hidden = true;
+      return;
     } else {
       if (dockEl.parentElement) dockEl.parentElement.hidden = false;
       for (const s of visibleItems) {
@@ -908,14 +1038,32 @@
         a.setAttribute('aria-label', s.ariaLabel);
         a.innerHTML = `<span class="dock-num">${esc(s.num)}</span><span>${esc(s.name)}</span><span class="dock-arrow" aria-hidden="true">↗</span>`;
 
-        const activate = () => {
+        const activate = e => {
           setActiveSite(s.id);
           deskMotion.play(s.id);
+          if (e && (e.type === 'focus' || e.pointerType === 'mouse' || e.pointerType === 'pen')) {
+            const meta = resolveSiteMeta(s.id, s);
+            showTooltip(a, {
+              eyebrow: meta.eyebrow,
+              title: meta.title,
+              desc: meta.desc || '클릭해 프로젝트를 열어보세요.',
+              hint: '↗'
+            }, e.type === 'focus' ? null : e);
+          }
         };
-        const deactivate = () => setActiveSite(null);
+        const deactivate = () => {
+          setActiveSite(null);
+          hideTooltip(a);
+        };
         a.addEventListener('pointerenter', activate);
+        a.addEventListener('pointermove', e => {
+          if (activeTipTarget === a && (e.pointerType === 'mouse' || e.pointerType === 'pen')) {
+            positionTooltip(e.clientX, e.clientY);
+          }
+        });
         a.addEventListener('pointerleave', deactivate);
-        a.addEventListener('focus', activate);
+        a.addEventListener('pointerdown', () => hideTooltip());
+        a.addEventListener('focus', e => { if (a.matches(':focus-visible')) activate(e); });
         a.addEventListener('blur', deactivate);
         dockEl.append(a);
         dockLinks.set(s.id, a);
@@ -972,6 +1120,170 @@
       a.classList.toggle('is-active', a.dataset.site === activeId);
     }
   }
+
+  /* ── PC 호버 글래스 툴팁 & 모바일 첫 탭 하단 미리보기 카드 ─────────── */
+  function resolveSiteMeta(siteId, hint) {
+    const hintHref = hint && hint.href ? normHref(hint.href) : '';
+    const matched = allWorksList.find(w => w.id === siteId)
+      || (hintHref && allWorksList.find(w => normHref(w.href) === hintHref))
+      || siteList.find(w => w.id === siteId)
+      || (hintHref && siteList.find(w => normHref(w.href) === hintHref))
+      || null;
+    const href = (hint && hint.href) || (matched && matched.href) || '#';
+    const isExt = /^https?:\/\//i.test(href);
+    const ctaNode = matched && matched.el && matched.el.querySelector('.work-cta');
+    const ctaRaw = ctaNode ? ctaNode.textContent.replace('↗', '').trim() : '';
+    const cta = ctaRaw || (isExt ? '방문하기' : '열기');
+    const target = (hint && hint.target) || (matched && matched.target) || (isNewTabLink(href) ? '_blank' : '');
+    const rel = (hint && hint.rel) || (matched && matched.rel) || (target === '_blank' ? 'noopener noreferrer' : '');
+    return {
+      id: siteId,
+      eyebrow: (hint && hint.category) || (matched && matched.category) || 'PROJECT',
+      title: (hint && hint.name) || (matched && matched.name) || (hint && hint.ariaLabel) || '',
+      desc: (hint && (hint.desc || hint.note)) || (matched && matched.desc) || '',
+      cta,
+      href,
+      target,
+      rel
+    };
+  }
+
+  function positionTooltip(clientX, clientY, anchorEl = null) {
+    if (!tooltipEl || tooltipEl.hidden) return;
+    const margin = 12;
+    const rect = tooltipEl.getBoundingClientRect();
+    const tw = rect.width || 240;
+    const th = rect.height || 76;
+    let x, y;
+    if (anchorEl) {
+      const ar = anchorEl.getBoundingClientRect();
+      x = ar.left + ar.width / 2 - tw / 2;
+      y = ar.top - th - 12;
+      if (y < margin) y = ar.bottom + 12;
+    } else {
+      x = clientX + 16;
+      y = clientY - th - 16;
+      if (x + tw > innerWidth - margin) x = clientX - tw - 16;
+      if (y < margin) y = clientY + 20;
+    }
+    x = clamp(x, margin, Math.max(margin, innerWidth - tw - margin));
+    y = clamp(y, margin, Math.max(margin, innerHeight - th - margin));
+    tooltipEl.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+  }
+
+  function showTooltip(targetEl, info, pointerEvent = null) {
+    if (!tooltipEl || !info || !info.title || decoratorState.active) return;
+    activeTipTarget = targetEl;
+    if (stEyebrowEl) stEyebrowEl.textContent = info.eyebrow || '';
+    if (stHintEl) {
+      stHintEl.textContent = info.hint || '';
+      stHintEl.hidden = !info.hint;
+    }
+    if (stTitleEl) stTitleEl.textContent = info.title;
+    if (stDescEl) {
+      stDescEl.textContent = info.desc || '';
+      stDescEl.hidden = !info.desc;
+    }
+    tooltipEl.hidden = false;
+    tooltipEl.setAttribute('aria-hidden', 'false');
+    if (pointerEvent && typeof pointerEvent.clientX === 'number') {
+      positionTooltip(pointerEvent.clientX, pointerEvent.clientY);
+    } else {
+      positionTooltip(0, 0, targetEl);
+    }
+    requestAnimationFrame(() => {
+      if (activeTipTarget === targetEl) tooltipEl.classList.add('is-open');
+    });
+  }
+
+  function hideTooltip(onlyForEl = null) {
+    if (!tooltipEl) return;
+    if (onlyForEl && activeTipTarget && activeTipTarget !== onlyForEl) return;
+    activeTipTarget = null;
+    tooltipEl.classList.remove('is-open');
+    tooltipEl.setAttribute('aria-hidden', 'true');
+    setTimeout(() => {
+      if (!activeTipTarget && !tooltipEl.classList.contains('is-open')) {
+        tooltipEl.hidden = true;
+      }
+    }, 160);
+  }
+
+  function bindHoverTooltip(el, getInfo) {
+    if (!el) return;
+    el.addEventListener('pointerenter', e => {
+      if (decoratorState.active) return;
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      showTooltip(el, getInfo(), e);
+    });
+    el.addEventListener('pointermove', e => {
+      if (activeTipTarget !== el) return;
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      positionTooltip(e.clientX, e.clientY);
+    });
+    el.addEventListener('pointerleave', () => hideTooltip(el));
+    el.addEventListener('pointerdown', () => hideTooltip(el));
+    el.addEventListener('focus', () => {
+      if (decoratorState.active || !el.matches(':focus-visible')) return;
+      showTooltip(el, getInfo(), null);
+    });
+    el.addEventListener('blur', () => hideTooltip(el));
+  }
+
+  function openMobilePreview(meta) {
+    if (!previewEl || !meta || decoratorState.active) return;
+    previewSiteId = meta.id;
+    if (spEyebrowEl) spEyebrowEl.textContent = meta.eyebrow || 'PROJECT';
+    if (spTitleEl) spTitleEl.textContent = meta.title || '';
+    if (spDescEl) {
+      spDescEl.textContent = meta.desc || '아래 버튼을 눌러 프로젝트를 열어보세요.';
+    }
+    if (spCtaLinkEl) {
+      spCtaLinkEl.href = meta.href || '#';
+      if (meta.target) spCtaLinkEl.target = meta.target;
+      else spCtaLinkEl.removeAttribute('target');
+      if (meta.rel) spCtaLinkEl.rel = meta.rel;
+      else spCtaLinkEl.removeAttribute('rel');
+      spCtaLinkEl.setAttribute('aria-label', `${meta.title} ${meta.cta || '열기'}`);
+    }
+    if (spCtaTextEl) spCtaTextEl.textContent = meta.cta || '열기';
+    setActiveSite(meta.id);
+    previewEl.hidden = false;
+    previewEl.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => {
+      if (previewSiteId === meta.id) previewEl.classList.add('is-open');
+    });
+  }
+
+  function closeMobilePreview() {
+    if (!previewEl || !previewSiteId) return;
+    previewSiteId = null;
+    setActiveSite(null);
+    previewEl.classList.remove('is-open');
+    previewEl.setAttribute('aria-hidden', 'true');
+    setTimeout(() => {
+      if (!previewSiteId && !previewEl.classList.contains('is-open')) {
+        previewEl.hidden = true;
+      }
+    }, 220);
+  }
+
+  if (spCloseBtn) spCloseBtn.addEventListener('click', closeMobilePreview);
+  if (spCtaLinkEl) spCtaLinkEl.addEventListener('click', () => setTimeout(closeMobilePreview, 80));
+  addEventListener('scroll', () => hideTooltip(), { passive: true });
+  addEventListener('blur', () => hideTooltip());
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      hideTooltip();
+      closeMobilePreview();
+    }
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!previewSiteId || !previewEl || previewEl.hidden) return;
+    if (previewEl.contains(e.target)) return;
+    if (e.target && typeof e.target.closest === 'function' && e.target.closest('#desk a[data-site]')) return;
+    closeMobilePreview();
+  });
 
   /* ── book page illustrations ─────────────────────────────────────────── */
   const LEFT = 'M0-4C-34-26-92-28-124-15V-134C-92-146-34-144 0-123Z';
@@ -2566,34 +2878,89 @@
   }
 
   /* ── 메인 렌더링 ────────────────────────────────────────────────────── */
-  function draw() {
-    const vw = document.documentElement.clientWidth || innerWidth;
-    const vh = innerHeight;
-    const aspect = vw / Math.max(1, vh);
-    const wide = vw >= 960 && aspect >= 1.15;
-    const compact = !wide;
-    lastWide = wide;
-    const isDecor = decoratorState.active;
+  function stepMobilePage(delta) {
     const activeSlots = customSlots || buildDefaultSlots();
-    const shelfPageCount = getShelfPageCount(activeSlots);
+    const count = getShelfPageCount(activeSlots, 'mobile');
+    if (count <= 1) return;
+    closeMobilePreview();
+    hideTooltip();
+    mobileTurnDir = delta >= 0 ? 1 : -1;
+    mobilePage = (mobilePage + (delta >= 0 ? 1 : -1) + count) % count;
+    draw();
+  }
+
+  function buildMobileShelfPager(cx, cy, shelfW, drawerH, pageIdx, totalPages) {
+    const pillW = clamp(shelfW - 4, 114, 156);
+    const pillH = clamp(drawerH - 2, 26, 32);
+    const pillX = cx - pillW / 2;
+    const pillY = cy - pillH / 2;
+    const btnW = clamp(pillW * .27, 30, 38);
+    const leftCx = pillX + btnW * .52;
+    const rightCx = pillX + pillW - btnW * .52;
+    const label = `${String(pageIdx + 1).padStart(2, '0')} / ${String(totalPages).padStart(2, '0')}`;
+    const fs = clamp(pillH * .41, 10.5, 12.2);
+
+    return `<g class="mob-shelf-pager" role="group" aria-label="모바일 책장 페이지 전환">
+      <rect class="mob-pager-bg" x="${f(pillX)}" y="${f(pillY)}" width="${f(pillW)}" height="${f(pillH)}" rx="${f(pillH / 2)}" fill="#140c08" fill-opacity=".42" stroke="#f5deb3" stroke-opacity=".38" stroke-width="1"/>
+      <g class="mob-pager-btn" data-mob-page-delta="-1" role="button" tabindex="0" aria-label="이전 책장 페이지">
+        <rect x="${f(pillX - 8)}" y="${f(pillY - 7)}" width="${f(btnW + 8)}" height="${f(pillH + 14)}" rx="10" fill="transparent"/>
+        <circle class="mob-pager-hover" cx="${f(leftCx)}" cy="${f(cy)}" r="${f(pillH * .38)}" fill="#ffe5ad" opacity="0"/>
+        <path d="M${f(leftCx + 2.4)} ${f(cy - 4.4)} L${f(leftCx - 2.2)} ${f(cy)} L${f(leftCx + 2.4)} ${f(cy + 4.4)}" fill="none" stroke="#ffe5ad" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <text class="mob-pager-label" x="${f(cx)}" y="${f(cy + fs * .36)}" font-size="${f(fs)}" text-anchor="middle" pointer-events="none">${esc(label)}</text>
+      <g class="mob-pager-btn" data-mob-page-delta="1" role="button" tabindex="0" aria-label="다음 책장 페이지">
+        <rect x="${f(pillX + pillW - btnW)}" y="${f(pillY - 7)}" width="${f(btnW + 8)}" height="${f(pillH + 14)}" rx="10" fill="transparent"/>
+        <circle class="mob-pager-hover" cx="${f(rightCx)}" cy="${f(cy)}" r="${f(pillH * .38)}" fill="#ffe5ad" opacity="0"/>
+        <path d="M${f(rightCx - 2.4)} ${f(cy - 4.4)} L${f(rightCx + 2.2)} ${f(cy)} L${f(rightCx - 2.4)} ${f(cy + 4.4)}" fill="none" stroke="#ffe5ad" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>`;
+  }
+
+  function draw() {
+    const actualVw = document.documentElement.clientWidth || innerWidth;
+    const vh = innerHeight;
+    const aspect = actualVw / Math.max(1, vh);
+    const actualWide = actualVw >= 960 && aspect >= 1.15;
+    lastWide = actualWide;
+    const isDecor = decoratorState.active;
+    const editView = isDecor
+      ? (decoratorState.editView === 'mobile' ? 'mobile' : 'pc')
+      : (actualWide ? 'pc' : 'mobile');
+    const isMobileLayout = editView === 'mobile';
+    const isMobilePreview = isDecor && actualWide && isMobileLayout;
+    const wide = !isMobileLayout && actualWide;
+    const compact = !wide;
+    const vw = isMobilePreview ? clamp(Math.round(actualVw * .34), 390, 430) : actualVw;
+
+    const activeSlots = customSlots || buildDefaultSlots();
+    const pcPageCount = getShelfPageCount(activeSlots, 'pc');
+    const mobilePageCount = getShelfPageCount(activeSlots, 'mobile');
     if (pendingShelfPage !== null && customSlots) {
-      shelfPage = clamp(pendingShelfPage, 0, shelfPageCount - 1);
+      shelfPage = clamp(pendingShelfPage, 0, pcPageCount - 1);
+      mobilePage = clamp(pendingShelfPage, 0, mobilePageCount - 1);
       pendingShelfPage = null;
     }
-    shelfPage = clamp(shelfPage, 0, shelfPageCount - 1);
-    const activePageKey = baseKey => pageSlotKey(shelfPage, baseKey);
-    const compactTopBookshelfKeys = ['left-0-0', 'right-0-0'].filter(baseKey => {
-      const cfg = activeSlots[activePageKey(baseKey)];
-      return cfg && (WIDE_ROW_OBJECTS.has(cfg.object) || (BOOKSHELF_OBJECTS.has(cfg.object) && Array.isArray(cfg.books) && cfg.books.length > 0));
-    });
-    const compactOrderBases = [...compactTopBookshelfKeys, ...STUDIO_DISPLAY_ORDER.filter(k => !compactTopBookshelfKeys.includes(k))]
-      .filter(baseKey => Boolean(activeSlots[activePageKey(baseKey)]));
-    const compactRowCount = wide || isDecor ? 3 : Math.max(3, compactOrderBases.length);
+    shelfPage = clamp(shelfPage, 0, pcPageCount - 1);
+    mobilePage = clamp(mobilePage, 0, mobilePageCount - 1);
 
-    if (stageEl) stageEl.classList.toggle('is-compact', compact);
+    const compactRowCount = isMobileLayout ? MOBILE_ROW_COUNT : 3;
+
+    if (stageEl) {
+      stageEl.classList.toggle('is-compact', compact);
+      stageEl.classList.toggle('is-mobile-preview', isMobilePreview);
+    }
+    if (isMobilePreview) {
+      svg.style.width = `${vw}px`;
+      svg.style.margin = '0 auto';
+    } else {
+      svg.style.width = '';
+      svg.style.margin = '';
+    }
+    svg.dataset.turnDir = mobileTurnDir > 0 ? 'next' : (mobileTurnDir < 0 ? 'prev' : '');
+    mobileShelfBounds = null;
 
     const headerEl = document.querySelector('.site-header');
-    const headerH = (headerEl && headerEl.getBoundingClientRect().height) || (wide ? 68 : 60);
+    const headerH = (headerEl && headerEl.getBoundingClientRect().height) || (actualWide ? 68 : 60);
     const FRAME = 11;
     const winFrame = wide ? FRAME : 9;
     const seconds = (new Date().getSeconds() + new Date().getMilliseconds() / 1000).toFixed(2);
@@ -2607,6 +2974,7 @@
     let centerL = 0, centerR = 0, centerW = 0, centerMid = vw / 2;
     let deskTop = 0, deskH = 0, deskPlaneH = 22, deskLeft = 0, deskRight = 0;
     let mobLeftL = 0, mobLeftR = 0, mobLeftW = 0;
+    let mobShelfX = 0, mobShelfW = 0;
     let curtainBand = 0;
 
     if (wide) {
@@ -2708,32 +3076,39 @@
         h: boardH
       };
     } else {
-      // 모바일 "코너 작업실": 책상 위에 [좌: 커튼 창문 + 스탠드 + 방명록 코르크보드] | [우: 세로 월넛 책장]
+      // 모바일 "코너 작업실": 책상 위에 [좌: 커튼 창문 + 스탠드 + 방명록 코르크보드] | [우: 고정 높이 세로 월넛 책장]
       const mobFrame = 9;
-      const sidePad = clamp(vw * .036, 12, 34);
+      const sidePad = isMobilePreview ? 14 : clamp(vw * .036, 12, 34);
       const stageW = Math.min(vw - sidePad * 2, 660);
       const stageLeft = (vw - stageW) / 2;
       const stageRight = stageLeft + stageW;
-      const stageTop = isDecor ? (headerH + 44) : (headerH + 18);
+      const stageTop = isDecor ? (headerH + (isMobilePreview ? 46 : 44)) : (headerH + 16);
 
       const colGap = clamp(stageW * .038, 12, 24);
-      const shelfW = clamp(stageW * (isDecor ? .42 : .385), 126, 214);
+      const shelfW = clamp(stageW * (isDecor ? .415 : .40), 132, 214);
       const rightX = stageRight - shelfW;
+      mobShelfX = rightX;
+      mobShelfW = shelfW;
       const innerX = rightX + mobFrame;
       const innerW = shelfW - mobFrame * 2;
-      let bayH = clamp(innerW * .94, 96, 144);
-      let plankH = clamp(bayH * .22, 22, 27);
+      let bayH = clamp(innerW * (compactRowCount >= 4 ? .84 : .94), 86, 136);
+      let plankH = clamp(bayH * .21, 20, 25);
       if (isDecor) {
-        const maxStageH = Math.max(330, vh - 226);
-        const maxShelfH = Math.max(230, maxStageH - stageTop - 58);
-        const maxRowH = (maxShelfH - mobFrame * 2) / 3;
-        plankH = clamp(maxRowH * .19, 18, 24);
-        bayH = clamp(maxRowH - plankH, 62, 120);
-      } else if (compactRowCount > 3) {
-        // 한 페이지에 오브젝트가 많을 때는 모바일에서도 전부 보이도록 책장을 세로로 펼친다.
-        const rowScale = compactRowCount > 8 ? .60 : compactRowCount > 5 ? .72 : .84;
-        bayH = clamp(bayH * rowScale, 64, 112);
-        plankH = clamp(bayH * .20, 18, 25);
+        const dockReserve = isMobilePreview ? 210 : 224;
+        const maxStageH = Math.max(360, vh - dockReserve);
+        const maxShelfH = Math.max(250, maxStageH - stageTop - 54);
+        const maxRowH = (maxShelfH - mobFrame * 2) / compactRowCount;
+        plankH = clamp(maxRowH * .19, 17, 23);
+        bayH = clamp(maxRowH - plankH, 54, 114);
+      } else {
+        // 방문객 모바일 화면: 고정 4단 책장이 첫 화면 높이에 자연스럽게 들어오도록 보정
+        const naturalShelfH = (bayH + plankH) * compactRowCount + mobFrame * 2;
+        const maxAvailShelfH = Math.max(412, vh - stageTop - 84);
+        if (naturalShelfH > maxAvailShelfH) {
+          const maxRowH = (maxAvailShelfH - mobFrame * 2) / compactRowCount;
+          plankH = clamp(maxRowH * .20, 19, 24);
+          bayH = Math.max(76, maxRowH - plankH);
+        }
       }
       const rowH = bayH + plankH;
       const shelfTop = stageTop;
@@ -2761,12 +3136,16 @@
       }
       cabinets = [{ key: 'mob', x: rightX, y: shelfTop, w: shelfW, h: shelfH, frame: mobFrame, cols: 1, dividerW: 0, bays }];
 
-      // 풀폭 월넛 책상이 왼쪽 창가와 오른쪽 3단 책장을 한 번에 받침 (PC와 동일한 가구 구조)
+      // 풀폭 월넛 책상이 왼쪽 창가와 오른쪽 고정 4단 책장을 한 번에 받침
       deskTop = shelfTop + shelfH - 4;
-      deskLeft = vw <= 640 ? 0 : Math.max(0, stageLeft - 18);
-      deskRight = vw <= 640 ? vw : Math.min(vw, stageRight + 18);
-      deskPlaneH = clamp(vw * .085, 32, 38);
-      const apronH = deskItem ? 44 : 30;
+      deskLeft = (vw <= 640 || isMobilePreview) ? 0 : Math.max(0, stageLeft - 18);
+      deskRight = (vw <= 640 || isMobilePreview) ? vw : Math.min(vw, stageRight + 18);
+      deskPlaneH = isDecor ? clamp(vw * .068, 22, 30) : clamp(vw * .082, 30, 36);
+      const hasMobDeskOrPager = Boolean(
+        isDecor ||
+        (isMobileLayout ? (activeSlots[MOBILE_DESK_KEY] || mobilePageCount > 1) : deskItem)
+      );
+      const apronH = isDecor ? 34 : (hasMobDeskOrPager ? 44 : 34);
       deskH = deskPlaneH + apronH;
 
       mobLeftL = stageLeft;
@@ -2776,10 +3155,10 @@
 
       // 좌측 상단: 커튼 창문 (ORBITAL)
       curtainBand = clamp(mobLeftW * .062, 11, 18);
-      winOuterW = Math.max(136, mobLeftW - curtainBand * 2);
+      winOuterW = Math.max(130, mobLeftW - curtainBand * 2);
       winOuterLeft = mobLeftL + curtainBand;
       winTop = stageTop + 6;
-      wh = clamp(Math.min(winOuterW * 1.02, (deskTop - winTop) * .48), 152, 226);
+      wh = clamp(Math.min(winOuterW * 1.0, (deskTop - winTop) * .45), 140, 214);
       ww = winOuterW - winFrame * 2;
       winOuterH = wh + winFrame * 2;
       wx = winOuterLeft + winFrame;
@@ -2787,27 +3166,32 @@
 
       // 좌측 하단 벽면(창문과 책상 사이): 왼쪽엔 스탠드 빛 여백, 오른쪽엔 방명록 코르크보드
       const alcoveTop = winTop + winOuterH + 10;
-      const alcoveH = Math.max(120, deskTop - alcoveTop);
-      const boardW = clamp(mobLeftW * .54, 102, 152);
-      const boardH = clamp(alcoveH * .72, 118, 162);
+      const alcoveH = Math.max(110, deskTop - alcoveTop);
+      const boardW = clamp(mobLeftW * .56, 98, 152);
+      const boardH = clamp(alcoveH * (isDecor ? .66 : .58), 108, 166);
       clockBox = null;
       boardBox = {
         x: mobLeftR - boardW,
-        y: alcoveTop + Math.max(18, (alcoveH - boardH) * .46),
+        y: alcoveTop + Math.max(12, (alcoveH - boardH) * .36),
         w: boardW,
         h: boardH
       };
 
       sceneH = Math.ceil(deskTop + deskH);
+      if (!isDecor && isMobileLayout && mobilePageCount > 1) {
+        mobileShelfBounds = { x: rightX - 10, y: shelfTop, w: shelfW + 20, h: (deskTop + deskH) - shelfTop };
+      }
     }
 
-    /* ── 책장 슬롯 배정 (페이지별 독립 배치 또는 기본 배치) ─────────────── */
+    /* ── 책장 슬롯 배정 (PC / 모바일 독립 배치) ─────────────────────────── */
     const bayOrder = wide
       ? ['left-1', 'right-1', 'left-2', 'right-2', 'left-0', 'right-0']
       : Array.from({ length: compactRowCount }, (_, i) => `mob-${i}`);
 
-    const slotMetaMap = new Map(STUDIO_SLOT_META.map(m => [m.key, m]));
+    const slotMetaMap = new Map([...STUDIO_SLOT_META, ...MOBILE_SLOT_META].map(m => [m.key, m]));
     const noteItemsById = new Map();
+    const siteItemsById = new Map();
+    if (windowItem) siteItemsById.set(windowItem.id, windowItem);
 
     const makeSlotItem = (slotKey, cfg, orderIdx) => {
       const href = (cfg.href || '').trim();
@@ -2821,7 +3205,7 @@
       const num = String(orderIdx + 1).padStart(2, '0');
       const hasBooksPopup = isBookshelf && !href;
       const interactive = Boolean(href || note || hasBooksPopup);
-      return {
+      const entry = {
         id,
         slotKey,
         index: orderIdx + 1,
@@ -2830,6 +3214,8 @@
         name,
         href,
         note,
+        category: String(cfg.category || '').trim(),
+        desc: String(cfg.desc || '').trim(),
         books,
         isBookshelf,
         hasBooksPopup,
@@ -2840,6 +3226,8 @@
         interactive,
         span: isWideObj ? 2 : 1
       };
+      if (href) siteItemsById.set(id, entry);
+      return entry;
     };
 
     let totalPages = 1;
@@ -2899,7 +3287,7 @@
         const isPressed = type === 'turntable'
           ? Boolean(window.studioAudio && window.studioAudio.isLpPlaying && window.studioAudio.isLpPlaying())
           : Boolean(window.studioAudio && window.studioAudio.isPlaying && window.studioAudio.isPlaying());
-        return `<g class="shelf-item shelf-audio-item${extraClass}" role="button" tabindex="0" data-audio-toggle="1" data-audio-prop="${esc(type)}" aria-pressed="${isPressed}" aria-label="${esc(audioLabel)}">
+        return `<g class="shelf-item shelf-audio-item${extraClass}" role="button" tabindex="0" data-audio-toggle="1" data-audio-prop="${esc(type)}" data-audio-name="${esc(item.name || item.ariaLabel)}" aria-pressed="${isPressed}" aria-label="${esc(audioLabel)}">
           ${bayHit(subBay)}${spotMarkup}${objSvg}${plateMarkup}${bayRing(subBay)}
         </g>`;
       }
@@ -2941,7 +3329,7 @@
     };
 
     if (wide) {
-      totalPages = shelfPageCount;
+      totalPages = pcPageCount;
       let interactiveSeq = 1;
       const handledWideBays = new Set();
 
@@ -2952,7 +3340,7 @@
         if (!parentBay) continue;
         if (handledWideBays.has(meta.bayId)) continue;
 
-        const rowKey0 = pageSlotKey(shelfPage, `${meta.bayId}-0`);
+        const rowKey0 = pageSlotKey(shelfPage, `${meta.bayId}-0`, 'pc');
         const rowCfg0 = activeSlots[rowKey0];
         if (rowCfg0 && WIDE_ROW_OBJECTS.has(rowCfg0.object)) {
           handledWideBays.add(meta.bayId);
@@ -2978,7 +3366,7 @@
           cx: sxPos + halfW / 2
         };
 
-        const slotKey = pageSlotKey(shelfPage, baseKey);
+        const slotKey = pageSlotKey(shelfPage, baseKey, 'pc');
         const cfg = activeSlots[slotKey];
         if (cfg) {
           const item = makeSlotItem(slotKey, cfg, interactiveSeq);
@@ -2992,16 +3380,16 @@
           decorOverlayMarkup += buildDecorSlotOverlay(slotKey, subBay, Boolean(cfg));
         }
       }
-    } else if (isDecor) {
-      // 모바일 꾸미기 모드: 현재 페이지에서 선택한 그룹(3칸)을 실제 세로 책장에 표시 + 드롭존 활성화
-      totalPages = shelfPageCount;
+    } else if (isDecor && !isMobileLayout) {
+      // 좁은 화면에서 PC 배치 편집 모드: 현재 PC 페이지에서 선택한 열 그룹(3칸) 표시
+      totalPages = pcPageCount;
       const grp = MOBILE_DECOR_GROUPS[decoratorState.mobileGroup] || MOBILE_DECOR_GROUPS[0];
       grp.slots.forEach((baseKey, i) => {
         const parentBay = baysById[bayOrder[i]];
         if (!parentBay) return;
         const meta = slotMetaMap.get(baseKey);
-        const slotKey = pageSlotKey(shelfPage, baseKey);
-        const rowKey0 = pageSlotKey(shelfPage, meta ? `${meta.bayId}-0` : baseKey);
+        const slotKey = pageSlotKey(shelfPage, baseKey, 'pc');
+        const rowKey0 = pageSlotKey(shelfPage, meta ? `${meta.bayId}-0` : baseKey, 'pc');
         const rowCfg0 = activeSlots[rowKey0];
         const useWideRow = Boolean(rowCfg0 && WIDE_ROW_OBJECTS.has(rowCfg0.object));
         const effectiveKey = useWideRow ? rowKey0 : slotKey;
@@ -3013,15 +3401,21 @@
         decorOverlayMarkup += buildDecorSlotOverlay(effectiveKey, parentBay, Boolean(cfg));
       });
     } else {
-      // 모바일: 현재 페이지에 배치된 오브젝트를 모두 펼쳐서 보여준다. 페이지 경계는 사용자가 직접 관리한다.
-      totalPages = shelfPageCount;
-      compactOrderBases.forEach((baseKey, i) => {
+      // 모바일 전용 4단 고정 책장 (방문객 뷰 & 모바일 꾸미기 모드 공용)
+      totalPages = mobilePageCount;
+      MOBILE_SLOT_KEYS.forEach((baseKey, i) => {
         const parentBay = baysById[bayOrder[i]];
         if (!parentBay) return;
-        const slotKey = pageSlotKey(shelfPage, baseKey);
-        const item = makeSlotItem(slotKey, activeSlots[slotKey], i + 1);
-        if (item.interactive) pageItems.push(item);
-        projectAnchorsMarkup += renderShelfEntry(parentBay, parentBay, item);
+        const slotKey = pageSlotKey(mobilePage, baseKey, 'mobile');
+        const cfg = activeSlots[slotKey];
+        if (cfg) {
+          const item = makeSlotItem(slotKey, cfg, i + 1);
+          if (item.interactive) pageItems.push(item);
+          projectAnchorsMarkup += renderShelfEntry(parentBay, parentBay, item);
+        }
+        if (isDecor) {
+          decorOverlayMarkup += buildDecorSlotOverlay(slotKey, parentBay, Boolean(cfg));
+        }
       });
     }
 
@@ -3143,8 +3537,9 @@
       </g>`;
     }
 
-    /* ── 책상 위 스탠드(고정) · 커스텀 책상 3칸 (desk-0 / desk-1 / desk-2) ── */
+    /* ── 책상 위 스탠드(고정) · 커스텀 책상 슬롯 ── */
     let lampMarkup = '', mugMarkup = '', glowMarkup = '', deskItemMarkup = '';
+    let mobShelfPagerMarkup = '';
     let deskClipDefs = '';
     let deskDecorOverlayMarkup = '';
 
@@ -3293,10 +3688,12 @@
 
       mugMarkup = '';
 
-      // 모바일 책상 표시 슬롯: 꾸미기 중 책상 좌/중/우 선택 시 해당 슬롯 미리보기, 평소엔 중앙(desk-1) 우선
-      const mobDeskKey = (isDecor && DESK_SLOT_KEYS.includes(decoratorState.selectedKey))
-        ? decoratorState.selectedKey
-        : (activeSlots['desk-1'] ? 'desk-1' : (activeSlots['desk-0'] ? 'desk-0' : (activeSlots['desk-2'] ? 'desk-2' : 'desk-1')));
+      // 모바일 책상 표시 슬롯: 모바일 레이아웃이면 전용 m-desk, 좁은 화면 PC 편집 중이면 선택한 PC 책상 슬롯
+      const mobDeskKey = isMobileLayout
+        ? MOBILE_DESK_KEY
+        : ((isDecor && DESK_SLOT_KEYS.includes(decoratorState.selectedKey))
+          ? decoratorState.selectedKey
+          : (activeSlots['desk-1'] ? 'desk-1' : (activeSlots['desk-0'] ? 'desk-0' : (activeSlots['desk-2'] ? 'desk-2' : 'desk-1'))));
 
       const mobDeskW = clamp(mobLeftW * .60, 102, 146);
       const mobDeskH = clamp(mobDeskW * .66, 62, 86);
@@ -3328,6 +3725,15 @@
           plankH: Math.max(22, deskPlaneH * .72)
         };
         deskDecorOverlayMarkup += buildDecorSlotOverlay(mobDeskKey, dropBay, Boolean(mobDeskCfg));
+      } else if (isMobileLayout && mobilePageCount > 1) {
+        mobShelfPagerMarkup = buildMobileShelfPager(
+          mobShelfX + mobShelfW / 2,
+          drawerY + drawerH / 2,
+          mobShelfW,
+          drawerH,
+          mobilePage,
+          mobilePageCount
+        );
       }
     }
 
@@ -3458,6 +3864,7 @@
     ${mugMarkup}
     ${lampMarkup}
     ${deskItemMarkup}
+    ${mobShelfPagerMarkup}
     ${deskDecorOverlayMarkup}
     <rect width="${f(vw)}" height="${f(sceneH)}" fill="url(#vignette)" pointer-events="none"/>`;
 
@@ -3500,18 +3907,80 @@
       .map((it, idx) => ({ ...it, num: String(idx + 1).padStart(2, '0') }));
     renderDock(dockItems, shelfPage, totalPages, compact);
 
-    for (const a of svg.querySelectorAll('a[data-site], g[data-note-id]')) {
+    hideTooltip();
+
+    for (const a of svg.querySelectorAll('a[data-site]')) {
       const id = a.dataset.site;
-      a.addEventListener('pointerenter', () => setActiveSite(id));
-      a.addEventListener('pointerleave', () => setActiveSite(null));
+      const itemHint = siteItemsById.get(id) || null;
+      const getMeta = () => resolveSiteMeta(id, itemHint);
+      a.addEventListener('pointerenter', e => {
+        if (e.pointerType === 'mouse' || e.pointerType === 'pen') setActiveSite(id);
+      });
+      a.addEventListener('pointerleave', () => {
+        if (!previewSiteId) setActiveSite(null);
+      });
       a.addEventListener('focus', () => setActiveSite(id));
-      a.addEventListener('blur', () => setActiveSite(null));
+      a.addEventListener('blur', () => {
+        if (!previewSiteId) setActiveSite(null);
+      });
+      bindHoverTooltip(a, () => {
+        const meta = getMeta();
+        return {
+          eyebrow: meta.eyebrow,
+          title: meta.title,
+          desc: meta.desc || '클릭해 프로젝트를 열어보세요.',
+          hint: '↗'
+        };
+      });
+      a.addEventListener('click', e => {
+        if (decoratorState.active) {
+          e.preventDefault();
+          return;
+        }
+        const useTouchPreview = lastPointerType === 'touch'
+          || (!lastWide)
+          || matchMedia('(hover: none), (pointer: coarse)').matches;
+        if (!useTouchPreview) return;
+        if (previewSiteId === id) {
+          setTimeout(closeMobilePreview, 80);
+          return;
+        }
+        e.preventDefault();
+        const meta = getMeta();
+        openMobilePreview(meta);
+        deskMotion.play(id);
+      });
     }
 
     for (const noteNode of svg.querySelectorAll('g[data-note-id]')) {
+      const id = noteNode.dataset.site;
       const noteItem = noteItemsById.get(noteNode.dataset.noteId);
       if (!noteItem) continue;
+      noteNode.addEventListener('pointerenter', () => setActiveSite(id));
+      noteNode.addEventListener('pointerleave', () => { if (!previewSiteId) setActiveSite(null); });
+      noteNode.addEventListener('focus', () => setActiveSite(id));
+      noteNode.addEventListener('blur', () => { if (!previewSiteId) setActiveSite(null); });
+      bindHoverTooltip(noteNode, () => {
+        if (noteItem.isBookshelf) {
+          const cnt = Array.isArray(noteItem.books) ? noteItem.books.length : 0;
+          return {
+            eyebrow: 'STUDIO BOOKSHELF',
+            title: noteItem.name || '내 서재 책꽂이',
+            desc: noteItem.note || (cnt > 0 ? `${cnt}권의 책과 한줄평을 펼쳐볼 수 있어요.` : '좋아하는 책들을 모아둔 책꽂이예요.'),
+            hint: cnt > 0 ? `${cnt}권` : '열기'
+          };
+        }
+        const rawNote = String(noteItem.note || '').trim();
+        return {
+          eyebrow: 'STUDIO NOTE',
+          title: noteItem.name || noteItem.ariaLabel,
+          desc: rawNote.length > 74 ? rawNote.slice(0, 73).trimEnd() + '…' : rawNote,
+          hint: '메모'
+        };
+      });
       const openItem = e => {
+        closeMobilePreview();
+        hideTooltip();
         if (noteItem.isBookshelf && typeof window.openStudioBookshelf === 'function') {
           const spineEl = e && e.target && typeof e.target.closest === 'function'
             ? e.target.closest('.shelf-book-spine')
@@ -3533,7 +4002,21 @@
 
     for (const audioNode of svg.querySelectorAll('g[data-audio-toggle="1"]')) {
       const isTurntable = audioNode.dataset.audioProp === 'turntable';
+      const propName = audioNode.dataset.audioName || (isTurntable ? 'LP 턴테이블' : '아지트 배경음');
+      bindHoverTooltip(audioNode, () => {
+        const playing = isTurntable
+          ? Boolean(window.studioAudio && window.studioAudio.isLpPlaying && window.studioAudio.isLpPlaying())
+          : Boolean(window.studioAudio && window.studioAudio.isPlaying && window.studioAudio.isPlaying());
+        return {
+          eyebrow: 'WINTER BOOKSTORE BGM',
+          title: propName,
+          desc: playing ? '클릭하면 잔잔한 LP 피아노 배경음을 멈춰요.' : '클릭하면 겨울 책방 LP 피아노 배경음이 흘러나와요.',
+          hint: playing ? '재생 중' : '재생'
+        };
+      });
       const toggleBgm = () => {
+        closeMobilePreview();
+        hideTooltip();
         if (!window.studioAudio) return;
         if (isTurntable && typeof window.studioAudio.toggleLp === 'function') {
           window.studioAudio.toggleLp();
@@ -3554,18 +4037,56 @@
     const playBook = motionIds.book ? book(svg) : null;
     const lamp = svg.querySelector('.lamp');
     if (lamp) {
-      lamp.onclick = toggleLamp;
+      bindHoverTooltip(lamp, () => {
+        const isLit = svg.classList.contains('lit');
+        return {
+          eyebrow: 'DESK LAMP',
+          title: '스탠드 조명',
+          desc: isLit ? '클릭해 작업실 스탠드 조명을 끌 수 있어요.' : '클릭해 따뜻한 작업실 스탠드 조명을 켤 수 있어요.',
+          hint: isLit ? 'ON' : 'OFF'
+        };
+      });
+      lamp.onclick = () => {
+        closeMobilePreview();
+        toggleLamp();
+      };
       lamp.onkeydown = e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
+          closeMobilePreview();
           toggleLamp();
+        }
+      };
+    }
+
+    for (const pgBtn of svg.querySelectorAll('.mob-pager-btn[data-mob-page-delta]')) {
+      const delta = Number(pgBtn.dataset.mobPageDelta) || 1;
+      const go = e => {
+        if (e) e.stopPropagation();
+        stepMobilePage(delta);
+      };
+      pgBtn.onclick = go;
+      pgBtn.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          go(e);
         }
       };
     }
 
     const gbBoard = svg.querySelector('.guestbook-board');
     if (gbBoard) {
-      const openGb = () => { if (typeof window.openGuestbook === 'function') window.openGuestbook(); };
+      bindHoverTooltip(gbBoard, () => ({
+        eyebrow: 'WALL CORKBOARD',
+        title: '방명록',
+        desc: '아지트에 가벼운 인사나 떠오르는 생각을 남겨보세요.',
+        hint: (typeof guestbookCount === 'number' && guestbookCount > 0) ? `${guestbookCount}개` : '열기'
+      }));
+      const openGb = () => {
+        closeMobilePreview();
+        hideTooltip();
+        if (typeof window.openGuestbook === 'function') window.openGuestbook();
+      };
       gbBoard.onclick = openGb;
       gbBoard.onkeydown = e => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -3585,6 +4106,7 @@
       room: 110,
       initialHour: currentHour()
     });
+    mobileTurnDir = 0;
     light();
   }
 
@@ -3621,6 +4143,10 @@
   window.studioDesk = {
     CATALOG: OBJECT_CATALOG,
     SLOT_META: STUDIO_SLOT_META,
+    MOBILE_SLOT_META,
+    MOBILE_SLOT_KEYS,
+    MOBILE_ROW_COUNT,
+    MOBILE_DESK_KEY,
     DESK_SLOT_KEYS,
     MOBILE_GROUPS: MOBILE_DECOR_GROUPS,
     BOOKSHELF_OBJECTS,
@@ -3628,26 +4154,39 @@
     MAX_SHELF_PAGES,
     SHELF_SLOT_KEYS: STUDIO_DISPLAY_ORDER,
     isWide: () => lastWide,
+    getEditView: () => decoratorState.editView,
+    isMobileSlotKey,
+    isDeskSlotKey,
     getSvg: () => svg,
     getPageCount: getShelfPageCount,
     pageSlotKey,
     baseSlotKey,
-    getShelfPage: () => shelfPage,
-    setShelfPage(index) {
-      const count = getShelfPageCount(customSlots || buildDefaultSlots());
-      shelfPage = clamp(Math.floor(Number(index) || 0), 0, count - 1);
+    seedMobileFromPc,
+    getShelfPage: (mode = 'pc') => (mode === 'mobile' ? mobilePage : shelfPage),
+    setShelfPage(index, mode = 'pc') {
+      const slots = customSlots || buildDefaultSlots();
+      const count = getShelfPageCount(slots, mode);
+      const next = clamp(Math.floor(Number(index) || 0), 0, count - 1);
+      if (mode === 'mobile') mobilePage = next;
+      else shelfPage = next;
       draw();
-      return shelfPage;
+      return next;
     },
     isStaticWorkSlot,
     getWorkCategories,
     getDefaultWorks,
     getDefaultSlots: () => JSON.parse(JSON.stringify(buildDefaultSlots())),
     getSlots: () => JSON.parse(JSON.stringify(customSlots || buildDefaultSlots())),
-    applySlots(nextSlots, pageIndex) {
+    applySlots(nextSlots, pageIndex, mode) {
       customSlots = nextSlots ? normalizeSlots(nextSlots) : null;
-      if (Number.isInteger(pageIndex)) shelfPage = pageIndex;
-      shelfPage = clamp(shelfPage, 0, getShelfPageCount(customSlots || buildDefaultSlots()) - 1);
+      const active = customSlots || buildDefaultSlots();
+      const targetMode = mode || (decoratorState.active ? decoratorState.editView : (lastWide ? 'pc' : 'mobile'));
+      if (Number.isInteger(pageIndex)) {
+        if (targetMode === 'mobile') mobilePage = pageIndex;
+        else shelfPage = pageIndex;
+      }
+      shelfPage = clamp(shelfPage, 0, getShelfPageCount(active, 'pc') - 1);
+      mobilePage = clamp(mobilePage, 0, getShelfPageCount(active, 'mobile') - 1);
       syncWorksFromSlots();
       draw();
     },
@@ -3655,11 +4194,16 @@
       const prevActive = decoratorState.active;
       const prevGroup = decoratorState.mobileGroup;
       const prevSel = decoratorState.selectedKey;
+      const prevView = decoratorState.editView;
       decoratorState = { ...decoratorState, ...patch };
-      const mobileDeskChanged = !lastWide && decoratorState.active && (
+      if (decoratorState.active) {
+        hideTooltip();
+        closeMobilePreview();
+      }
+      const mobileDeskChanged = !lastWide && decoratorState.active && decoratorState.editView === 'pc' && (
         DESK_SLOT_KEYS.includes(prevSel) || DESK_SLOT_KEYS.includes(decoratorState.selectedKey)
       ) && prevSel !== decoratorState.selectedKey;
-      if (decoratorState.active !== prevActive || decoratorState.mobileGroup !== prevGroup || mobileDeskChanged) {
+      if (decoratorState.active !== prevActive || decoratorState.mobileGroup !== prevGroup || decoratorState.editView !== prevView || mobileDeskChanged) {
         draw();
       } else {
         syncDecorOverlayClasses();
@@ -3668,6 +4212,54 @@
     getSlotKeyAtPoint,
     renderPreviewSvg
   };
+
+  // 포인터 종류 추적 (터치/마우스 구분)
+  svg.addEventListener('pointerdown', e => {
+    lastPointerType = e.pointerType || '';
+  }, { passive: true });
+
+  // 모바일 책장 좌우 스와이프 페이지 전환 (방문객 모드 전용)
+  let shelfSwipe = null;
+  svg.addEventListener('touchstart', e => {
+    if (decoratorState.active || !mobileShelfBounds || !e.touches || e.touches.length !== 1) {
+      shelfSwipe = null;
+      return;
+    }
+    const t = e.touches[0];
+    const rect = svg.getBoundingClientRect();
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    if (!rect.width || !rect.height || !vb || !vb.width || !vb.height) return;
+    const sx = ((t.clientX - rect.left) / rect.width) * vb.width;
+    const sy = ((t.clientY - rect.top) / rect.height) * vb.height;
+    const b = mobileShelfBounds;
+    if (sx >= b.x && sx <= b.x + b.w && sy >= b.y && sy <= b.y + b.h) {
+      shelfSwipe = { x: t.clientX, y: t.clientY, time: Date.now() };
+    } else {
+      shelfSwipe = null;
+    }
+  }, { passive: true });
+  svg.addEventListener('touchend', e => {
+    if (!shelfSwipe || !e.changedTouches || !e.changedTouches.length) {
+      shelfSwipe = null;
+      return;
+    }
+    const t = e.changedTouches[0];
+    const dx = t.clientX - shelfSwipe.x;
+    const dy = t.clientY - shelfSwipe.y;
+    const dt = Date.now() - shelfSwipe.time;
+    shelfSwipe = null;
+    if (dt < 650 && Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      lastSwipeAt = Date.now();
+      stepMobilePage(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+  svg.addEventListener('touchcancel', () => { shelfSwipe = null; }, { passive: true });
+  svg.addEventListener('click', e => {
+    if (Date.now() - lastSwipeAt < 350) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
 
   mountEl.append(svg);
   root.classList.add('drawn');

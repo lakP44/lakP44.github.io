@@ -403,9 +403,11 @@
   const authMsgEl = document.getElementById('ssAuthMsg');
 
   const hudEl = document.getElementById('studioDecorHud');
+  const viewSwitchEl = document.getElementById('sdViewSwitch');
   const hudStatusEl = document.getElementById('sdHudStatus');
   const undoBtn = document.getElementById('sdUndoBtn');
   const redoBtn = document.getElementById('sdRedoBtn');
+  const syncFromPcBtn = document.getElementById('sdSyncFromPcBtn');
   const hubFromHudBtn = document.getElementById('sdHubBtn');
   const resetBtn = document.getElementById('sdResetBtn');
   const logoutBtn = document.getElementById('sdLogoutBtn');
@@ -414,6 +416,7 @@
 
   const dockEl = document.getElementById('studioDecorDock');
   const slotBadgeEl = document.getElementById('sdSlotBadge');
+  const mobPagerEl = document.getElementById('sdMobPager');
   const mobPrevBtn = document.getElementById('sdMobPrev');
   const mobNextBtn = document.getElementById('sdMobNext');
   const mobGroupLabelEl = document.getElementById('sdMobGroupLabel');
@@ -561,9 +564,11 @@
   let isDecorating = false;
   let draftSlots = null;
   let originalSlots = null;
+  let editView = 'pc';
   let selectedKey = 'left-1-0';
   let mobileGroup = 0;
-  let activeShelfPage = 0;
+  let activePcPage = 0;
+  let activeMobilePage = 0;
   let activeDockTab = 'items';
   let activeInvGroup = '전체';
   let invQuery = '';
@@ -573,6 +578,12 @@
   let redoStack = [];
   let textUndoStamp = 0;
   let textUndoField = '';
+
+  const getActivePage = (view = editView) => (view === 'mobile' ? activeMobilePage : activePcPage);
+  const setActivePage = (page, view = editView) => {
+    if (view === 'mobile') activeMobilePage = page;
+    else activePcPage = page;
+  };
 
   function syncHistoryButtons() {
     if (undoBtn) undoBtn.disabled = undoStack.length === 0;
@@ -591,7 +602,7 @@
     if (!isDecorating || !draftSlots) return;
     const snap = JSON.stringify(draftSlots);
     if (undoStack.length && undoStack[undoStack.length - 1].slots === snap) return;
-    undoStack.push({ slots: snap, selectedKey, activeShelfPage });
+    undoStack.push({ slots: snap, selectedKey, editView, activePcPage, activeMobilePage });
     if (undoStack.length > MAX_HISTORY) undoStack.shift();
     redoStack = [];
     syncHistoryButtons();
@@ -600,11 +611,13 @@
   function applyHistoryEntry(entry, label) {
     if (!entry || !isDecorating) return;
     draftSlots = JSON.parse(entry.slots);
+    if (entry.editView === 'mobile' || entry.editView === 'pc') editView = entry.editView;
     if (entry.selectedKey) selectedKey = entry.selectedKey;
-    activeShelfPage = Math.min(desk.getPageCount(draftSlots) - 1, Math.max(0, Number(entry.activeShelfPage) || 0));
+    activePcPage = Math.min(desk.getPageCount(draftSlots, 'pc') - 1, Math.max(0, Number(entry.activePcPage) || 0));
+    activeMobilePage = Math.min(desk.getPageCount(draftSlots, 'mobile') - 1, Math.max(0, Number(entry.activeMobilePage) || 0));
     dirty = originalSlots ? (JSON.stringify(draftSlots) !== JSON.stringify(originalSlots)) : true;
-    desk.setDecoratorState({ selectedKey, hoverKey: null });
-    desk.applySlots(draftSlots, activeShelfPage);
+    desk.setDecoratorState({ editView, selectedKey, hoverKey: null });
+    desk.applySlots(draftSlots, getActivePage(editView), editView);
     renderDockUI();
     if (bookEditorModal && !bookEditorModal.hidden) {
       if (draftSlots[selectedKey] && desk.BOOKSHELF_OBJECTS && desk.BOOKSHELF_OBJECTS.has(draftSlots[selectedKey].object)) {
@@ -620,7 +633,7 @@
 
   function undoDecor() {
     if (!isDecorating || !undoStack.length || !draftSlots) return;
-    redoStack.push({ slots: JSON.stringify(draftSlots), selectedKey, activeShelfPage });
+    redoStack.push({ slots: JSON.stringify(draftSlots), selectedKey, editView, activePcPage, activeMobilePage });
     if (redoStack.length > MAX_HISTORY) redoStack.shift();
     const prev = undoStack.pop();
     textUndoField = '';
@@ -629,7 +642,7 @@
 
   function redoDecor() {
     if (!isDecorating || !redoStack.length || !draftSlots) return;
-    undoStack.push({ slots: JSON.stringify(draftSlots), selectedKey, activeShelfPage });
+    undoStack.push({ slots: JSON.stringify(draftSlots), selectedKey, editView, activePcPage, activeMobilePage });
     if (undoStack.length > MAX_HISTORY) undoStack.shift();
     const next = redoStack.pop();
     textUndoField = '';
@@ -651,30 +664,45 @@
 
   function getSlotLabel(key) {
     const baseKey = desk.baseSlotKey(key);
-    const meta = desk.SLOT_META.find(m => m.key === baseKey);
+    const allMeta = [...desk.SLOT_META, ...(desk.MOBILE_SLOT_META || [])];
+    const meta = allMeta.find(m => m.key === baseKey);
     return meta ? meta.label : key;
   }
 
-  function getDraftPageCount() {
-    return draftSlots ? desk.getPageCount(draftSlots) : 1;
+  function getDraftPageCount(view = editView) {
+    return draftSlots ? desk.getPageCount(draftSlots, view) : 1;
   }
 
-  function firstSlotKeyForPage(pageIndex) {
+  function firstSlotKeyForPage(pageIndex, view = editView) {
+    if (view === 'mobile') {
+      return desk.pageSlotKey(pageIndex, 'm-0', 'mobile');
+    }
     let baseKey = 'left-1-0';
     if (!desk.isWide()) {
       const grp = desk.MOBILE_GROUPS[mobileGroup] || desk.MOBILE_GROUPS[0];
       baseKey = grp.slots[0];
     }
-    return desk.pageSlotKey(pageIndex, baseKey);
+    return desk.pageSlotKey(pageIndex, baseKey, 'pc');
   }
 
   function getAllSlotEntries(slotsObj) {
     const entries = desk.SLOT_META.map(m => ({ key: m.key, label: m.label }));
-    const pageCount = desk.getPageCount(slotsObj);
-    for (let page = 1; page < pageCount; page++) {
+    const pcPageCount = desk.getPageCount(slotsObj, 'pc');
+    for (let page = 1; page < pcPageCount; page++) {
       for (const baseKey of desk.SHELF_SLOT_KEYS) {
         const meta = desk.SLOT_META.find(m => m.key === baseKey);
-        entries.push({ key: desk.pageSlotKey(page, baseKey), label: meta ? meta.label : baseKey });
+        entries.push({ key: desk.pageSlotKey(page, baseKey, 'pc'), label: meta ? meta.label : baseKey });
+      }
+    }
+    const mobMetaList = desk.MOBILE_SLOT_META || [];
+    for (const m of mobMetaList) {
+      entries.push({ key: m.key, label: m.label });
+    }
+    const mobPageCount = desk.getPageCount(slotsObj, 'mobile');
+    for (let page = 1; page < mobPageCount; page++) {
+      for (const baseKey of (desk.MOBILE_SLOT_KEYS || [])) {
+        const meta = mobMetaList.find(m => m.key === baseKey);
+        entries.push({ key: desk.pageSlotKey(page, baseKey, 'mobile'), label: meta ? `${meta.label} (${page + 1}P)` : baseKey });
       }
     }
     return entries;
@@ -710,22 +738,62 @@
     clearDecorHistory();
     activeDockTab = 'items';
     mobileGroup = 0;
-    activeShelfPage = Math.min(getDraftPageCount() - 1, Math.max(0, desk.getShelfPage()));
-    selectedKey = firstSlotKeyForPage(activeShelfPage);
+    editView = desk.isWide() ? 'pc' : 'mobile';
+    activePcPage = Math.min(getDraftPageCount('pc') - 1, Math.max(0, desk.getShelfPage('pc')));
+    activeMobilePage = Math.min(getDraftPageCount('mobile') - 1, Math.max(0, desk.getShelfPage('mobile')));
+    selectedKey = firstSlotKeyForPage(getActivePage(editView), editView);
 
     window.scrollTo({ top: 0, behavior: 'instant' });
     document.body.classList.add('is-decorating');
     hudEl.hidden = false;
     dockEl.hidden = false;
-    setHudStatus('소품을 위로 끌어놓거나 칸을 눌러 배치하세요');
+    setHudStatus(editView === 'mobile'
+      ? '모바일 전용 배치 편집 중 (4단 고정 · 페이지별 독립 저장)'
+      : 'PC 전용 배치 편집 중 · 상단에서 모바일 배치도 전환할 수 있어요');
 
     desk.setDecoratorState({
       active: true,
+      editView,
       selectedKey,
       hoverKey: null,
       mobileGroup
     });
     renderDockUI();
+  }
+
+  function switchEditView(nextView) {
+    if (!isDecorating || !draftSlots) return;
+    const normalized = nextView === 'mobile' ? 'mobile' : 'pc';
+    if (normalized === editView) return;
+    editView = normalized;
+    const maxPage = Math.max(0, getDraftPageCount(editView) - 1);
+    setActivePage(Math.min(maxPage, Math.max(0, getActivePage(editView))), editView);
+    selectedKey = firstSlotKeyForPage(getActivePage(editView), editView);
+    desk.setDecoratorState({ editView, selectedKey, hoverKey: null, mobileGroup });
+    renderDockUI();
+    setHudStatus(editView === 'mobile'
+      ? '모바일 전용 배치 편집 중 (4단 고정 · 페이지별 독립 저장)'
+      : 'PC 전용 배치 편집 중 (좌·우 책장 · 책상 3칸)');
+  }
+
+  function syncEditViewControls() {
+    if (viewSwitchEl) {
+      for (const btn of viewSwitchEl.querySelectorAll('[data-edit-view]')) {
+        const active = btn.dataset.editView === editView;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      }
+    }
+    if (syncFromPcBtn) {
+      syncFromPcBtn.hidden = editView !== 'mobile';
+    }
+    const showPcColPager = editView === 'pc' && !desk.isWide();
+    if (mobPagerEl) {
+      mobPagerEl.hidden = !showPcColPager;
+    }
+    if (slotBadgeEl) {
+      slotBadgeEl.classList.toggle('is-always-visible', editView === 'mobile');
+    }
   }
 
   function exitDecoratingMode(revertUnsaved = true) {
@@ -896,7 +964,7 @@
     if (clearSlotBtn) clearSlotBtn.disabled = !cfg;
 
     if (deskSwitcherEl) {
-      const isDeskSel = Boolean(desk.DESK_SLOT_KEYS && desk.DESK_SLOT_KEYS.includes(selectedKey));
+      const isDeskSel = Boolean(editView === 'pc' && !desk.isWide() && desk.DESK_SLOT_KEYS && desk.DESK_SLOT_KEYS.includes(selectedKey));
       deskSwitcherEl.hidden = !isDeskSel;
       if (isDeskSel) {
         for (const btn of deskSwitcherEl.querySelectorAll('[data-desk-key]')) {
@@ -976,81 +1044,90 @@
 
   function switchShelfPage(nextPage) {
     if (!isDecorating || !draftSlots) return;
-    const count = getDraftPageCount();
+    const count = getDraftPageCount(editView);
     if (count <= 1) return;
     const next = ((Math.floor(Number(nextPage) || 0) % count) + count) % count;
-    if (next === activeShelfPage) return;
-    activeShelfPage = next;
-    selectedKey = firstSlotKeyForPage(next);
+    if (next === getActivePage(editView)) return;
+    setActivePage(next, editView);
+    selectedKey = firstSlotKeyForPage(next, editView);
     desk.setDecoratorState({ selectedKey, hoverKey: null });
-    desk.setShelfPage(next);
+    desk.setShelfPage(next, editView);
     renderDockUI();
-    setHudStatus(`${String(next + 1).padStart(2, '0')} 페이지를 꾸미는 중입니다`);
+    const viewLabel = editView === 'mobile' ? '모바일' : 'PC';
+    setHudStatus(`${viewLabel} ${String(next + 1).padStart(2, '0')} 페이지를 꾸미는 중입니다`);
   }
 
   function addShelfPage() {
     if (!isDecorating || !draftSlots) return;
-    const count = getDraftPageCount();
+    const count = getDraftPageCount(editView);
     if (count >= desk.MAX_SHELF_PAGES) {
       setHudStatus(`책장 페이지는 최대 ${desk.MAX_SHELF_PAGES}개까지 만들 수 있습니다.`, true);
       return;
     }
     pushDecorHistory();
     const nextPage = count;
-    for (const baseKey of desk.SHELF_SLOT_KEYS) {
-      draftSlots[desk.pageSlotKey(nextPage, baseKey)] = null;
+    const keys = editView === 'mobile' ? desk.MOBILE_SLOT_KEYS : desk.SHELF_SLOT_KEYS;
+    for (const baseKey of keys) {
+      draftSlots[desk.pageSlotKey(nextPage, baseKey, editView)] = null;
     }
-    draftSlots._shelfPageCount = count + 1;
-    activeShelfPage = nextPage;
-    selectedKey = firstSlotKeyForPage(nextPage);
+    if (editView === 'mobile') draftSlots._mobilePageCount = count + 1;
+    else draftSlots._shelfPageCount = count + 1;
+    setActivePage(nextPage, editView);
+    selectedKey = firstSlotKeyForPage(nextPage, editView);
     dirty = true;
     desk.setDecoratorState({ selectedKey, hoverKey: null });
-    desk.applySlots(draftSlots, nextPage);
+    desk.applySlots(draftSlots, nextPage, editView);
     renderDockUI();
-    setHudStatus(`${String(nextPage + 1).padStart(2, '0')} 페이지가 추가되었습니다. 이 페이지를 자유롭게 꾸며보세요.`);
+    const viewLabel = editView === 'mobile' ? '모바일' : 'PC';
+    setHudStatus(`${viewLabel} ${String(nextPage + 1).padStart(2, '0')} 페이지가 추가되었습니다. 자유롭게 꾸며보세요.`);
   }
 
   function deleteShelfPage() {
     if (!isDecorating || !draftSlots) return;
-    const count = getDraftPageCount();
+    const count = getDraftPageCount(editView);
     if (count <= 1) {
       setHudStatus('마지막 남은 책장 페이지는 삭제할 수 없습니다.', true);
       return;
     }
-    const page = activeShelfPage;
+    const page = getActivePage(editView);
     const pageLabel = String(page + 1).padStart(2, '0');
-    if (!confirm(`${pageLabel} 페이지를 삭제할까요? 이 페이지에 배치한 오브젝트는 함께 삭제됩니다.`)) return;
+    const viewLabel = editView === 'mobile' ? '모바일' : 'PC';
+    if (!confirm(`${viewLabel} ${pageLabel} 페이지를 삭제할까요? 이 페이지에 배치한 오브젝트는 함께 삭제됩니다.`)) return;
     pushDecorHistory();
+    const keys = editView === 'mobile' ? desk.MOBILE_SLOT_KEYS : desk.SHELF_SLOT_KEYS;
     for (let p = page; p < count - 1; p++) {
-      for (const baseKey of desk.SHELF_SLOT_KEYS) {
-        draftSlots[desk.pageSlotKey(p, baseKey)] = draftSlots[desk.pageSlotKey(p + 1, baseKey)] || null;
+      for (const baseKey of keys) {
+        draftSlots[desk.pageSlotKey(p, baseKey, editView)] = draftSlots[desk.pageSlotKey(p + 1, baseKey, editView)] || null;
       }
     }
-    for (const baseKey of desk.SHELF_SLOT_KEYS) {
-      draftSlots[desk.pageSlotKey(count - 1, baseKey)] = null;
+    for (const baseKey of keys) {
+      draftSlots[desk.pageSlotKey(count - 1, baseKey, editView)] = null;
     }
-    draftSlots._shelfPageCount = count - 1;
-    activeShelfPage = Math.min(page, count - 2);
-    selectedKey = firstSlotKeyForPage(activeShelfPage);
+    if (editView === 'mobile') draftSlots._mobilePageCount = count - 1;
+    else draftSlots._shelfPageCount = count - 1;
+    const nextPage = Math.min(page, count - 2);
+    setActivePage(nextPage, editView);
+    selectedKey = firstSlotKeyForPage(nextPage, editView);
     dirty = true;
     desk.setDecoratorState({ selectedKey, hoverKey: null });
-    desk.applySlots(draftSlots, activeShelfPage);
+    desk.applySlots(draftSlots, nextPage, editView);
     renderDockUI();
-    setHudStatus(`${pageLabel} 페이지를 삭제했습니다.`);
+    setHudStatus(`${viewLabel} ${pageLabel} 페이지를 삭제했습니다.`);
   }
 
   function renderShelfPageNav() {
     if (!pageTabsEl) return;
-    const count = getDraftPageCount();
-    activeShelfPage = Math.max(0, Math.min(count - 1, activeShelfPage));
+    const count = getDraftPageCount(editView);
+    const curPage = Math.max(0, Math.min(count - 1, getActivePage(editView)));
+    setActivePage(curPage, editView);
     pageTabsEl.innerHTML = '';
     for (let page = 0; page < count; page++) {
       const tab = document.createElement('button');
       tab.type = 'button';
-      tab.className = 'sd-pg-tab' + (page === activeShelfPage ? ' is-active' : '');
+      tab.className = 'sd-pg-tab' + (page === curPage ? ' is-active' : '');
       tab.dataset.shelfPage = String(page);
-      tab.setAttribute('aria-pressed', String(page === activeShelfPage));
-      tab.setAttribute('aria-label', `책장 ${String(page + 1).padStart(2, '0')} 페이지`);
+      tab.setAttribute('aria-pressed', String(page === curPage));
+      tab.setAttribute('aria-label', `${editView === 'mobile' ? '모바일' : 'PC'} 책장 ${String(page + 1).padStart(2, '0')} 페이지`);
       tab.textContent = String(page + 1).padStart(2, '0');
       tab.addEventListener('click', () => switchShelfPage(page));
       pageTabsEl.append(tab);
@@ -1069,6 +1146,7 @@
   }
 
   function renderDockUI() {
+    syncEditViewControls();
     renderShelfPageNav();
     syncDockTab();
     renderCategoryTabs();
@@ -1093,14 +1171,15 @@
   function placeObjectInSlot(slotKey, obj) {
     if (!draftSlots || !slotKey || !obj) return;
     let targetKey = slotKey;
-    const isDeskSlot = Boolean(desk.DESK_SLOT_KEYS && desk.DESK_SLOT_KEYS.includes(slotKey));
+    const isDeskSlot = Boolean(desk.isDeskSlotKey ? desk.isDeskSlotKey(slotKey) : (desk.DESK_SLOT_KEYS && desk.DESK_SLOT_KEYS.includes(slotKey)));
+    const isMobileSlot = Boolean(desk.isMobileSlotKey && desk.isMobileSlotKey(slotKey));
     const isWideObj = Boolean(desk.WIDE_ROW_OBJECTS && desk.WIDE_ROW_OBJECTS.has(obj.id));
     if (isWideObj && isDeskSlot) {
       setHudStatus('와이드 책꽂이(2칸)는 책장 칸에만 배치할 수 있어요!', true);
       return;
     }
     pushDecorHistory();
-    if (isWideObj) {
+    if (isWideObj && !isMobileSlot) {
       const bayPrefix = slotKey.slice(0, slotKey.lastIndexOf('-'));
       targetKey = `${bayPrefix}-0`;
       const siblingKey = `${bayPrefix}-1`;
@@ -1150,18 +1229,21 @@
     if (!draftSlots || !fromKey || !toKey || fromKey === toKey) return;
     const src = draftSlots[fromKey];
     let destKey = toKey;
-    const destIsDesk = Boolean(desk.DESK_SLOT_KEYS && desk.DESK_SLOT_KEYS.includes(toKey));
+    const destIsDesk = Boolean(desk.isDeskSlotKey ? desk.isDeskSlotKey(toKey) : (desk.DESK_SLOT_KEYS && desk.DESK_SLOT_KEYS.includes(toKey)));
+    const destIsMobile = Boolean(desk.isMobileSlotKey && desk.isMobileSlotKey(toKey));
     if (src && desk.WIDE_ROW_OBJECTS && desk.WIDE_ROW_OBJECTS.has(src.object)) {
       if (destIsDesk) {
         setHudStatus('와이드 책꽂이(2칸)는 책장 칸에만 배치할 수 있어요!', true);
         return;
       }
-      const bayPrefix = toKey.slice(0, toKey.lastIndexOf('-'));
-      destKey = `${bayPrefix}-0`;
-      if (destKey === fromKey) return;
+      if (!destIsMobile) {
+        const bayPrefix = toKey.slice(0, toKey.lastIndexOf('-'));
+        destKey = `${bayPrefix}-0`;
+        if (destKey === fromKey) return;
+      }
     }
     pushDecorHistory();
-    if (src && desk.WIDE_ROW_OBJECTS && desk.WIDE_ROW_OBJECTS.has(src.object)) {
+    if (src && desk.WIDE_ROW_OBJECTS && desk.WIDE_ROW_OBJECTS.has(src.object) && !destIsMobile) {
       const bayPrefix = toKey.slice(0, toKey.lastIndexOf('-'));
       draftSlots[`${bayPrefix}-1`] = null;
     }
@@ -1412,15 +1494,37 @@
     mobileGroup = (mobileGroup + delta + desk.MOBILE_GROUPS.length) % desk.MOBILE_GROUPS.length;
     const grp = desk.MOBILE_GROUPS[mobileGroup];
     if (!grp.slots.includes(desk.baseSlotKey(selectedKey))) {
-      selectedKey = desk.pageSlotKey(activeShelfPage, grp.slots[0]);
+      selectedKey = desk.pageSlotKey(activePcPage, grp.slots[0], 'pc');
     }
     desk.setDecoratorState({ mobileGroup, selectedKey });
     renderSelectedProps();
   }
+  if (viewSwitchEl) {
+    viewSwitchEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-edit-view]');
+      if (!btn) return;
+      switchEditView(btn.dataset.editView);
+    });
+  }
+  if (syncFromPcBtn) {
+    syncFromPcBtn.addEventListener('click', () => {
+      if (!isDecorating || !draftSlots) return;
+      if (!confirm('현재 PC 책장과 책상 소품들을 모바일 4단 책장 페이지로 복사할까요? (기존 모바일 배치는 덮어씌워집니다)')) return;
+      pushDecorHistory();
+      desk.seedMobileFromPc(draftSlots);
+      activeMobilePage = 0;
+      selectedKey = firstSlotKeyForPage(0, 'mobile');
+      dirty = true;
+      desk.setDecoratorState({ selectedKey, hoverKey: null });
+      desk.applySlots(draftSlots, 0, 'mobile');
+      renderDockUI();
+      setHudStatus('PC 소품을 모바일 페이지로 복사했습니다 · 저장을 눌러 확정하세요');
+    });
+  }
   if (mobPrevBtn) mobPrevBtn.addEventListener('click', () => shiftMobileGroup(-1));
   if (mobNextBtn) mobNextBtn.addEventListener('click', () => shiftMobileGroup(1));
-  if (pagePrevBtn) pagePrevBtn.addEventListener('click', () => switchShelfPage(activeShelfPage - 1));
-  if (pageNextBtn) pageNextBtn.addEventListener('click', () => switchShelfPage(activeShelfPage + 1));
+  if (pagePrevBtn) pagePrevBtn.addEventListener('click', () => switchShelfPage(getActivePage(editView) - 1));
+  if (pageNextBtn) pageNextBtn.addEventListener('click', () => switchShelfPage(getActivePage(editView) + 1));
   if (pageAddBtn) pageAddBtn.addEventListener('click', addShelfPage);
   if (pageDeleteBtn) pageDeleteBtn.addEventListener('click', deleteShelfPage);
 
@@ -1525,7 +1629,20 @@
 
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
-      if (!confirm('책장 배치와 페이지를 처음 기본 구성으로 되돌릴까요? (내 책 창고와 Works 목록은 그대로 유지됩니다)')) return;
+      if (editView === 'mobile') {
+        if (!confirm('모바일 책장 배치를 현재 PC 구성 기준으로 초기화할까요? (PC 배치 · 내 책 창고 · Works는 그대로 유지됩니다)')) return;
+        pushDecorHistory();
+        desk.seedMobileFromPc(draftSlots);
+        activeMobilePage = 0;
+        selectedKey = firstSlotKeyForPage(0, 'mobile');
+        dirty = true;
+        desk.setDecoratorState({ selectedKey, hoverKey: null });
+        desk.applySlots(draftSlots, 0, 'mobile');
+        setHudStatus('모바일 배치를 초기화했습니다 · 저장을 눌러 확정하세요');
+        renderDockUI();
+        return;
+      }
+      if (!confirm('PC 책장 배치와 페이지를 처음 기본 구성으로 되돌릴까요? (모바일 배치 · 내 책 창고 · Works는 그대로 유지됩니다)')) return;
       pushDecorHistory();
       const savedBooks = draftSlots && Array.isArray(draftSlots._booksMaster)
         ? JSON.parse(JSON.stringify(draftSlots._booksMaster))
@@ -1533,16 +1650,29 @@
       const savedWorks = draftSlots && Array.isArray(draftSlots._works)
         ? JSON.parse(JSON.stringify(draftSlots._works))
         : null;
+      const savedMobileEntries = {};
+      if (draftSlots) {
+        if (draftSlots._mobilePageCount !== undefined) savedMobileEntries._mobilePageCount = draftSlots._mobilePageCount;
+        for (const k of Object.keys(draftSlots)) {
+          if (desk.isMobileSlotKey && desk.isMobileSlotKey(k)) {
+            savedMobileEntries[k] = JSON.parse(JSON.stringify(draftSlots[k]));
+          }
+        }
+      }
       draftSlots = desk.getDefaultSlots();
+      for (const k of Object.keys(draftSlots)) {
+        if (desk.isMobileSlotKey && desk.isMobileSlotKey(k)) delete draftSlots[k];
+      }
+      Object.assign(draftSlots, savedMobileEntries);
       if (savedBooks.length) draftSlots._booksMaster = savedBooks;
       if (savedWorks !== null) draftSlots._works = savedWorks;
-      activeShelfPage = 0;
+      activePcPage = 0;
       mobileGroup = 0;
-      selectedKey = firstSlotKeyForPage(0);
+      selectedKey = firstSlotKeyForPage(0, 'pc');
       dirty = true;
       desk.setDecoratorState({ selectedKey, hoverKey: null, mobileGroup });
-      desk.applySlots(draftSlots, 0);
-      setHudStatus('기본 배치로 되돌렸습니다 · 저장을 눌러 확정하세요');
+      desk.applySlots(draftSlots, 0, 'pc');
+      setHudStatus('PC 기본 배치로 되돌렸습니다 · 저장을 눌러 확정하세요');
       renderDockUI();
     });
   }
@@ -2180,14 +2310,16 @@
 
   function renderHubDecorPane() {
     if (!hubDecorStatsEl || !hubDraftSlots) return;
-    let placedCount = 0;
-    let shelfCount = 0;
+    let pcCount = 0;
+    let mobCount = 0;
     for (const { key } of getAllSlotEntries(hubDraftSlots)) {
       const s = hubDraftSlots[key];
       if (!s) continue;
-      placedCount++;
-      if (desk.BOOKSHELF_OBJECTS && desk.BOOKSHELF_OBJECTS.has(s.object)) shelfCount++;
+      if (desk.isMobileSlotKey && desk.isMobileSlotKey(key)) mobCount++;
+      else pcCount++;
     }
+    const pcPages = desk.getPageCount(hubDraftSlots, 'pc');
+    const mobPages = desk.getPageCount(hubDraftSlots, 'mobile');
     const worksCnt = Array.isArray(hubDraftSlots._works)
       ? hubDraftSlots._works.length
       : (desk.getDefaultWorks ? desk.getDefaultWorks().length : 0);
@@ -2195,8 +2327,8 @@
 
     hubDecorStatsEl.innerHTML = '';
     for (const txt of [
-      `배치된 소품 ${placedCount}개`,
-      `책꽂이 ${shelfCount}개`,
+      `PC ${pcCount}개 (${pcPages}P)`,
+      `모바일 ${mobCount}개 (${mobPages}P)`,
       `Works ${worksCnt}개`,
       `내 책 창고 ${booksCnt}권`
     ]) {

@@ -132,7 +132,7 @@ const deskMotion = (() => {
 
   /* ── phone: subtle glass sweep + warm heart pulse ── */
   function setPhone(svg, siteId) {
-    const scope = svg.querySelector(`a[data-site="${CSS.escape(siteId)}"]`);
+    const scope = svg.querySelector(`[data-site="${CSS.escape(siteId)}"]`);
     if (!scope) return;
     const sheen = scope.querySelector('.phone-sheen');
     const heart = scope.querySelector('.phone-heart');
@@ -157,7 +157,7 @@ const deskMotion = (() => {
 
   /* ── camera: shutter press + lens iris blink + warm flash pop ── */
   function setCamera(svg, siteId) {
-    const scope = svg.querySelector(`a[data-site="${CSS.escape(siteId)}"]`);
+    const scope = svg.querySelector(`[data-site="${CSS.escape(siteId)}"]`);
     if (!scope) return;
     const shutter = scope.querySelector('.cam-shutter');
     const aperture = scope.querySelector('.cam-aperture');

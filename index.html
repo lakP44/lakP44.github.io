@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261225g">
+<link rel="stylesheet" href="style.css?v=20261225j">
 </head>
 <body>
 <header class="site-header">
@@ -424,8 +424,8 @@
       <section class="shub-pane" id="shubPaneDecor">
         <div class="shub-decor-card">
           <div class="shub-decor-copy">
-            <strong>실시간 책장 & 책상 꾸미기</strong>
-            <p>102가지 소품과 프로젝트 오브젝트, 미니·와이드 책꽂이를 드래그해서 배치하고 이름표·링크·메모를 바로 편집할 수 있습니다.</p>
+            <strong>실시간 책장 & 책상 꾸미기 (PC · 모바일 독립 배치)</strong>
+            <p>102가지 소품과 프로젝트 오브젝트, 미니·와이드 책꽂이를 PC와 모바일 각각 독립적으로 배치하고 이름표·링크·메모를 바로 편집할 수 있습니다.</p>
           </div>
           <div class="shub-decor-stats" id="shubDecorStats"></div>
           <div class="shub-decor-actions">
@@ -537,11 +537,16 @@
 <div class="sd-hud" id="studioDecorHud" hidden aria-label="책장 꾸미기 제어 바">
   <div class="sd-hud-left">
     <span class="sd-hud-badge">✦ 꾸미기</span>
+    <div class="sd-view-switch" id="sdViewSwitch" role="group" aria-label="편집할 버전 선택">
+      <button type="button" class="sd-view-btn is-active" data-edit-view="pc" aria-pressed="true">PC</button>
+      <button type="button" class="sd-view-btn" data-edit-view="mobile" aria-pressed="false">모바일</button>
+    </div>
     <span class="sd-hud-status" id="sdHudStatus" role="status" aria-live="polite">소품을 책장으로 끌어놓거나 칸을 눌러 배치하세요</span>
   </div>
   <div class="sd-hud-actions">
     <button type="button" class="sd-hud-btn sd-hist-btn" id="sdUndoBtn" title="실행취소 (Ctrl+Z)" aria-label="실행취소" disabled>↶</button>
     <button type="button" class="sd-hud-btn sd-hist-btn" id="sdRedoBtn" title="다시실행 (Ctrl+Y)" aria-label="다시실행" disabled>↷</button>
+    <button type="button" class="sd-hud-btn" id="sdSyncFromPcBtn" title="PC 책장 소품을 모바일 페이지로 복사" hidden>PC 복사</button>
     <button type="button" class="sd-hud-btn" id="sdHubBtn" title="아지트 설정 허브로 돌아가기">⚙ 설정 허브</button>
     <button type="button" class="sd-hud-btn" id="sdResetBtn" title="기본 배치 복원">복원</button>
     <button type="button" class="sd-hud-btn" id="sdLogoutBtn" title="주인장 로그아웃">로그아웃</button>
@@ -631,12 +636,42 @@
   <span class="sd-drag-label" id="sdDragLabel"></span>
 </div>
 
-<script src="studio-auth.js?v=20261225g"></script>
-<script src="motion.js?v=20261225g"></script>
-<script src="studio-objects.js?v=20261225g"></script>
-<script src="desk.js?v=20261225g"></script>
-<script src="guestbook.js?v=20261225g"></script>
-<script src="studio-editor.js?v=20261225g"></script>
-<script src="studio-audio.js?v=20261225g"></script>
+<!-- PC 호버 글래스 툴팁 -->
+<div class="studio-tooltip" id="studioTooltip" role="tooltip" hidden aria-hidden="true">
+  <div class="st-head">
+    <span class="st-eyebrow" id="stEyebrow"></span>
+    <span class="st-hint" id="stHint" aria-hidden="true">↗</span>
+  </div>
+  <strong class="st-title" id="stTitle"></strong>
+  <p class="st-desc" id="stDesc"></p>
+</div>
+
+<!-- 모바일 첫 탭 하단 플로팅 미리보기 카드 -->
+<div class="studio-preview" id="studioPreviewSheet" hidden aria-hidden="true" role="region" aria-label="프로젝트 미리보기">
+  <div class="sp-card">
+    <div class="sp-top">
+      <span class="sp-eyebrow" id="spEyebrow"></span>
+      <button type="button" class="sp-close" id="spCloseBtn" aria-label="미리보기 닫기">×</button>
+    </div>
+    <div class="sp-body">
+      <div class="sp-copy">
+        <strong class="sp-title" id="spTitle"></strong>
+        <p class="sp-desc" id="spDesc"></p>
+      </div>
+      <a class="sp-cta" id="spCtaLink" href="#" target="_blank" rel="noopener noreferrer">
+        <span id="spCtaText">열기</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<script src="studio-auth.js?v=20261225j"></script>
+<script src="motion.js?v=20261225j"></script>
+<script src="studio-objects.js?v=20261225j"></script>
+<script src="desk.js?v=20261225j"></script>
+<script src="guestbook.js?v=20261225j"></script>
+<script src="studio-editor.js?v=20261225j"></script>
+<script src="studio-audio.js?v=20261225j"></script>
 </body>
 </html>
