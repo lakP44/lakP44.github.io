@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261225s">
+<link rel="stylesheet" href="style.css?v=20261225t">
 </head>
 <body>
 <header class="site-header">
@@ -57,6 +57,13 @@
     </button>
     <a class="nav-link nav-works" href="#works">Works</a>
     <a class="nav-link nav-ext" href="https://github.com/lakP44" target="_blank" rel="noopener noreferrer" aria-label="lakP44의 GitHub 프로필 (새 창)">GitHub<span aria-hidden="true">↗</span></a>
+    <button type="button" class="ctrl-pill ctrl-notify" id="ownerNotifyBtn" hidden aria-label="주인장 알림" aria-expanded="false" title="방명록 알림">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      </svg>
+      <span class="notify-badge" id="ownerNotifyBadge" hidden>0</span>
+    </button>
     <button type="button" class="ctrl-pill ctrl-settings" id="studioSettingsBtn" aria-label="아지트 설정 (주인장 전용)" title="아지트 설정 (책장 꾸미기)">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3"/>
@@ -83,6 +90,21 @@
   <div class="sa-vol-row">
     <span class="sa-vol-label">볼륨</span>
     <input type="range" id="saVolume" class="sa-vol-slider" min="5" max="100" value="48" aria-label="배경음 볼륨">
+  </div>
+</div>
+
+<!-- 주인장 전용 방명록 알림 팝오버 -->
+<div class="sa-popover on-popover" id="ownerNotifyPopover" hidden role="region" aria-label="주인장 알림">
+  <div class="sa-head">
+    <div class="sa-head-txt">
+      <span class="sa-eyebrow">OWNER NOTIFICATIONS</span>
+      <strong class="sa-status" id="onStatus">모든 방명록을 확인했어요</strong>
+    </div>
+    <button type="button" class="sbe-mini-btn" id="onMarkReadBtn" hidden>모두 읽음</button>
+  </div>
+  <div class="on-list" id="onList"></div>
+  <div class="on-foot">
+    <button type="button" class="gb-link-btn" id="onOpenGbBtn">방명록 전체 보기 →</button>
   </div>
 </div>
 
@@ -752,12 +774,12 @@
   </div>
 </div>
 
-<script src="studio-auth.js?v=20261225s"></script>
-<script src="motion.js?v=20261225s"></script>
-<script src="studio-objects.js?v=20261225s"></script>
-<script src="desk.js?v=20261225s"></script>
-<script src="guestbook.js?v=20261225s"></script>
-<script src="studio-editor.js?v=20261225s"></script>
-<script src="studio-audio.js?v=20261225s"></script>
+<script src="studio-auth.js?v=20261225t"></script>
+<script src="motion.js?v=20261225t"></script>
+<script src="studio-objects.js?v=20261225t"></script>
+<script src="desk.js?v=20261225t"></script>
+<script src="guestbook.js?v=20261225t"></script>
+<script src="studio-editor.js?v=20261225t"></script>
+<script src="studio-audio.js?v=20261225t"></script>
 </body>
 </html>

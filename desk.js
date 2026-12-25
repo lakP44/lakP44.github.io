@@ -2921,11 +2921,6 @@
         <rect class="plate-bg" x="${f(plateX)}" y="${f(plateY)}" width="${f(plateW)}" height="${f(plateH)}" rx="${f(plateH / 2)}" fill="#140c08" fill-opacity=".26" stroke="#f5deb3" stroke-opacity=".3" stroke-width="1"/>
         <text class="name shelf-name shelf-name--serif" x="${f(cx)}" y="${f(baseline)}" font-size="${f(fs)}" text-anchor="middle">방명록</text>
       </g>
-      <!-- 우측 상단 실시간 방명록 개수 핀 배지 -->
-      <g class="gb-count-badge" display="none" pointer-events="none">
-        <circle cx="${f(badgeX)}" cy="${f(badgeY)}" r="${f(badgeR)}" fill="#c85f46" stroke="#fff4df" stroke-opacity=".55" stroke-width="1.3"/>
-        <text class="gb-count-text" x="${f(badgeX)}" y="${f(badgeY + 3.6)}" font-size="${compact ? '9.5' : '10.5'}" font-family="var(--sans)" font-weight="700" fill="#fffaf0" text-anchor="middle"></text>
-      </g>
       <rect class="ring" x="${f(x - 3)}" y="${f(y - 3)}" width="${f(w + 6)}" height="${f(h + 6)}" rx="9"/>
     </g>`;
   }

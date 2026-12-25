@@ -224,6 +224,13 @@
   }
 
   function openPopover() {
+    const notifyPop = document.getElementById('ownerNotifyPopover');
+    if (notifyPop && !notifyPop.hidden) {
+      notifyPop.classList.remove('is-open');
+      notifyPop.hidden = true;
+      const notifyBtn = document.getElementById('ownerNotifyBtn');
+      if (notifyBtn) notifyBtn.setAttribute('aria-expanded', 'false');
+    }
     popover.hidden = false;
     toggleBtn.setAttribute('aria-expanded', 'true');
     requestAnimationFrame(() => popover.classList.add('is-open'));

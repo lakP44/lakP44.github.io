@@ -51,7 +51,170 @@
   const footerLink = document.getElementById('footerGuestbookLink');
   const swatches = [...form.querySelectorAll('.gb-swatch')];
 
+  // 주인장 전용 헤더 알림 종 & 팝오버 DOM
+  const notifyBtn = document.getElementById('ownerNotifyBtn');
+  const notifyBadge = document.getElementById('ownerNotifyBadge');
+  const notifyPopover = document.getElementById('ownerNotifyPopover');
+  const onStatusEl = document.getElementById('onStatus');
+  const onMarkReadBtn = document.getElementById('onMarkReadBtn');
+  const onListEl = document.getElementById('onList');
+  const onOpenGbBtn = document.getElementById('onOpenGbBtn');
+  const OWNER_SEEN_KEY = 'rakrak_owner_gb_seen_at';
+  let notifyOpen = false;
+
   if (!modal || !form || !listEl || !auth) return;
+
+  function readLastSeenMs() {
+    try {
+      const raw = localStorage.getItem(OWNER_SEEN_KEY);
+      if (!raw) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeLastSeenMs(ms) {
+    try {
+      localStorage.setItem(OWNER_SEEN_KEY, String(Math.max(Date.now(), Number(ms) || 0)));
+    } catch (_) {}
+  }
+
+  function getUnreadVisitorNotes() {
+    const visitorNotes = notes.filter(n => n && !n.is_owner);
+    const seenMs = readLastSeenMs();
+    if (seenMs === null) {
+      // 이 기기에서 첫 확인 전에는 답글이 아직 없는 방문객 글만 미확인으로 표시
+      return visitorNotes.filter(n => !String(n.owner_reply || '').trim());
+    }
+    return visitorNotes.filter(n => {
+      const t = Date.parse(n.created_at || '');
+      return Number.isFinite(t) && t > seenMs;
+    });
+  }
+
+  function markNotificationsRead() {
+    let newest = Date.now();
+    for (const n of notes) {
+      const t = Date.parse((n && n.created_at) || '');
+      if (Number.isFinite(t) && t > newest) newest = t;
+    }
+    writeLastSeenMs(newest);
+    renderOwnerNotifications();
+  }
+
+  function closeNotifyPopover() {
+    if (!notifyPopover || !notifyOpen) return;
+    notifyOpen = false;
+    if (notifyBtn) notifyBtn.setAttribute('aria-expanded', 'false');
+    notifyPopover.classList.remove('is-open');
+    setTimeout(() => {
+      if (!notifyOpen && !notifyPopover.classList.contains('is-open')) {
+        notifyPopover.hidden = true;
+      }
+    }, 180);
+  }
+
+  function openNotifyPopover() {
+    if (!notifyPopover || !isOwnerMode) return;
+    const audioPop = document.getElementById('studioAudioPopover');
+    if (audioPop && !audioPop.hidden) {
+      audioPop.classList.remove('is-open');
+      audioPop.hidden = true;
+      const audioBtn = document.getElementById('audioToggle');
+      if (audioBtn) audioBtn.setAttribute('aria-expanded', 'false');
+    }
+    notifyOpen = true;
+    if (notifyBtn) notifyBtn.setAttribute('aria-expanded', 'true');
+    notifyPopover.hidden = false;
+    renderOwnerNotifications();
+    requestAnimationFrame(() => notifyPopover.classList.add('is-open'));
+    loadNotes(true);
+  }
+
+  function renderOwnerNotifications() {
+    if (!notifyBtn) return;
+    notifyBtn.hidden = !isOwnerMode;
+    if (!isOwnerMode) {
+      closeNotifyPopover();
+      return;
+    }
+    const unread = getUnreadVisitorNotes();
+    const unreadCount = unread.length;
+    notifyBtn.classList.toggle('has-unread', unreadCount > 0);
+    if (notifyBadge) {
+      notifyBadge.hidden = unreadCount === 0;
+      notifyBadge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+    }
+    if (onStatusEl) {
+      onStatusEl.textContent = unreadCount > 0
+        ? `읽지 않은 방명록 ${unreadCount}개`
+        : '모든 방명록을 확인했어요';
+    }
+    if (onMarkReadBtn) onMarkReadBtn.hidden = unreadCount === 0;
+
+    if (!onListEl) return;
+    onListEl.innerHTML = '';
+    const visitorNotes = notes.filter(n => n && !n.is_owner);
+    const displayList = unreadCount > 0 ? unread.slice(0, 6) : visitorNotes.slice(0, 3);
+    const unreadIds = new Set(unread.map(n => n.id));
+
+    if (!displayList.length) {
+      const empty = document.createElement('div');
+      empty.className = 'on-empty';
+      empty.textContent = '아직 방문객이 남긴 방명록이 없습니다.';
+      onListEl.append(empty);
+      return;
+    }
+
+    for (const item of displayList) {
+      const isUnread = unreadIds.has(item.id);
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'on-item' + (isUnread ? ' is-unread' : '');
+
+      const top = document.createElement('div');
+      top.className = 'on-item-top';
+
+      const who = document.createElement('strong');
+      who.className = 'on-item-nick';
+      who.textContent = item.nickname || '방문객';
+
+      const right = document.createElement('span');
+      right.className = 'on-item-meta';
+      const hasReply = Boolean(String(item.owner_reply || '').trim());
+      if (isUnread) {
+        const tag = document.createElement('span');
+        tag.className = 'on-pill is-new';
+        tag.textContent = 'NEW';
+        right.append(tag);
+      } else if (!hasReply) {
+        const tag = document.createElement('span');
+        tag.className = 'on-pill';
+        tag.textContent = '답글 대기';
+        right.append(tag);
+      }
+      const tm = document.createElement('span');
+      tm.textContent = formatDate(item.created_at);
+      right.append(tm);
+
+      top.append(who, right);
+
+      const snippet = document.createElement('p');
+      snippet.className = 'on-item-msg';
+      const txt = String(item.message || '').trim();
+      snippet.textContent = txt.length > 56 ? txt.slice(0, 55).trimEnd() + '…' : txt;
+
+      row.append(top, snippet);
+      row.addEventListener('click', () => {
+        closeNotifyPopover();
+        markNotificationsRead();
+        openGuestbook();
+      });
+      onListEl.append(row);
+    }
+  }
 
   let notes = [];
   let selectedColor = 'cream';
@@ -181,6 +344,11 @@
     if (typeof window.setGuestbookCount === 'function') {
       window.setGuestbookCount(notes.length);
     }
+    if (isOwnerMode && !modal.hidden) {
+      markNotificationsRead();
+    } else {
+      renderOwnerNotifications();
+    }
   }
 
   function setStatus(text, isError = false) {
@@ -220,6 +388,7 @@
     if (active) postAsOwner = true;
     syncPostRoleUi();
     activeAction = null;
+    renderOwnerNotifications();
     renderList();
   }
 
@@ -623,11 +792,13 @@
   let lastFocus = null;
 
   function openGuestbook() {
+    closeNotifyPopover();
     lastFocus = document.activeElement;
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('gb-open');
     requestAnimationFrame(() => modal.classList.add('is-open'));
+    if (isOwnerMode) markNotificationsRead();
     loadNotes(false);
     setTimeout(() => { if (closeBtn) closeBtn.focus(); }, 60);
   }
@@ -649,7 +820,34 @@
 
   if (closeBtn) closeBtn.addEventListener('click', closeGuestbook);
   modal.addEventListener('click', e => { if (e.target === modal) closeGuestbook(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeGuestbook(); });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (notifyOpen) closeNotifyPopover();
+      else if (!modal.hidden) closeGuestbook();
+    }
+  });
+  if (notifyBtn) {
+    notifyBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (notifyOpen) closeNotifyPopover();
+      else openNotifyPopover();
+    });
+  }
+  if (onMarkReadBtn) {
+    onMarkReadBtn.addEventListener('click', () => markNotificationsRead());
+  }
+  if (onOpenGbBtn) {
+    onOpenGbBtn.addEventListener('click', () => {
+      closeNotifyPopover();
+      markNotificationsRead();
+      openGuestbook();
+    });
+  }
+  document.addEventListener('click', e => {
+    if (!notifyOpen || !notifyPopover) return;
+    if (notifyPopover.contains(e.target) || (notifyBtn && notifyBtn.contains(e.target))) return;
+    closeNotifyPopover();
+  });
 
   if (footerLink) {
     footerLink.addEventListener('click', e => { e.preventDefault(); openGuestbook(); });
