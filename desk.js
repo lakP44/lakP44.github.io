@@ -328,7 +328,7 @@
     drive: 0.80, camcorder: 0.80, coffeetin: 0.80, astronaut: 0.80, matryoshka: 0.80,
     // 소형 핸드헬드 · 탁상 소품 (0.68 ~ 0.76)
     pencils: 0.76, bookmarks: 0.74, inkwell: 0.74, yarn: 0.74,
-    camera: 0.65, polaroid: 0.65, phone: 0.70, notepad: 0.70, candle: 0.70,
+    camera: 0.68, polaroid: 0.66, phone: 0.70, notepad: 0.70, candle: 0.70,
     mug: 0.72, succulent: 0.72, shelljar: 0.72, mushroom: 0.72,
     gameboy: 0.70, calculator: 0.70, jamjar: 0.70,
     cassette: 0.68, stamps: 0.68, whiskey: 0.68,
@@ -1966,10 +1966,7 @@
 
   function buildCameraInBay(bay, item) {
     const accent = item.accent || '#d69952';
-    // 카메라는 책이나 시계보다 아담한 실물 비율로 배치
-    const maxH = bay.h * .68;
-    const padX = Math.max(8, bay.w * .10);
-    const s = Math.max(.12, Math.min((bay.w - padX * 2) / 236, maxH / 162));
+    const s = fitInBay(bay, 224, 158, .09, .14);
     return `<g clip-path="url(#clip-${bay.id})">
       <g transform="translate(${f(bay.cx)} ${f(bay.surfaceY)}) scale(${f(s)})">
         <ellipse cy="-1" rx="96" ry="6" fill="#070403" opacity=".38" filter="url(#softBlur)"/>
