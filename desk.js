@@ -3606,9 +3606,9 @@
     const winLetterSpacing = winFamily === 'sans' ? ' letter-spacing=".05em"' : '';
     const orbitalPlate = `
       <g class="shelf-plate sky-plate">
-        <rect x="${f(winPlateX + 1.5)}" y="${f(winPlateY + 3)}" width="${f(winPlateW)}" height="${f(winPlateH)}" rx="${f(winPlateH / 2)}" fill="#050a0c" opacity=".26" pointer-events="none"/>
-        <rect x="${f(winPlateX)}" y="${f(winPlateY)}" width="${f(winPlateW)}" height="${f(winPlateH)}" rx="${f(winPlateH / 2)}" fill="url(#shelfFrame)"/>
-        <rect class="plate-bg" x="${f(winPlateX)}" y="${f(winPlateY)}" width="${f(winPlateW)}" height="${f(winPlateH)}" rx="${f(winPlateH / 2)}" fill="#140c08" fill-opacity=".28" stroke="#f5deb3" stroke-opacity=".34" stroke-width="1"/>
+        <rect x="${f(winPlateX + 1.5)}" y="${f(winPlateY + 3)}" width="${f(winPlateW)}" height="${f(winPlateH)}" rx="${f(winPlateH / 2)}" fill="#050a0c" opacity=".28" pointer-events="none"/>
+        <rect x="${f(winPlateX)}" y="${f(winPlateY)}" width="${f(winPlateW)}" height="${f(winPlateH)}" rx="${f(winPlateH / 2)}" fill="url(#shelfLip)"/>
+        <rect class="plate-bg" x="${f(winPlateX)}" y="${f(winPlateY)}" width="${f(winPlateW)}" height="${f(winPlateH)}" rx="${f(winPlateH / 2)}" fill="#140c08" fill-opacity=".34" stroke="#f5deb3" stroke-opacity=".34" stroke-width="1"/>
         <text class="name shelf-name shelf-name--${winFamily}" data-label="${esc(windowItem ? windowItem.id : 'orbital')}" data-maxw="${f(winPlateW - 14)}" data-maxh="${f(winPlateH - 4)}" x="${f(ww / 2)}" y="${f(winPlateBaseline)}" font-size="${f(winPlateFs)}"${winLetterSpacing} text-anchor="middle" pointer-events="none">${esc(winTitle)}</text>
       </g>`;
 
@@ -3784,8 +3784,8 @@
       const lampX = centerL + clamp(centerW * .115, 48, 88);
 
       glowMarkup = `
-        <ellipse class="glow" cx="${f(lampX + 95 * lampScale)}" cy="${f(deskSurfaceY + 4)}" rx="${f(Math.min(210, centerW * .28) * lampScale)}" ry="${f(16 * lampScale)}" fill="#ffdc98" opacity=".2" filter="url(#poolBlur)"/>
-        <circle class="glow" cx="${f(lampX + 92 * lampScale)}" cy="${f(deskSurfaceY - 220 * lampScale)}" r="${f(300 * lampScale)}" fill="url(#lampHalo)"/>`;
+        <ellipse class="glow" cx="${f(lampX + 98 * lampScale)}" cy="${f(deskSurfaceY + 4)}" rx="${f(Math.min(195, centerW * .26) * lampScale)}" ry="${f(15 * lampScale)}" fill="#ffdc98" opacity=".24" filter="url(#poolBlur)"/>
+        <ellipse class="glow" cx="${f(lampX + 108 * lampScale)}" cy="${f(deskSurfaceY - 58 * lampScale)}" rx="${f(165 * lampScale)}" ry="${f(92 * lampScale)}" fill="url(#lampBounce)"/>`;
 
       const deskZoneL = lampX + clamp(52 * lampScale, 36, 56);
       const deskZoneR = centerR - 6;
@@ -3838,9 +3838,9 @@
         <circle cx="6" cy="-12" r="7.8" fill="#b88d51"/>
         <circle cx="-18" cy="-126" r="7.8" fill="#c49b5c" stroke="#7e5b34" stroke-width="1.6"/>
         <g transform="translate(46 -236) rotate(-36)">
-          <path class="glow beam" d="M-50 42H50L164 340H-152Z" fill="url(#beam)" filter="url(#beamBlur)"/>
-          <circle class="glow" cy="43" r="54" fill="url(#lampHalo)"/>
-          <ellipse class="bulb-glow" cy="44" rx="46" ry="26" fill="url(#lampHalo)" filter="url(#softBlur)"/>
+          <path class="glow beam" d="M-48 43H48L156 340H-144Z" fill="url(#beam)" filter="url(#beamBlur)"/>
+          <ellipse class="glow" cy="68" rx="52" ry="30" fill="url(#lampHalo)" filter="url(#softBlur)"/>
+          <ellipse class="bulb-glow" cy="45" rx="44" ry="14" fill="url(#lampHalo)" filter="url(#softBlur)"/>
           <path d="M-36-9Q0-25 36-9L56 42H-56Z" fill="url(#shadeGreen)"/>
           <path d="M-29-8Q0-20 29-8" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
           <ellipse cy="42" rx="56" ry="8.5" fill="#203a33"/>
@@ -3877,8 +3877,8 @@
       const lampX = mobLeftL + clamp(mobLeftW * .19, 32, 58);
 
       glowMarkup = `
-        <ellipse class="glow" cx="${f(lampX + 86 * lampScale)}" cy="${f(deskSurfaceY + 3)}" rx="${f(Math.min(150, mobLeftW * .58) * lampScale)}" ry="${f(14 * lampScale)}" fill="#ffdc98" opacity=".22" filter="url(#poolBlur)"/>
-        <circle class="glow" cx="${f(lampX + 82 * lampScale)}" cy="${f(deskSurfaceY - 205 * lampScale)}" r="${f(235 * lampScale)}" fill="url(#lampHalo)"/>`;
+        <ellipse class="glow" cx="${f(lampX + 86 * lampScale)}" cy="${f(deskSurfaceY + 3)}" rx="${f(Math.min(145, mobLeftW * .56) * lampScale)}" ry="${f(13 * lampScale)}" fill="#ffdc98" opacity=".24" filter="url(#poolBlur)"/>
+        <ellipse class="glow" cx="${f(lampX + 92 * lampScale)}" cy="${f(deskSurfaceY - 48 * lampScale)}" rx="${f(132 * lampScale)}" ry="${f(76 * lampScale)}" fill="url(#lampBounce)"/>`;
 
       lampMarkup = `<g class="lamp" role="button" tabindex="0" aria-label="스탠드 켜고 끄기" aria-pressed="false" transform="translate(${f(lampX)} ${f(deskSurfaceY)}) scale(${f(lampScale)})">
         <rect x="-66" y="-26" width="136" height="36" rx="16" fill="transparent"/>
@@ -3891,9 +3891,9 @@
         <circle cx="6" cy="-12" r="7.8" fill="#b88d51"/>
         <circle cx="-18" cy="-126" r="7.8" fill="#c49b5c" stroke="#7e5b34" stroke-width="1.6"/>
         <g transform="translate(46 -236) rotate(-36)">
-          <path class="glow beam" d="M-50 42H50L164 340H-152Z" fill="url(#beam)" filter="url(#beamBlur)"/>
-          <circle class="glow" cy="43" r="54" fill="url(#lampHalo)"/>
-          <ellipse class="bulb-glow" cy="44" rx="46" ry="26" fill="url(#lampHalo)" filter="url(#softBlur)"/>
+          <path class="glow beam" d="M-48 43H48L156 340H-144Z" fill="url(#beam)" filter="url(#beamBlur)"/>
+          <ellipse class="glow" cy="68" rx="52" ry="30" fill="url(#lampHalo)" filter="url(#softBlur)"/>
+          <ellipse class="bulb-glow" cy="45" rx="44" ry="14" fill="url(#lampHalo)" filter="url(#softBlur)"/>
           <path d="M-36-9Q0-25 36-9L56 42H-56Z" fill="url(#shadeGreen)"/>
           <path d="M-29-8Q0-20 29-8" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
           <ellipse cy="42" rx="56" ry="8.5" fill="#203a33"/>
@@ -3996,8 +3996,9 @@
       ${clipDefs}
       ${deskClipDefs}
       <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#bcd4ff" stop-opacity=".08"/><stop offset=".48" stop-color="#fff3d9" stop-opacity=".64"/><stop offset="1" stop-color="#fff8e7" stop-opacity=".26"/></linearGradient>
-      <linearGradient id="beam" x1="0" y1="0" x2=".38" y2="1"><stop offset="0" stop-color="#ffe8ad" stop-opacity=".34"/><stop offset=".55" stop-color="#ffe3a0" stop-opacity=".13"/><stop offset="1" stop-color="#ffe3a0" stop-opacity=".01"/></linearGradient>
-      <radialGradient id="lampHalo"><stop offset="0" stop-color="#ffe3a0" stop-opacity=".5"/><stop offset=".5" stop-color="#ffd98e" stop-opacity=".15"/><stop offset="1" stop-color="#ffd98e" stop-opacity="0"/></radialGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2=".38" y2="1"><stop offset="0" stop-color="#ffe8ad" stop-opacity=".30"/><stop offset=".52" stop-color="#ffe3a0" stop-opacity=".11"/><stop offset="1" stop-color="#ffe3a0" stop-opacity="0"/></linearGradient>
+      <radialGradient id="lampHalo"><stop offset="0" stop-color="#ffe3a0" stop-opacity=".38"/><stop offset=".52" stop-color="#ffd98e" stop-opacity=".10"/><stop offset="1" stop-color="#ffd98e" stop-opacity="0"/></radialGradient>
+      <radialGradient id="lampBounce" cx="50%" cy="62%" r="54%"><stop offset="0" stop-color="#ffe29c" stop-opacity=".18"/><stop offset=".55" stop-color="#ffd889" stop-opacity=".06"/><stop offset="1" stop-color="#ffd889" stop-opacity="0"/></radialGradient>
       <linearGradient id="lampGreen" x1="0" x2="1"><stop offset="0" stop-color="#31584c"/><stop offset=".48" stop-color="#23463d"/><stop offset="1" stop-color="#152e2b"/></linearGradient>
       <linearGradient id="shadeGreen" x1="0" x2="1"><stop offset="0" stop-color="#365f52"/><stop offset=".45" stop-color="#2a4f44"/><stop offset="1" stop-color="#17332f"/></linearGradient>
       <linearGradient id="brass" x1="0" x2="1"><stop offset="0" stop-color="#e5c387"/><stop offset=".46" stop-color="#bd9257"/><stop offset="1" stop-color="#7c5a34"/></linearGradient>
