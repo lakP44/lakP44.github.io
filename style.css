@@ -3359,11 +3359,43 @@ body.is-decorating .site-footer{
 .sb-card.is-highlighted .sb-card-comment{
   opacity:1
 }
+.sb-card.has-cover{
+  align-items:center;
+  gap:14px
+}
 .sb-card-bar{
   flex:none;
   width:6px;
   border-radius:999px;
   align-self:stretch
+}
+.sb-card-cover{
+  position:relative;
+  flex:none;
+  width:52px;
+  height:74px;
+  border-radius:3px 6px 6px 3px;
+  overflow:hidden;
+  box-shadow:-2px 2px 6px rgba(0,0,0,.16),3px 6px 14px rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,255,255,.16);
+  transition:transform .24s var(--ease),box-shadow .24s ease
+}
+.sb-card-cover::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,.28) 0%,rgba(0,0,0,.24) 7%,rgba(255,255,255,.16) 13%,transparent 22%)
+}
+.sb-card-cover img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover
+}
+.sb-card:hover .sb-card-cover,
+.sb-card.is-highlighted .sb-card-cover{
+  transform:translateY(-2px) rotate(-1.5deg) scale(1.03);
+  box-shadow:-2px 4px 8px rgba(0,0,0,.2),4px 10px 18px rgba(0,0,0,.26),inset 0 0 0 1px rgba(255,255,255,.24)
 }
 .sb-drag-handle,
 .sbe-drag-handle{
@@ -3803,6 +3835,136 @@ body.is-decorating .site-footer{
   border-radius:4px;
   box-shadow:inset 2px 0 0 rgba(255,255,255,.22)
 }
+.sbe-cover-thumb{
+  position:relative;
+  flex:none;
+  width:26px;
+  height:38px;
+  border-radius:2px 4px 4px 2px;
+  overflow:hidden;
+  box-shadow:1px 2px 6px rgba(0,0,0,.24),inset 0 0 0 1px rgba(255,255,255,.16)
+}
+.sbe-cover-thumb img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover
+}
+.sbe-cover-spine-dot{
+  position:absolute;
+  right:2px;
+  bottom:2px;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.9);
+  box-shadow:0 1px 3px rgba(0,0,0,.4)
+}
+.sbe-cover-box{
+  display:flex;
+  flex-direction:column;
+  gap:8px
+}
+.sbe-cover-row{
+  display:flex;
+  align-items:center;
+  gap:10px
+}
+.sbe-cover-preview{
+  position:relative;
+  flex:none;
+  width:42px;
+  height:60px;
+  border-radius:3px 6px 6px 3px;
+  border:1px dashed var(--card-border);
+  background:color-mix(in srgb,var(--wall2) 35%,transparent);
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 3px 10px rgba(0,0,0,.16)
+}
+.sbe-cover-preview img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover
+}
+.sbe-cover-empty{
+  font:600 10px/1 var(--sans);
+  color:var(--ink-muted);
+  opacity:.75
+}
+.sbe-cover-controls{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:5px
+}
+.sbe-cover-actions{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap
+}
+.sbe-cover-url{
+  flex:1 1 160px;
+  height:32px;
+  font-size:12px
+}
+.sbe-cover-hint{
+  font:500 11px/1.3 var(--sans);
+  color:var(--ink-muted)
+}
+.sbe-cover-hint.is-error{
+  color:var(--danger)
+}
+.sbe-cover-results{
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:7px;
+  padding:8px;
+  border-radius:11px;
+  border:1px solid var(--card-border);
+  background:color-mix(in srgb,var(--wall2) 40%,transparent)
+}
+.sbe-cover-results[hidden]{display:none}
+.sbe-cover-cand{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  padding:4px;
+  border-radius:8px;
+  border:1.5px solid transparent;
+  background:var(--card-bg);
+  color:var(--ink);
+  cursor:pointer;
+  transition:border-color .16s ease,transform .16s var(--ease),background-color .16s ease
+}
+.sbe-cover-cand:hover,
+.sbe-cover-cand:focus-visible{
+  border-color:var(--accent);
+  background:var(--card-hover-bg);
+  transform:translateY(-2px)
+}
+.sbe-cover-cand img{
+  width:100%;
+  aspect-ratio:2 / 3;
+  object-fit:cover;
+  border-radius:3px;
+  box-shadow:0 2px 6px rgba(0,0,0,.22)
+}
+.sbe-cover-cand-cap{
+  width:100%;
+  font:600 9.5px/1.2 var(--sans);
+  color:var(--ink-muted);
+  text-align:center;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis
+}
 .sbe-row-info{
   flex:1;
   min-width:0;
@@ -3985,6 +4147,8 @@ body.is-decorating .site-footer{
   .sb-shelf-box{margin:12px 16px 0}
   .sb-body{padding:12px 16px 18px}
   .sb-spine{width:34px}
+  .sb-card-cover{width:46px;height:66px}
+  .sbe-cover-results{grid-template-columns:repeat(3,minmax(0,1fr))}
   .sbe-scroll{padding:12px 16px 16px}
   .sbe-form-row,.sbe-form-row-3{grid-template-columns:1fr}
   .shub-tabs{padding:10px 14px}

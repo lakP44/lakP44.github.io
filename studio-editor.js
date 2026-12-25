@@ -81,6 +81,414 @@
     return '';
   }
 
+  function safeBookCover(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s.slice(0, 600);
+    if (/^data:image\/(?:webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/i.test(s) && s.length <= 48000) {
+      return s;
+    }
+    return '';
+  }
+
+  function createBookThumbNode(b) {
+    const coverSrc = safeBookCover(b && b.cover);
+    if (coverSrc) {
+      const wrap = document.createElement('span');
+      wrap.className = 'sbe-cover-thumb';
+      wrap.style.background = (b && b.color) || '#8f3d32';
+      const img = document.createElement('img');
+      img.src = coverSrc;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.draggable = false;
+      img.addEventListener('error', () => { img.remove(); });
+      const dot = document.createElement('span');
+      dot.className = 'sbe-cover-spine-dot';
+      dot.style.background = (b && b.color) || '#8f3d32';
+      dot.title = '책등 색상';
+      wrap.append(img, dot);
+      return wrap;
+    }
+    const sw = document.createElement('span');
+    sw.className = 'sbe-swatch';
+    sw.style.background = (b && b.color) || '#8f3d32';
+    return sw;
+  }
+
+  function rgbToHex(r, g, b) {
+    const toHex = n => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  function extractDominantColorFromCanvas(canvas) {
+    try {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+      const { width, height } = canvas;
+      const data = ctx.getImageData(0, 0, width, height).data;
+      const buckets = new Map();
+      let sumR = 0, sumG = 0, sumB = 0, totalPx = 0;
+
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 180) continue;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        sumR += r; sumG += g; sumB += b; totalPx++;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const sat = max === 0 ? 0 : (max - min) / max;
+        // 지나치게 하얀 여백이나 완전 검정 테두리는 대표 책등 색에서 감점
+        if (lum > 236 && sat < 0.14) continue;
+        if (lum < 16 && sat < 0.18) continue;
+
+        const key = `${Math.round(r / 24)}-${Math.round(g / 24)}-${Math.round(b / 24)}`;
+        const weight = 0.55 + sat * 1.65;
+        let entry = buckets.get(key);
+        if (!entry) {
+          entry = { score: 0, r: 0, g: 0, b: 0, n: 0 };
+          buckets.set(key, entry);
+        }
+        entry.score += weight;
+        entry.r += r; entry.g += g; entry.b += b; entry.n++;
+      }
+
+      let best = null;
+      for (const entry of buckets.values()) {
+        if (!best || entry.score > best.score) best = entry;
+      }
+      if (best && best.n > 0) {
+        return rgbToHex(best.r / best.n, best.g / best.n, best.b / best.n);
+      }
+      if (totalPx > 0) {
+        return rgbToHex(sumR / totalPx, sumG / totalPx, sumB / totalPx);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function extractColorFromCoverUrl(url) {
+    return new Promise(resolve => {
+      if (!url) return resolve(null);
+      const img = new Image();
+      if (/^https?:\/\//i.test(url)) img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 28;
+          canvas.height = 40;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) return resolve(null);
+          ctx.drawImage(img, 0, 0, 28, 40);
+          resolve(extractDominantColorFromCanvas(canvas));
+        } catch (_) {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  function compressCoverFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        return reject(new Error('이미지 파일만 업로드할 수 있습니다.'));
+      }
+      const objUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        try {
+          const maxW = 190, maxH = 275;
+          const ratio = Math.min(1, maxW / Math.max(1, img.naturalWidth), maxH / Math.max(1, img.naturalHeight));
+          const w = Math.max(24, Math.round(img.naturalWidth * ratio));
+          const h = Math.max(32, Math.round(img.naturalHeight * ratio));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) return reject(new Error('캔버스를 초기화할 수 없습니다.'));
+          ctx.drawImage(img, 0, 0, w, h);
+
+          // 대표 책등 색 추출용 소형 캔버스
+          const sampleCanvas = document.createElement('canvas');
+          sampleCanvas.width = 28;
+          sampleCanvas.height = 40;
+          const sctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+          if (sctx) sctx.drawImage(img, 0, 0, 28, 40);
+          const color = extractDominantColorFromCanvas(sampleCanvas);
+
+          const tryEncode = (mime, q) => {
+            try {
+              const out = canvas.toDataURL(mime, q);
+              return out && out.startsWith(`data:${mime}`) ? out : '';
+            } catch (_) {
+              return '';
+            }
+          };
+
+          let dataUrl = '';
+          for (const [mime, q] of [['image/webp', 0.8], ['image/webp', 0.64], ['image/jpeg', 0.78], ['image/jpeg', 0.62]]) {
+            const candidate = tryEncode(mime, q);
+            if (candidate && candidate.length <= 44000) {
+              dataUrl = candidate;
+              break;
+            }
+          }
+          if (!dataUrl) {
+            return reject(new Error('이미지가 너무 커서 압축에 실패했습니다. 더 작은 이미지를 선택해 주세요.'));
+          }
+          const kb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+          resolve({ dataUrl, color, kb });
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        reject(new Error('이미지 파일을 읽을 수 없습니다.'));
+      };
+      img.src = objUrl;
+    });
+  }
+
+  async function searchBookCovers(title, author = '') {
+    const q = [title, author].map(s => String(s || '').trim()).filter(Boolean).join(' ');
+    if (!q) return [];
+    const results = [];
+    const seen = new Set();
+
+    const pushCandidate = (cover, t, a) => {
+      const clean = safeBookCover(cover);
+      if (!clean || seen.has(clean)) return;
+      seen.add(clean);
+      results.push({ cover: clean, title: String(t || '').trim(), author: String(a || '').trim() });
+    };
+
+    try {
+      const gRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books`);
+      if (gRes.ok) {
+        const gData = await gRes.json();
+        for (const item of (gData && Array.isArray(gData.items) ? gData.items : [])) {
+          const info = item && item.volumeInfo;
+          const links = info && info.imageLinks;
+          let thumb = links && (links.thumbnail || links.smallThumbnail);
+          if (!thumb) continue;
+          thumb = String(thumb).replace(/^http:\/\//i, 'https://').replace(/&edge=curl/gi, '');
+          const authStr = Array.isArray(info.authors) ? info.authors[0] : '';
+          pushCandidate(thumb, info.title, authStr);
+          if (results.length >= 6) break;
+        }
+      }
+    } catch (_) {}
+
+    if (results.length < 4) {
+      try {
+        const olRes = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6&fields=title,author_name,cover_i`);
+        if (olRes.ok) {
+          const olData = await olRes.json();
+          for (const doc of (olData && Array.isArray(olData.docs) ? olData.docs : [])) {
+            if (!doc || !doc.cover_i) continue;
+            const thumb = `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`;
+            const authStr = Array.isArray(doc.author_name) ? doc.author_name[0] : '';
+            pushCandidate(thumb, doc.title, authStr);
+            if (results.length >= 6) break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    return results.slice(0, 6);
+  }
+
+  function createCoverController(opts) {
+    const {
+      previewEl, urlInput, searchBtn, uploadBtn, clearBtn, fileInput,
+      hintEl, resultsEl, titleInput, authorInput, onColorExtracted
+    } = opts;
+    let currentCover = '';
+    let urlTimer = 0;
+
+    const setHint = (msg, isError = false) => {
+      if (!hintEl) return;
+      hintEl.textContent = msg || '표지를 넣으면 책등 대표 색상을 자동으로 맞춰드립니다';
+      hintEl.classList.toggle('is-error', Boolean(isError));
+    };
+
+    const renderPreview = () => {
+      if (clearBtn) clearBtn.hidden = !currentCover;
+      if (!previewEl) return;
+      previewEl.innerHTML = '';
+      if (!currentCover) {
+        const empty = document.createElement('span');
+        empty.className = 'sbe-cover-empty';
+        empty.textContent = '표지';
+        previewEl.append(empty);
+        return;
+      }
+      const img = document.createElement('img');
+      img.src = currentCover;
+      img.alt = '책 표지 미리보기';
+      img.draggable = false;
+      img.addEventListener('error', () => {
+        setHint('표지 이미지를 불러오지 못했습니다. URL을 확인하거나 파일로 업로드해 주세요.', true);
+      });
+      previewEl.append(img);
+    };
+
+    const applyColorFromUrl = async url => {
+      const col = await extractColorFromCoverUrl(url);
+      if (col && currentCover === url) {
+        if (typeof onColorExtracted === 'function') onColorExtracted(col);
+        setHint('표지에서 대표 책등 색을 자동 추출했어요 · 원하면 위에서 직접 바꿀 수 있어요');
+      }
+    };
+
+    const setCover = (raw, customHint = '', autoColor = false) => {
+      const clean = safeBookCover(raw);
+      currentCover = clean;
+      if (urlInput) {
+        urlInput.value = clean && !clean.startsWith('data:') ? clean : '';
+        urlInput.placeholder = clean && clean.startsWith('data:')
+          ? '직접 업로드된 표지 이미지가 적용됨 (URL 입력 시 대체)'
+          : '표지 이미지 URL (선택 · 아래 버튼으로 검색/업로드)';
+      }
+      if (resultsEl && !clean) {
+        resultsEl.hidden = true;
+        resultsEl.innerHTML = '';
+      }
+      renderPreview();
+      if (customHint) setHint(customHint);
+      else if (clean && clean.startsWith('data:')) {
+        const kb = Math.max(1, Math.round((clean.length * 0.75) / 1024));
+        setHint(`업로드된 표지 적용 중 (${kb}KB)`);
+      } else if (clean) {
+        setHint('표지 URL이 적용되었습니다');
+      } else {
+        setHint('');
+      }
+      if (autoColor && clean && /^https?:\/\//i.test(clean)) {
+        applyColorFromUrl(clean);
+      }
+    };
+
+    if (urlInput) {
+      urlInput.addEventListener('input', () => {
+        clearTimeout(urlTimer);
+        const val = urlInput.value.trim();
+        if (!val) {
+          currentCover = '';
+          renderPreview();
+          setHint('');
+          return;
+        }
+        urlTimer = setTimeout(() => {
+          const clean = safeBookCover(val);
+          if (clean) {
+            currentCover = clean;
+            renderPreview();
+            setHint('표지 URL이 적용되었습니다');
+            applyColorFromUrl(clean);
+          } else {
+            setHint('http:// 또는 https://로 시작하는 이미지 URL을 입력해 주세요.', true);
+          }
+        }, 320);
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => setCover(''));
+    }
+
+    if (uploadBtn && fileInput) {
+      uploadBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files && fileInput.files[0];
+        fileInput.value = '';
+        if (!file) return;
+        setHint('표지 이미지를 최적화하고 대표 색상을 추출하는 중...');
+        try {
+          const { dataUrl, color, kb } = await compressCoverFile(file);
+          if (color && typeof onColorExtracted === 'function') onColorExtracted(color);
+          if (resultsEl) { resultsEl.hidden = true; resultsEl.innerHTML = ''; }
+          setCover(
+            dataUrl,
+            color ? `압축 완료 (${kb}KB) · 표지 대표 책등 색이 자동 적용되었어요` : `표지 업로드 완료 (${kb}KB)`,
+            false
+          );
+        } catch (err) {
+          setHint(err.message || '이미지 처리에 실패했습니다.', true);
+        }
+      });
+    }
+
+    if (searchBtn && resultsEl) {
+      searchBtn.addEventListener('click', async () => {
+        const title = titleInput ? titleInput.value.trim() : '';
+        const author = authorInput ? authorInput.value.trim() : '';
+        if (!title && !author) {
+          setHint('먼저 위에서 책 제목을 입력한 뒤 표지 검색을 눌러주세요.', true);
+          if (titleInput) titleInput.focus();
+          return;
+        }
+        searchBtn.disabled = true;
+        const prevText = searchBtn.textContent;
+        searchBtn.textContent = '검색 중...';
+        setHint(`'${title || author}' 표지를 찾는 중...`);
+        try {
+          const items = await searchBookCovers(title, author);
+          resultsEl.innerHTML = '';
+          if (!items.length) {
+            resultsEl.hidden = true;
+            setHint('일치하는 표지를 찾지 못했어요. URL 붙여넣기나 파일 업로드를 이용해 보세요.', true);
+            return;
+          }
+          for (const it of items) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sbe-cover-cand';
+            btn.title = it.author ? `${it.title} — ${it.author}` : it.title;
+            const img = document.createElement('img');
+            img.src = it.cover;
+            img.alt = it.title || '책 표지 후보';
+            img.loading = 'lazy';
+            img.draggable = false;
+            const cap = document.createElement('span');
+            cap.className = 'sbe-cover-cand-cap';
+            cap.textContent = it.title || '표지 선택';
+            btn.append(img, cap);
+            btn.addEventListener('click', () => {
+              if (authorInput && !authorInput.value.trim() && it.author) {
+                authorInput.value = it.author.slice(0, 32);
+              }
+              setCover(it.cover, '선택한 표지가 적용되었습니다 · 대표 책등 색을 확인 중...', true);
+              resultsEl.hidden = true;
+            });
+            resultsEl.append(btn);
+          }
+          resultsEl.hidden = false;
+          setHint(`후보 ${items.length}개를 찾았어요 · 원하는 표지를 클릭해 선택하세요`);
+        } catch (_) {
+          setHint('표지 검색 중 오류가 발생했습니다. URL 입력이나 파일 업로드를 이용해 주세요.', true);
+        } finally {
+          searchBtn.disabled = false;
+          searchBtn.textContent = prevText;
+        }
+      });
+    }
+
+    renderPreview();
+    return {
+      getCover: () => currentCover,
+      setCover: (val, hintMsg) => setCover(val, hintMsg, false),
+      reset: () => {
+        if (resultsEl) { resultsEl.hidden = true; resultsEl.innerHTML = ''; }
+        setCover('');
+      }
+    };
+  }
+
   function setLibraryOrderHint(text, isError = false) {
     if (!sbOrderHintEl) return;
     sbOrderHintEl.textContent = text || '';
@@ -273,11 +681,31 @@
         // 하단 책 리스트 카드
         if (sbBookListEl) {
           const card = document.createElement('article');
-          card.className = 'sb-card';
+          const coverSrc = safeBookCover(b.cover);
+          card.className = 'sb-card' + (coverSrc ? ' has-cover' : '');
 
-          const bar = document.createElement('span');
-          bar.className = 'sb-card-bar';
-          bar.style.background = b.color || '#8f3d32';
+          let visualEl;
+          if (coverSrc) {
+            const coverWrap = document.createElement('span');
+            coverWrap.className = 'sb-card-cover';
+            coverWrap.style.background = b.color || '#8f3d32';
+            const img = document.createElement('img');
+            img.src = coverSrc;
+            img.alt = `${b.title} 표지`;
+            img.loading = 'lazy';
+            img.draggable = false;
+            img.addEventListener('error', () => {
+              img.remove();
+              coverWrap.classList.add('is-fallback');
+            });
+            coverWrap.append(img);
+            visualEl = coverWrap;
+          } else {
+            const bar = document.createElement('span');
+            bar.className = 'sb-card-bar';
+            bar.style.background = b.color || '#8f3d32';
+            visualEl = bar;
+          }
 
           const dragHandle = document.createElement('span');
           dragHandle.className = 'sb-drag-handle';
@@ -324,8 +752,8 @@
             main.append(a);
           }
 
-          if (canSortBooks) card.append(dragHandle, bar, main);
-          else card.append(bar, main);
+          if (canSortBooks) card.append(dragHandle, visualEl, main);
+          else card.append(visualEl, main);
           card.addEventListener('click', () => {
             if (Date.now() - libraryDragEndedAt < 300) return;
             highlightBook(idx, false);
@@ -1771,7 +2199,9 @@
         s.bookIds = cleanIds;
         s.books = cleanIds.map(id => {
           const mb = byId.get(id);
-          return { title: mb.title, author: mb.author, color: mb.color, comment: mb.comment, link: mb.link };
+          const outBook = { title: mb.title, author: mb.author, color: mb.color, comment: mb.comment, link: mb.link };
+          if (mb.cover) outBook.cover = mb.cover;
+          return outBook;
         });
       }
     }
@@ -1821,12 +2251,30 @@
     });
   }
 
+  const sbeCoverCtrl = createCoverController({
+    previewEl: document.getElementById('sbeCoverPreview'),
+    urlInput: document.getElementById('sbeBookCover'),
+    searchBtn: document.getElementById('sbeSearchCoverBtn'),
+    uploadBtn: document.getElementById('sbeUploadCoverBtn'),
+    clearBtn: document.getElementById('sbeClearCoverBtn'),
+    fileInput: document.getElementById('sbeCoverFile'),
+    hintEl: document.getElementById('sbeCoverHint'),
+    resultsEl: document.getElementById('sbeCoverResults'),
+    titleInput: sbeTitleInput,
+    authorInput: sbeAuthorInput,
+    onColorExtracted: hex => {
+      selectedBookColor = hex;
+      renderQuickAddSwatches();
+    }
+  });
+
   function resetQuickAddForm(hideForm = false) {
     if (sbeTitleInput) sbeTitleInput.value = '';
     if (sbeAuthorInput) sbeAuthorInput.value = '';
     if (sbeTagInput) sbeTagInput.value = (draftSlots && draftSlots[selectedKey] && draftSlots[selectedKey].name) || '';
     if (sbeCommentInput) sbeCommentInput.value = '';
     if (sbeLinkInput) sbeLinkInput.value = '';
+    sbeCoverCtrl.reset();
     const master = ensureMasterBooks(draftSlots);
     selectedBookColor = BOOK_COLORS[master.length % BOOK_COLORS.length];
     renderQuickAddSwatches();
@@ -1913,9 +2361,7 @@
           dragHandle.title = '드래그해서 순서 변경';
           dragHandle.setAttribute('aria-hidden', 'true');
 
-          const sw = document.createElement('span');
-          sw.className = 'sbe-swatch';
-          sw.style.background = b.color || '#8f3d32';
+          const sw = createBookThumbNode(b);
 
           const info = document.createElement('div');
           info.className = 'sbe-row-info';
@@ -2021,9 +2467,7 @@
           chk.className = 'sbp-check';
           chk.textContent = '✓';
 
-          const sw = document.createElement('span');
-          sw.className = 'sbe-swatch';
-          sw.style.background = b.color || '#8f3d32';
+          const sw = createBookThumbNode(b);
 
           const info = document.createElement('div');
           info.className = 'sbe-row-info';
@@ -2260,6 +2704,7 @@
         alert(`내 책 창고에는 최대 ${MAX_MASTER_BOOKS}권까지 등록할 수 있습니다.`);
         return;
       }
+      const cover = safeBookCover(sbeCoverCtrl.getCover());
       const newBook = {
         id: makeBookId(master),
         title: title.slice(0, 48),
@@ -2269,6 +2714,7 @@
         comment: sbeCommentInput ? sbeCommentInput.value.trim().slice(0, 240) : '',
         link: sbeLinkInput ? sbeLinkInput.value.trim().slice(0, 300) : ''
       };
+      if (cover) newBook.cover = cover;
       master.unshift(newBook);
 
       const cfg = draftSlots[selectedKey];
@@ -2503,6 +2949,23 @@
     });
   }
 
+  const hubCoverCtrl = createCoverController({
+    previewEl: document.getElementById('shubCoverPreview'),
+    urlInput: document.getElementById('shubBookCover'),
+    searchBtn: document.getElementById('shubSearchCoverBtn'),
+    uploadBtn: document.getElementById('shubUploadCoverBtn'),
+    clearBtn: document.getElementById('shubClearCoverBtn'),
+    fileInput: document.getElementById('shubCoverFile'),
+    hintEl: document.getElementById('shubCoverHint'),
+    resultsEl: document.getElementById('shubCoverResults'),
+    titleInput: hubBookTitle,
+    authorInput: hubBookAuthor,
+    onColorExtracted: hex => {
+      hubBookColor = hex;
+      renderHubBookSwatches();
+    }
+  });
+
   function resetHubBookForm() {
     editingMasterBookId = null;
     if (hubBookTitle) hubBookTitle.value = '';
@@ -2510,6 +2973,7 @@
     if (hubBookTag) hubBookTag.value = '';
     if (hubBookComment) hubBookComment.value = '';
     if (hubBookLink) hubBookLink.value = '';
+    hubCoverCtrl.reset();
     if (hubBookCancelBtn) hubBookCancelBtn.hidden = true;
     if (hubBookSubmitBtn) hubBookSubmitBtn.textContent = '+ 창고에 추가';
     const master = ensureMasterBooks(hubDraftSlots);
@@ -2582,9 +3046,7 @@
       const row = document.createElement('div');
       row.className = 'sbe-row' + (editingMasterBookId === b.id ? ' is-editing' : '');
 
-      const sw = document.createElement('span');
-      sw.className = 'sbe-swatch';
-      sw.style.background = b.color || '#8f3d32';
+      const sw = createBookThumbNode(b);
 
       const info = document.createElement('div');
       info.className = 'sbe-row-info';
@@ -2625,6 +3087,7 @@
         if (hubBookLink) hubBookLink.value = b.link || '';
         hubBookColor = b.color || BOOK_COLORS[0];
         renderHubBookSwatches();
+        hubCoverCtrl.setCover(b.cover || '');
         if (hubBookCancelBtn) hubBookCancelBtn.hidden = false;
         if (hubBookSubmitBtn) hubBookSubmitBtn.textContent = '수정 반영';
         renderHubBooksPane();
@@ -2866,6 +3329,7 @@
         alert(`내 책 창고에는 최대 ${MAX_MASTER_BOOKS}권까지 등록할 수 있습니다.`);
         return;
       }
+      const cover = safeBookCover(hubCoverCtrl.getCover());
       const data = {
         title: title.slice(0, 48),
         author: hubBookAuthor ? hubBookAuthor.value.trim().slice(0, 32) : '',
@@ -2874,9 +3338,13 @@
         comment: hubBookComment ? hubBookComment.value.trim().slice(0, 240) : '',
         link: hubBookLink ? hubBookLink.value.trim().slice(0, 300) : ''
       };
+      if (cover) data.cover = cover;
       if (editingMasterBookId) {
         const target = master.find(b => b.id === editingMasterBookId);
-        if (target) Object.assign(target, data);
+        if (target) {
+          Object.assign(target, data);
+          if (!cover) delete target.cover;
+        }
       } else {
         master.unshift({ id: makeBookId(master), ...data });
       }

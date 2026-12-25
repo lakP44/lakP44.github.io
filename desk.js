@@ -345,6 +345,16 @@
     return out;
   }
 
+  function sanitizeBookCover(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s.slice(0, 600);
+    if (/^data:image\/(?:webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/i.test(s) && s.length <= 48000) {
+      return s;
+    }
+    return '';
+  }
+
   function normalizeBooks(rawBooks) {
     if (!Array.isArray(rawBooks)) return [];
     const out = [];
@@ -353,13 +363,16 @@
       const title = String(b.title || '').trim().slice(0, 48);
       if (!title) continue;
       const color = /^#[0-9a-fA-F]{3,8}$/.test(String(b.color || '')) ? b.color : '#8f3d32';
-      out.push({
+      const cover = sanitizeBookCover(b.cover);
+      const item = {
         title,
         author: String(b.author || '').trim().slice(0, 32),
         color,
         comment: String(b.comment || '').trim().slice(0, 240),
         link: String(b.link || '').trim().slice(0, 300)
-      });
+      };
+      if (cover) item.cover = cover;
+      out.push(item);
     }
     return out;
   }
@@ -376,7 +389,8 @@
       if (seen.has(id)) continue;
       seen.add(id);
       const color = /^#[0-9a-fA-F]{3,8}$/.test(String(b.color || '')) ? b.color : '#8f3d32';
-      out.push({
+      const cover = sanitizeBookCover(b.cover);
+      const item = {
         id,
         title,
         author: String(b.author || '').trim().slice(0, 32),
@@ -384,7 +398,9 @@
         comment: String(b.comment || '').trim().slice(0, 240),
         link: String(b.link || '').trim().slice(0, 300),
         tag: String(b.tag || '').trim().slice(0, 20)
-      });
+      };
+      if (cover) item.cover = cover;
+      out.push(item);
     }
     return out;
   }
@@ -434,6 +450,7 @@
       let id = `bk-${nextIdx}`;
       while (masterById.has(id)) { nextIdx += 1; id = `bk-${nextIdx}`; }
       const color = /^#[0-9a-fA-F]{3,8}$/.test(String((b && b.color) || '')) ? b.color : '#8f3d32';
+      const cover = sanitizeBookCover(b && b.cover);
       const created = {
         id,
         title,
@@ -443,6 +460,7 @@
         link: String((b && b.link) || '').trim().slice(0, 300),
         tag: String((b && b.tag) || fallbackTag || '').trim().slice(0, 20)
       };
+      if (cover) created.cover = cover;
       masterBooks.push(created);
       masterById.set(id, created);
       masterByKey.set(key, created);
@@ -505,7 +523,10 @@
             entry.bookIds = bookIds;
             entry.books = bookIds.map(id => {
               const mb = masterById.get(id);
-              return mb ? { title: mb.title, author: mb.author, color: mb.color, comment: mb.comment, link: mb.link } : null;
+              if (!mb) return null;
+              const outBook = { title: mb.title, author: mb.author, color: mb.color, comment: mb.comment, link: mb.link };
+              if (mb.cover) outBook.cover = mb.cover;
+              return outBook;
             }).filter(Boolean);
           }
         }
