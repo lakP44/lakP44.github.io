@@ -2670,40 +2670,45 @@
         return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><path d="M${f(x - r * .52)} ${f(y + r * .12)} q${f(r * .38)} ${f(r * .6)} ${f(r * .95)} ${f(r * .02)}" fill="none" stroke="#887a69" stroke-width="1.15" stroke-opacity=".5" stroke-linecap="round"/><path d="M${f(x - r * .56)} ${f(y - r * .34)} q${f(r * .25)} ${f(-r * .5)} ${f(r * .8)} ${f(-r * .34)}" fill="none" stroke="#fffaf2" stroke-width="1.05" stroke-opacity=".48" stroke-linecap="round"/>`;
       }).join('');
       return wrap(bay, 166, 196, `
-        <!-- stepped stone plinth with bevelled upper planes -->
-        <ellipse cx="0" cy="-1" rx="58" ry="4" fill="#17110c" opacity=".28"/>
-        <path d="M-57 -10 L-52 -15 H52 L57 -10 Z" fill="#d9d0c2"/>
-        <rect x="-57" y="-10" width="114" height="10" rx="2.2" fill="#b7ab9a"/>
-        <path d="M-57 -10 H57 V-6.5 H-57 Z" fill="#f2ecdf" opacity=".42"/>
-        <path d="M-57 -3 Q0 0 57 -3 V0 H-57 Z" fill="#483c30" opacity=".22"/>
-        <path d="M-48 -25 L-43 -30 H43 L48 -25 Z" fill="#e8e0d3"/>
-        <rect x="-48" y="-25" width="96" height="11" rx="1.8" fill="#c8bcaa"/>
-        <path d="M-48 -25 H48 V-21.6 H-48 Z" fill="#fffaf2" opacity=".5"/>
-        <rect x="-34" y="-22.2" width="68" height="5.2" rx="1.2" fill="none" stroke="#9e907d" stroke-width="1" opacity=".55"/>
-        <path d="M-22 -19.6 H22" stroke="#988a77" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
-        <path d="M-35 -36 L-31 -40 H31 L35 -36 Z" fill="#f2ece1"/>
-        <rect x="-35" y="-36" width="70" height="7.6" rx="1.6" fill="#d6cab9"/>
-        <path d="M-35 -36 H35 V-33.4 H-35 Z" fill="#fffaf2" opacity=".55"/>
-        <path d="M24 -25 V-14 H48 V-25 Z" fill="#5b4c3c" opacity=".1"/>
+        <!-- classical turned marble socle (round pedestal with concave waist) -->
+        <ellipse cx="0" cy="-1.2" rx="44" ry="4" fill="#17110c" opacity=".34"/>
+        <!-- lower stepped base -->
+        <path d="M-44 -9 L-40 -14 H40 L44 -9 Z" fill="#dfd7c9"/>
+        <rect x="-44" y="-9" width="88" height="9" rx="2.2" fill="#b9ad9c"/>
+        <path d="M-42 -7.4 H42" stroke="#f5efe4" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M-44 -3 Q0 0 44 -3 V0 H-44 Z" fill="#483c30" opacity=".24"/>
+        <!-- turned concave marble stem -->
+        <path d="M-34 -14 C-24 -18 -19 -24 -18 -32 H18 C19 -24 24 -18 34 -14 Z" fill="#d4c9b8"/>
+        <path d="M5 -32 C6 -24 12 -18 22 -14 H34 C24 -18 19 -24 18 -32 Z" fill="#776a5b" opacity=".28"/>
+        <path d="M-24 -16 C-18 -20 -15 -25 -14 -30" fill="none" stroke="#fffbf2" stroke-opacity=".68" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M-34 -14 Q0 -11 34 -14" fill="none" stroke="#6d5f50" stroke-opacity=".35" stroke-width="1.4"/>
+        <!-- upper socle collar ring -->
+        <rect x="-24" y="-38" width="48" height="6.5" rx="3.2" fill="#dfd6c8" stroke="#9e907e" stroke-opacity=".45" stroke-width=".9"/>
+        <path d="M-20 -36.5 H8" stroke="#fffdf8" stroke-opacity=".72" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M6 -38 H21 Q24 -38 24 -34.8 Q24 -31.5 21 -31.5 H6 Z" fill="#7a6d5e" opacity=".22"/>
 
-        <!-- draped toga: broad shoulders and layered carved folds -->
-        <path d="M-20 -103 C-32 -106 -41 -101 -50 -96 C-62 -90 -68 -78 -65 -64 C-62 -52 -49 -44 -34 -39 L-30 -37 Q0 -34 30 -37 L34 -39 C49 -44 62 -52 65 -64 C68 -78 62 -90 50 -96 C41 -101 32 -106 20 -103 Z" fill="${a}"/>
-        <path d="M20 -103 C31 -106 42 -99 51 -95 C62 -88 67 -77 64 -64 C61 -52 48 -44 34 -39 L21 -37 C38 -46 51 -57 52 -71 C53 -85 43 -97 20 -103 Z" fill="#776a5b" opacity=".25"/>
-        <path d="M-32 -38 Q0 -33 32 -38" fill="none" stroke="#6f6253" stroke-width="3.3" stroke-linecap="round" opacity=".4"/>
-        <path d="M-61 -82 C-51 -88 -38 -80 -21 -70 C-1 -59 20 -52 39 -44 C48 -40 57 -47 62 -55 C64 -67 60 -82 50 -91 C42 -98 32 -102 22 -101 C35 -93 45 -82 45 -70 C45 -60 37 -55 29 -59 C10 -68 -10 -82 -31 -88 C-44 -92 -54 -90 -61 -82 Z" fill="#fffaf2" opacity=".6"/>
-        <path d="M-61 -81 C-50 -87 -37 -79 -20 -69 C0 -58 20 -52 37 -44" fill="none" stroke="#766858" stroke-width="4.2" stroke-linecap="round" opacity=".38"/>
-        <path d="M-62 -79 C-50 -85 -36 -77 -19 -67 C1 -56 20 -50 36 -43" fill="none" stroke="#fffdf7" stroke-width="2.2" stroke-linecap="round" opacity=".64"/>
-        <path d="M-64 -66 C-54 -74 -43 -64 -27 -55 C-10 -45 8 -41 25 -38" fill="none" stroke="#6e6050" stroke-width="4.3" stroke-linecap="round" opacity=".34"/>
-        <path d="M-64 -64 C-53 -72 -42 -62 -26 -53 C-9 -43 8 -39 23 -37" fill="none" stroke="#fffdf7" stroke-width="1.8" stroke-linecap="round" opacity=".48"/>
-        <path d="M-61 -54 C-54 -57.5 -48 -54.5 -42 -50 C-36 -46 -30 -42 -24 -40 M57 -55.5 C52 -58 47 -56 43 -53 C38 -49 34 -45 29 -42" fill="none" stroke="#8a7c6b" stroke-width="2.8" stroke-linecap="round" opacity=".42"/>
-        <path d="M-53 -92 C-46 -82 -39 -76 -30 -72 M50 -92 C43 -85 38 -78 36 -69" fill="none" stroke="#817362" stroke-width="2.6" stroke-linecap="round" opacity=".4"/>
-        <path d="M-57 -57 C-54 -49 -47 -43 -38 -40 M57 -57 C54 -49 47 -43 38 -40" fill="none" stroke="#fffaf2" stroke-width="2" stroke-linecap="round" opacity=".38"/>
-        <path d="M-64 -73 C-58 -77 -52 -75 -46 -69 C-40 -63 -34 -56 -26 -52" fill="none" stroke="#fffdf7" stroke-width="1.5" stroke-linecap="round" opacity=".45"/>
-        <!-- marble fibula at the shoulder -->
-        <circle cx="-44" cy="-88" r="7.2" fill="#d5cabb" stroke="#9e9182" stroke-width="1.4"/>
-        <circle cx="-44" cy="-88" r="4.5" fill="none" stroke="#fffaf2" stroke-width="1.1" opacity=".75"/>
-        <circle cx="-44" cy="-88" r="2.2" fill="#b7aa99"/>
-        <circle cx="-46" cy="-90" r="1" fill="#fff" opacity=".65"/>
+        <!-- sculpted classical Greco-Roman bust torso (clean tapered shoulders & restrained toga drapery) -->
+        <path d="M-19 -106 C-28 -103 -42 -98 -51 -90 C-56 -85 -57 -74 -53 -64 C-47 -52 -32 -42 -18 -37 Q0 -33 18 -37 C32 -42 47 -52 53 -64 C57 -74 56 -85 51 -90 C42 -98 28 -103 19 -106 Z" fill="${a}"/>
+        <!-- right-side sculptural shadow volume -->
+        <path d="M18 -105 C28 -102 42 -97 51 -90 C56 -85 57 -74 53 -64 C47 -52 32 -42 18 -37 L6 -35 C22 -44 35 -57 38 -72 C40 -85 33 -97 18 -105 Z" fill="#776a5b" opacity=".26"/>
+        <!-- carved bottom-edge bevel & contact shadow onto socle -->
+        <path d="M-47 -57 C-38 -45 -22 -37 0 -35 C22 -37 38 -45 47 -57 C38 -48 22 -41 0 -39 C-22 -41 -38 -48 -47 -57 Z" fill="#6b5d4e" opacity=".24"/>
+        <!-- subtle anatomical collarbone & chest relief -->
+        <path d="M-32 -95 C-22 -91 -10 -91 -4 -95 M4 -95 C10 -91 22 -91 32 -95" fill="none" stroke="#8c7e6d" stroke-opacity=".42" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M-30 -96.5 C-20 -93 -10 -93 -5 -96.5" fill="none" stroke="#fffdf7" stroke-opacity=".65" stroke-width="1.5" stroke-linecap="round"/>
+        <!-- refined diagonal toga sash (clean architectural folds, never bloated) -->
+        <path d="M-49 -88 C-34 -80 -14 -72 10 -64 C24 -59 38 -56 49 -59 C46 -52 36 -44 22 -39 C4 -45 -18 -54 -36 -66 C-45 -72 -50 -80 -49 -88 Z" fill="#f7f2e8" opacity=".68"/>
+        <path d="M-49 -87 C-33 -78 -12 -69 13 -61 C26 -57 39 -54 48 -57" fill="none" stroke="#766858" stroke-opacity=".46" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M-48 -85.2 C-32 -76.2 -11 -67.2 14 -59.2 C26 -55.2 38 -52.5 47 -55.5" fill="none" stroke="#fffdf8" stroke-opacity=".75" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M-51 -75 C-36 -65 -16 -56 8 -48 C19 -44 29 -42 38 -44" fill="none" stroke="#7a6c5c" stroke-opacity=".38" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M-50 -73.4 C-35 -63.4 -15 -54.4 9 -46.4" fill="none" stroke="#fffdf8" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M-46 -62 C-33 -52 -17 -45 2 -40" fill="none" stroke="#857766" stroke-opacity=".34" stroke-width="1.9" stroke-linecap="round"/>
+        <!-- crisp upper-left shoulder specular rim -->
+        <path d="M-49 -89 C-40 -97 -28 -102 -19 -105" fill="none" stroke="#fffdf8" stroke-opacity=".72" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="M-53 -82 C-55 -74 -53 -65 -48 -58" fill="none" stroke="#fffaf2" stroke-opacity=".5" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- delicate carved shoulder clasp (small proportional fibula) -->
+        <circle cx="-35" cy="-91" r="4.4" fill="#dcd2c4" stroke="#8e8070" stroke-width="1.1"/>
+        <circle cx="-35" cy="-91" r="2.2" fill="none" stroke="#fffdf7" stroke-width=".9" opacity=".8"/>
 
         <!-- thick neck, lit from the upper left -->
         <path d="M-18 -131 C-18 -121 -21 -111 -30 -105 L-31 -98 C-18 -93 18 -93 31 -98 L30 -105 C21 -111 18 -121 18 -131 Z" fill="#d5cabb"/>
