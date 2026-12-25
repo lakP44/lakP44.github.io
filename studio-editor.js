@@ -470,6 +470,7 @@
   const hubPaneBooks = document.getElementById('shubPaneBooks');
   const hubDecorStatsEl = document.getElementById('shubDecorStats');
   const hubEnterDecorBtn = document.getElementById('shubEnterDecorBtn');
+  const hubEnterDecorMobBtn = document.getElementById('shubEnterDecorMobBtn');
   const hubStatusEl = document.getElementById('shubStatus');
   const hubDiscardBtn = document.getElementById('shubDiscardBtn');
   const hubSaveBtn = document.getElementById('shubSaveBtn');
@@ -729,7 +730,14 @@
   }
 
   /* ── 실시간 게임형 꾸미기 모드 진입 / 종료 ──────────────────────────── */
-  function enterDecoratingMode() {
+  function scheduleDecorRelayout() {
+    if (!isDecorating || !desk.redraw) return;
+    requestAnimationFrame(() => {
+      if (isDecorating) desk.redraw();
+    });
+  }
+
+  function enterDecoratingMode(forcedView = null) {
     if (isDecorating) return;
     closeAuthGate();
     isDecorating = true;
@@ -739,7 +747,9 @@
     clearDecorHistory();
     activeDockTab = 'items';
     mobileGroup = 0;
-    editView = desk.isWide() ? 'pc' : 'mobile';
+    editView = (forcedView === 'pc' || forcedView === 'mobile')
+      ? forcedView
+      : (desk.isWide() ? 'pc' : 'mobile');
     activePcPage = Math.min(getDraftPageCount('pc') - 1, Math.max(0, desk.getShelfPage('pc')));
     activeMobilePage = Math.min(getDraftPageCount('mobile') - 1, Math.max(0, desk.getShelfPage('mobile')));
     selectedKey = firstSlotKeyForPage(getActivePage(editView), editView);
@@ -760,6 +770,7 @@
       mobileGroup
     });
     renderDockUI();
+    scheduleDecorRelayout();
   }
 
   function switchEditView(nextView) {
@@ -772,6 +783,7 @@
     selectedKey = firstSlotKeyForPage(getActivePage(editView), editView);
     desk.setDecoratorState({ editView, selectedKey, hoverKey: null, mobileGroup });
     renderDockUI();
+    scheduleDecorRelayout();
     setHudStatus(editView === 'mobile'
       ? '모바일 전용 배치 편집 중 (4단 고정 · 페이지별 독립 저장)'
       : 'PC 전용 배치 편집 중 (좌·우 책장 · 책상 3칸)');
@@ -1474,6 +1486,7 @@
     tabItemsBtn.addEventListener('click', () => {
       activeDockTab = 'items';
       syncDockTab();
+      scheduleDecorRelayout();
     });
   }
   if (tabPropsBtn) {
@@ -1481,6 +1494,7 @@
       activeDockTab = 'props';
       syncDockTab();
       renderSelectedProps();
+      scheduleDecorRelayout();
     });
   }
 
@@ -2758,13 +2772,17 @@
       auth.logout();
     });
   }
+  function launchDecorFromHub(targetView) {
+    if (hubDirty && !confirm('아직 저장하지 않은 Works/책 창고 변경이 있습니다. 취소하고 꾸미기 모드로 이동할까요?')) return;
+    if (hubDirty && hubOriginalSlots) desk.applySlots(hubOriginalSlots);
+    closeStudioHub(true);
+    enterDecoratingMode(targetView);
+  }
   if (hubEnterDecorBtn) {
-    hubEnterDecorBtn.addEventListener('click', () => {
-      if (hubDirty && !confirm('아직 저장하지 않은 Works/책 창고 변경이 있습니다. 취소하고 꾸미기 모드로 이동할까요?')) return;
-      if (hubDirty && hubOriginalSlots) desk.applySlots(hubOriginalSlots);
-      closeStudioHub(true);
-      enterDecoratingMode();
-    });
+    hubEnterDecorBtn.addEventListener('click', () => launchDecorFromHub('pc'));
+  }
+  if (hubEnterDecorMobBtn) {
+    hubEnterDecorMobBtn.addEventListener('click', () => launchDecorFromHub('mobile'));
   }
   if (hubSaveBtn) hubSaveBtn.addEventListener('click', saveStudioHub);
   if (hubDiscardBtn) {

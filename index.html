@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261225l">
+<link rel="stylesheet" href="style.css?v=20261225m">
 </head>
 <body>
 <header class="site-header">
@@ -429,7 +429,8 @@
           </div>
           <div class="shub-decor-stats" id="shubDecorStats"></div>
           <div class="shub-decor-actions">
-            <button type="button" class="gb-submit shub-launch-btn" id="shubEnterDecorBtn">🎨 꾸미기 모드 열기 →</button>
+            <button type="button" class="gb-submit shub-launch-btn" id="shubEnterDecorBtn">🖥️ PC 배치 꾸미기</button>
+            <button type="button" class="gb-btn-secondary shub-launch-btn" id="shubEnterDecorMobBtn">📱 모바일 배치 꾸미기</button>
           </div>
         </div>
       </section>
@@ -544,14 +545,18 @@
     <span class="sd-hud-status" id="sdHudStatus" role="status" aria-live="polite">소품을 책장으로 끌어놓거나 칸을 눌러 배치하세요</span>
   </div>
   <div class="sd-hud-actions">
-    <button type="button" class="sd-hud-btn sd-hist-btn" id="sdUndoBtn" title="실행취소 (Ctrl+Z)" aria-label="실행취소" disabled>↶</button>
-    <button type="button" class="sd-hud-btn sd-hist-btn" id="sdRedoBtn" title="다시실행 (Ctrl+Y)" aria-label="다시실행" disabled>↷</button>
-    <button type="button" class="sd-hud-btn" id="sdSyncFromPcBtn" title="PC 책장 소품을 모바일 페이지로 복사" hidden>PC 복사</button>
-    <button type="button" class="sd-hud-btn" id="sdHubBtn" title="아지트 설정 허브로 돌아가기">⚙ 설정 허브</button>
-    <button type="button" class="sd-hud-btn" id="sdResetBtn" title="기본 배치 복원">복원</button>
-    <button type="button" class="sd-hud-btn" id="sdLogoutBtn" title="주인장 로그아웃">로그아웃</button>
-    <button type="button" class="sd-hud-btn" id="sdCancelBtn">취소</button>
-    <button type="button" class="sd-hud-btn sd-hud-save" id="sdSaveBtn">저장</button>
+    <div class="sd-hud-group sd-hud-utils">
+      <button type="button" class="sd-hud-btn" id="sdSyncFromPcBtn" title="PC 책장 소품을 모바일 페이지로 복사" hidden>PC 복사</button>
+      <button type="button" class="sd-hud-btn" id="sdHubBtn" title="아지트 설정 허브로 돌아가기">⚙ 허브</button>
+      <button type="button" class="sd-hud-btn" id="sdResetBtn" title="기본 배치 복원">복원</button>
+      <button type="button" class="sd-hud-btn" id="sdLogoutBtn" title="주인장 로그아웃">로그아웃</button>
+    </div>
+    <div class="sd-hud-group sd-hud-primary">
+      <button type="button" class="sd-hud-btn sd-hist-btn" id="sdUndoBtn" title="실행취소 (Ctrl+Z)" aria-label="실행취소" disabled>↶</button>
+      <button type="button" class="sd-hud-btn sd-hist-btn" id="sdRedoBtn" title="다시실행 (Ctrl+Y)" aria-label="다시실행" disabled>↷</button>
+      <button type="button" class="sd-hud-btn" id="sdCancelBtn">취소</button>
+      <button type="button" class="sd-hud-btn sd-hud-save" id="sdSaveBtn">저장</button>
+    </div>
   </div>
 </div>
 
@@ -666,12 +671,12 @@
   </div>
 </div>
 
-<script src="studio-auth.js?v=20261225l"></script>
-<script src="motion.js?v=20261225l"></script>
-<script src="studio-objects.js?v=20261225l"></script>
-<script src="desk.js?v=20261225l"></script>
-<script src="guestbook.js?v=20261225l"></script>
-<script src="studio-editor.js?v=20261225l"></script>
-<script src="studio-audio.js?v=20261225l"></script>
+<script src="studio-auth.js?v=20261225m"></script>
+<script src="motion.js?v=20261225m"></script>
+<script src="studio-objects.js?v=20261225m"></script>
+<script src="desk.js?v=20261225m"></script>
+<script src="guestbook.js?v=20261225m"></script>
+<script src="studio-editor.js?v=20261225m"></script>
+<script src="studio-audio.js?v=20261225m"></script>
 </body>
 </html>

@@ -2997,6 +2997,10 @@
 
     const headerEl = document.querySelector('.site-header');
     const headerH = (headerEl && headerEl.getBoundingClientRect().height) || (actualWide ? 68 : 60);
+    const decorHudEl = isDecor ? document.getElementById('studioDecorHud') : null;
+    const decorDockEl = isDecor ? document.getElementById('studioDecorDock') : null;
+    const decorHudRect = (decorHudEl && !decorHudEl.hidden) ? decorHudEl.getBoundingClientRect() : null;
+    const decorDockRect = (decorDockEl && !decorDockEl.hidden) ? decorDockEl.getBoundingClientRect() : null;
     const FRAME = 11;
     const winFrame = wide ? FRAME : 9;
     const seconds = (new Date().getSeconds() + new Date().getMilliseconds() / 1000).toFixed(2);
@@ -3014,8 +3018,12 @@
     let curtainBand = 0;
 
     if (wide) {
-      sceneH = isDecor ? Math.max(430, vh - 192) : Math.max(vh, 580);
-      const stageTop = isDecor ? (headerH + 46) : (headerH + clamp(sceneH * .02, 12, 22));
+      sceneH = isDecor
+        ? ((decorDockRect && decorDockRect.top > 0) ? Math.max(400, Math.floor(decorDockRect.top - 4)) : Math.max(430, vh - 192))
+        : Math.max(vh, 580);
+      const stageTop = isDecor
+        ? ((decorHudRect && decorHudRect.bottom > 0) ? Math.ceil(decorHudRect.bottom + 8) : (headerH + 46))
+        : (headerH + clamp(sceneH * .02, 12, 22));
       const designW = Math.min(vw, 1520);
       const sidePad = clamp(designW * .028, 22, 46);
       const stageLeft = (vw - designW) / 2 + sidePad;
@@ -3118,7 +3126,9 @@
       const stageW = Math.min(vw - sidePad * 2, 660);
       const stageLeft = (vw - stageW) / 2;
       const stageRight = stageLeft + stageW;
-      const stageTop = isDecor ? (headerH + (isMobilePreview ? 46 : 44)) : (headerH + 16);
+      const stageTop = isDecor
+        ? ((decorHudRect && decorHudRect.bottom > 0) ? Math.ceil(decorHudRect.bottom + 12) : (headerH + (isMobilePreview ? 50 : 86)))
+        : (headerH + 16);
 
       const colGap = clamp(stageW * .038, 12, 24);
       const shelfW = clamp(stageW * (isDecor ? .415 : .40), 132, 214);
@@ -3130,12 +3140,14 @@
       let bayH = clamp(innerW * (compactRowCount >= 4 ? .84 : .94), 86, 136);
       let plankH = clamp(bayH * .21, 20, 25);
       if (isDecor) {
-        const dockReserve = isMobilePreview ? 210 : 224;
-        const maxStageH = Math.max(360, vh - dockReserve);
-        const maxShelfH = Math.max(250, maxStageH - stageTop - 54);
+        const availBottom = (decorDockRect && decorDockRect.top > 0)
+          ? Math.floor(decorDockRect.top - 4)
+          : Math.max(360, vh - (isMobilePreview ? 210 : 260));
+        const estDeskH = isMobilePreview ? 56 : 52;
+        const maxShelfH = Math.max(216, availBottom - stageTop - estDeskH);
         const maxRowH = (maxShelfH - mobFrame * 2) / compactRowCount;
-        plankH = clamp(maxRowH * .19, 17, 23);
-        bayH = clamp(maxRowH - plankH, 54, 114);
+        plankH = clamp(maxRowH * .19, 15, 22);
+        bayH = clamp(maxRowH - plankH, 44, 112);
       } else {
         // 방문객 모바일 화면: 고정 4단 책장이 첫 화면 높이에 자연스럽게 들어오도록 보정
         const naturalShelfH = (bayH + plankH) * compactRowCount + mobFrame * 2;
@@ -3181,7 +3193,7 @@
         isDecor ||
         (isMobileLayout ? (activeSlots[MOBILE_DESK_KEY] || mobilePageCount > 1) : deskItem)
       );
-      const apronH = isDecor ? 34 : (hasMobDeskOrPager ? 44 : 34);
+      const apronH = isDecor ? 28 : (hasMobDeskOrPager ? 44 : 34);
       deskH = deskPlaneH + apronH;
 
       mobLeftL = stageLeft;
@@ -3194,21 +3206,21 @@
       winOuterW = Math.max(130, mobLeftW - curtainBand * 2);
       winOuterLeft = mobLeftL + curtainBand;
       winTop = stageTop + 6;
-      wh = clamp(Math.min(winOuterW * 1.0, (deskTop - winTop) * .45), 140, 214);
+      wh = clamp(Math.min(winOuterW * 1.0, (deskTop - winTop) * (isDecor ? .41 : .45)), isDecor ? 104 : 140, 214);
       ww = winOuterW - winFrame * 2;
       winOuterH = wh + winFrame * 2;
       wx = winOuterLeft + winFrame;
       wy = winTop + winFrame;
 
       // 좌측 하단 벽면(창문과 책상 사이): 왼쪽엔 스탠드 빛 여백, 오른쪽엔 방명록 코르크보드
-      const alcoveTop = winTop + winOuterH + 10;
-      const alcoveH = Math.max(110, deskTop - alcoveTop);
-      const boardW = clamp(mobLeftW * .56, 98, 152);
-      const boardH = clamp(alcoveH * (isDecor ? .66 : .58), 108, 166);
+      const alcoveTop = winTop + winOuterH + 8;
+      const alcoveH = Math.max(88, deskTop - alcoveTop);
+      const boardW = clamp(mobLeftW * .56, 92, 152);
+      const boardH = clamp(alcoveH * (isDecor ? .62 : .58), isDecor ? 78 : 108, 166);
       clockBox = null;
       boardBox = {
         x: mobLeftR - boardW,
-        y: alcoveTop + Math.max(12, (alcoveH - boardH) * .36),
+        y: alcoveTop + Math.max(8, (alcoveH - boardH) * .32),
         w: boardW,
         h: boardH
       };
@@ -4194,6 +4206,7 @@
     isMobileSlotKey,
     isDeskSlotKey,
     getSvg: () => svg,
+    redraw: () => draw(),
     getPageCount: getShelfPageCount,
     pageSlotKey,
     baseSlotKey,
