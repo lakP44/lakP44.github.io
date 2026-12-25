@@ -681,6 +681,7 @@ body::after{
 #desk .shelf-item{
   animation:bayFade .36s var(--ease) both
 }
+#desk[data-turn-dir="same"] .shelf-item{animation:none}
 #desk[data-turn-dir="next"] .shelf-item,
 #desk[data-turn-dir="next"] .shelf-decor-item{
   animation:baySlideNext .3s var(--ease) both

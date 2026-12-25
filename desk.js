@@ -2983,6 +2983,13 @@
     </g>`;
   }
 
+  // 글꼴 폭에 맞춰 크기를 정한 글자들의 폭. 새 글꼴이 와도 이 값이 그대로면 다시 그릴 필요가 없다
+  let fittedKey = '', lastBayView = null, drawnW = 0, drawnH = 0;
+  function fittedWidths() {
+    const header = document.querySelector('.site-header');
+    return [header ? header.offsetHeight : 0, ...[...svg.querySelectorAll('.shelf-name, .sky-name, .sky-sub, .book-spine-en')].map(t => t.getBBox().width.toFixed(1))].join();
+  }
+
   function draw() {
     const actualVw = document.documentElement.clientWidth || innerWidth;
     const vh = innerHeight;
@@ -3025,7 +3032,12 @@
       svg.style.width = '';
       svg.style.margin = '';
     }
-    svg.dataset.turnDir = mobileTurnDir > 0 ? 'next' : (mobileTurnDir < 0 ? 'prev' : '');
+    // 같은 책장을 다시 그릴 때는 나타나는 효과를 넣지 않는다. 넣으면 글자를 고칠 때마다 책장이 깜빡인다
+    const bayView = [editView, isDecor, isMobileLayout ? mobilePage : shelfPage, isInitialShelfLoading].join();
+    svg.dataset.turnDir = mobileTurnDir > 0 ? 'next' : mobileTurnDir < 0 ? 'prev' : bayView === lastBayView ? 'same' : '';
+    lastBayView = bayView;
+    drawnW = actualVw;
+    drawnH = vh;
     mobileShelfBounds = null;
 
     const headerEl = document.querySelector('.site-header');
@@ -4006,6 +4018,8 @@
       }
     }
 
+    fittedKey = fittedWidths();
+
     // 현재 페이지 기준 하단 도크 및 페이지네이션 렌더링 (링크·메모 오브젝트 표시)
     const seenDock = new Set();
     const dockItems = [windowItem, ...pageItems.filter(it => it.href), deskItem]
@@ -4457,14 +4471,33 @@
       });
   }
 
-  let resizeFrame = 0;
+  // 폰에서 글을 쓰려고 자판이 올라와 화면 높이만 줄어든 때는 그리지 않고, 다 쓴 뒤에 크기가 달라져 있으면 그린다
+  const touch = matchMedia('(pointer: coarse)');
+  const typing = () => Boolean(document.activeElement && document.activeElement.matches('input, textarea, [contenteditable="true"]'));
+  const sameWidth = () => (document.documentElement.clientWidth || innerWidth) === drawnW;
+  let resizeFrame = 0, resizeHeld = false;
   addEventListener('resize', () => {
+    if (touch.matches && typing() && sameWidth() && innerHeight <= drawnH) {
+      resizeHeld = innerHeight < drawnH;
+      return;
+    }
+    resizeHeld = false;
     cancelAnimationFrame(resizeFrame);
     resizeFrame = requestAnimationFrame(draw);
   });
+  addEventListener('focusout', () => {
+    if (!resizeHeld) return;
+    setTimeout(() => { // 자판이 내려가며 높이가 돌아올 시간을 준다
+      if (!resizeHeld || typing()) return;
+      resizeHeld = false;
+      if (!sameWidth() || innerHeight !== drawnH) draw();
+    }, 400);
+  });
   if (document.fonts) {
-    document.fonts.addEventListener('loadingdone', () => requestAnimationFrame(draw));
-    document.fonts.ready.then(() => requestAnimationFrame(draw));
+    // 한글 글꼴은 글자 묶음별로 나뉘어 있어, 글을 쓰다가 처음 나오는 글자를 칠 때마다 새 묶음이 온다
+    const refit = () => requestAnimationFrame(() => { if (fittedWidths() !== fittedKey) draw(); });
+    document.fonts.addEventListener('loadingdone', refit);
+    document.fonts.ready.then(refit);
   }
   setInterval(light, 20000);
   addEventListener('visibilitychange', () => { if (!document.hidden) light(); });
