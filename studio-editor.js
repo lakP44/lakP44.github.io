@@ -189,6 +189,74 @@
     });
   }
 
+  function buildCompactSavePayload(slotsObj) {
+    if (!slotsObj || typeof slotsObj !== 'object') return {};
+    const out = {};
+    let hasAnyDesk = false;
+    const deskKeys = (desk && desk.DESK_SLOT_KEYS) || ['desk-0', 'desk-1', 'desk-2'];
+
+    const compactSlot = cfg => {
+      if (!cfg || typeof cfg !== 'object') return null;
+      const c = { object: cfg.object };
+      if (cfg.id && !String(cfg.id).startsWith('slot-')) c.id = cfg.id;
+      if (cfg.name) c.name = cfg.name;
+      if (cfg.href) c.href = cfg.href;
+      if (cfg.note) c.note = cfg.note;
+      if (cfg.accent) c.accent = cfg.accent;
+      if (cfg.showInWorks) c.showInWorks = true;
+      if (cfg.category) c.category = cfg.category;
+      if (cfg.desc) c.desc = cfg.desc;
+      if (Array.isArray(cfg.bookIds) && cfg.bookIds.length) {
+        // bookIds만 저장하고 중복 books(표지 포함)는 제외 — 로드 시 _booksMaster에서 자동 복원됨
+        c.bookIds = cfg.bookIds;
+      } else if (Array.isArray(cfg.books) && cfg.books.length) {
+        c.books = cfg.books;
+      }
+      return c;
+    };
+
+    for (const [k, v] of Object.entries(slotsObj)) {
+      if (k === '_shelfPageCount' || k === '_mobilePageCount') {
+        out[k] = v;
+      } else if (k === '_booksMaster' && Array.isArray(v)) {
+        out._booksMaster = v.map(b => {
+          const cb = { id: b.id, title: b.title, color: b.color || '#8f3d32' };
+          if (b.author) cb.author = b.author;
+          if (b.comment) cb.comment = b.comment;
+          if (b.link) cb.link = b.link;
+          if (b.tag) cb.tag = b.tag;
+          if (b.cover) cb.cover = b.cover;
+          return cb;
+        });
+      } else if (k === '_works' && Array.isArray(v)) {
+        out._works = v.map(w => {
+          const cw = { id: w.id, name: w.name, href: w.href };
+          if (w.category) cw.category = w.category;
+          if (w.desc) cw.desc = w.desc;
+          if (w.cta) cw.cta = w.cta;
+          return cw;
+        });
+      } else if (v && typeof v === 'object' && v.object) {
+        const compacted = compactSlot(v);
+        if (compacted) {
+          out[k] = compacted;
+          if (deskKeys.includes(k)) hasAnyDesk = true;
+        }
+      }
+    }
+    // 책상 슬롯이 전부 비어 있어도 기존 데이터로 인식되도록 키 1개 유지
+    if (!hasAnyDesk) out['desk-1'] = null;
+    return out;
+  }
+
+  function formatSaveError(err) {
+    const msg = (err && err.message) || '알 수 없는 오류';
+    if (msg.includes('너무 큽니다')) {
+      return `${msg} (직접 파일 업로드 대신 '🔍 표지 검색'이나 이미지 URL을 쓰면 용량을 거의 차지하지 않아요!)`;
+    }
+    return msg;
+  }
+
   function compressCoverFile(file) {
     return new Promise((resolve, reject) => {
       if (!file || !file.type || !file.type.startsWith('image/')) {
@@ -199,7 +267,8 @@
       img.onload = () => {
         URL.revokeObjectURL(objUrl);
         try {
-          const maxW = 190, maxH = 275;
+          // 카드 표지 썸네일(52x74) 기준 2배 레티나 선명도 + 초경량 용량(~3~4.5KB)
+          const maxW = 116, maxH = 168;
           const ratio = Math.min(1, maxW / Math.max(1, img.naturalWidth), maxH / Math.max(1, img.naturalHeight));
           const w = Math.max(24, Math.round(img.naturalWidth * ratio));
           const h = Math.max(32, Math.round(img.naturalHeight * ratio));
@@ -229,15 +298,33 @@
           };
 
           let dataUrl = '';
-          for (const [mime, q] of [['image/webp', 0.8], ['image/webp', 0.64], ['image/jpeg', 0.78], ['image/jpeg', 0.62]]) {
+          const attempts = [
+            ['image/webp', 0.72, 6800],
+            ['image/webp', 0.56, 6800],
+            ['image/webp', 0.42, 7600],
+            ['image/jpeg', 0.66, 7600],
+            ['image/jpeg', 0.48, 8600]
+          ];
+          for (const [mime, q, limit] of attempts) {
             const candidate = tryEncode(mime, q);
-            if (candidate && candidate.length <= 44000) {
+            if (candidate && candidate.length <= limit) {
               dataUrl = candidate;
               break;
             }
           }
           if (!dataUrl) {
-            return reject(new Error('이미지가 너무 커서 압축에 실패했습니다. 더 작은 이미지를 선택해 주세요.'));
+            // 최후 fallback: 더 작게 리사이즈
+            const sm = document.createElement('canvas');
+            sm.width = Math.round(w * 0.75);
+            sm.height = Math.round(h * 0.75);
+            const smCtx = sm.getContext('2d');
+            if (smCtx) {
+              smCtx.drawImage(img, 0, 0, sm.width, sm.height);
+              dataUrl = sm.toDataURL('image/webp', 0.5) || sm.toDataURL('image/jpeg', 0.5);
+            }
+          }
+          if (!dataUrl || dataUrl.length > 14000) {
+            return reject(new Error('이미지가 너무 커서 압축에 실패했습니다. 표지 검색이나 URL 입력을 이용해 주세요.'));
           }
           const kb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
           resolve({ dataUrl, color, kb });
@@ -581,7 +668,7 @@
     try {
       await auth.sbFetch('rpc/studio_save_shelf', {
         method: 'POST',
-        body: JSON.stringify({ p_slots: liveSlots })
+        body: JSON.stringify({ p_slots: buildCompactSavePayload(liveSlots) })
       }, true);
       if (desk.cacheSlots) desk.cacheSlots(liveSlots);
       if (!booksModal.hidden && activeBookshelfItem && activeBookshelfItem.id === targetId) {
@@ -2137,7 +2224,7 @@
       try {
         await auth.sbFetch('rpc/studio_save_shelf', {
           method: 'POST',
-          body: JSON.stringify({ p_slots: draftSlots })
+          body: JSON.stringify({ p_slots: buildCompactSavePayload(draftSlots) })
         }, true);
         originalSlots = JSON.parse(JSON.stringify(draftSlots));
         dirty = false;
@@ -2148,7 +2235,7 @@
           if (isDecorating && !dirty) exitDecoratingMode(false);
         }, 700);
       } catch (err) {
-        setHudStatus(`저장 실패: ${err.message}`, true);
+        setHudStatus(`저장 실패: ${formatSaveError(err)}`, true);
       } finally {
         saveBtn.disabled = false;
         saveBtn.textContent = prev;
@@ -2563,7 +2650,7 @@
     try {
       await auth.sbFetch('rpc/studio_save_shelf', {
         method: 'POST',
-        body: JSON.stringify({ p_slots: draftSlots })
+        body: JSON.stringify({ p_slots: buildCompactSavePayload(draftSlots) })
       }, true);
       directBackupSlots = JSON.parse(JSON.stringify(draftSlots));
       dirty = false;
@@ -2572,7 +2659,7 @@
       setBookEditorStatus('저장 완료! 책장에 바로 반영되었습니다.');
       setTimeout(() => closeBookEditor(true), 450);
     } catch (err) {
-      setBookEditorStatus(`저장 실패: ${err.message}`, true);
+      setBookEditorStatus(`저장 실패: ${formatSaveError(err)}`, true);
       if (sbeDoneBtn) {
         sbeDoneBtn.disabled = false;
         sbeDoneBtn.textContent = '저장';
@@ -2983,12 +3070,17 @@
 
   function findShelvesContainingBook(slotsObj, bookId) {
     const names = [];
+    const seen = new Set();
     if (!slotsObj) return names;
     for (const { key, label } of getAllSlotEntries(slotsObj)) {
       const s = slotsObj[key];
       if (!s || !Array.isArray(s.bookIds)) continue;
       if (s.bookIds.includes(bookId)) {
-        names.push(s.name || label);
+        const display = s.name || label;
+        if (!seen.has(display)) {
+          seen.add(display);
+          names.push(display);
+        }
       }
     }
     return names;
@@ -3200,7 +3292,7 @@
       syncMasterBooksToSlots(hubDraftSlots);
       await auth.sbFetch('rpc/studio_save_shelf', {
         method: 'POST',
-        body: JSON.stringify({ p_slots: hubDraftSlots })
+        body: JSON.stringify({ p_slots: buildCompactSavePayload(hubDraftSlots) })
       }, true);
       hubOriginalSlots = JSON.parse(JSON.stringify(hubDraftSlots));
       hubDirty = false;
@@ -3209,7 +3301,7 @@
       syncHubFooter();
       setHubStatus('저장 완료! 모든 방문객에게 바로 반영됩니다.');
     } catch (err) {
-      setHubStatus(`저장 실패: ${err.message}`, true);
+      setHubStatus(`저장 실패: ${formatSaveError(err)}`, true);
     } finally {
       if (hubSaveBtn) {
         hubSaveBtn.disabled = false;
