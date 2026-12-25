@@ -3600,11 +3600,8 @@
     const paneLeftW = Math.max(exBox ? 34 : 58, (ww / 2 - winFrame * .45) - orbitalX - (exBox ? 9 : 6));
 
     const winTitle = windowItem ? windowItem.name : 'ORBITAL';
-    const winSub = windowItem ? `${windowItem.num} · ${windowItem.category.toUpperCase()}` : '01 · INTERACTIVE';
-    const subTracking = compact ? '.065em' : '.11em';
     const orbitalLabel = `
-      <text class="name sky-name" data-maxw="${f(paneLeftW)}" x="${f(orbitalX)}" y="${f(orbitalY)}" font-size="${f(titlePx)}" text-anchor="start">${esc(winTitle)}</text>
-      <text class="sky-sub" data-maxw="${f(paneLeftW)}" x="${f(orbitalX + 1)}" y="${f(orbitalY + clamp(titlePx * .62, 13, 19))}" font-size="${f(clamp(titlePx * .34, 8.2, 10.8))}" letter-spacing="${subTracking}" text-anchor="start">${esc(winSub)}</text>`;
+      <text class="name sky-name" data-maxw="${f(paneLeftW)}" x="${f(orbitalX)}" y="${f(orbitalY)}" font-size="${f(titlePx)}" text-anchor="start">${esc(winTitle)}</text>`;
 
     let seed = 3327;
     const rand = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
@@ -3613,7 +3610,7 @@
     for (let i = 0; i < 54; i++) {
       const x = 14 + rand() * (ww - 28);
       const y = shadeH + 10 + rand() * Math.max(20, wh - shadeH - 22);
-      if (x < Math.min(230, ww * .46) && y < orbitalY + 26) continue;
+      if (x < Math.min(230, ww * .46) && y < orbitalY + 10) continue;
       if (Math.hypot(x - sx, y - sy) < pr * 1.8) continue;
       const tint = starTints[i % starTints.length];
       const rad = .55 + rand() * 1.35;
