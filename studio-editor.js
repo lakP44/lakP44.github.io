@@ -958,7 +958,7 @@
       spines.forEach(sp => {
         const st = sp.querySelector('.sb-spine-title');
         if (!st) return;
-        const avail = Math.max(40, sp.clientHeight - 21);
+        const avail = Math.max(40, sp.clientHeight - 32);
         let fs = 13.5;
         st.style.maxHeight = 'none';
         st.style.fontSize = `${fs}px`;
