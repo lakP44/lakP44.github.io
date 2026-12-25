@@ -3865,10 +3865,6 @@
         <rect x="${f(deskLeft)}" y="${f(apronY)}" width="${f(dw)}" height="${f(apronH)}" rx="${rxCorner}" fill="url(#deskGrad)"/>
         <rect x="${f(deskLeft)}" y="${f(apronY)}" width="${f(dw)}" height="2" fill="#140905" opacity=".34"/>
         <rect x="${f(deskLeft)}" y="${f(deskTop + deskH - 1.5)}" width="${f(dw)}" height="1.5" fill="#0d0604" opacity=".42"/>
-        <g class="desk-drawer">
-          <rect x="${f(drawerX)}" y="${f(drawerY)}" width="${f(drawerW)}" height="${f(drawerH)}" rx="5" fill="url(#drawerGrad)" stroke="#170d08" stroke-opacity=".34"/>
-          <rect x="${f(drawerX + 1.5)}" y="${f(drawerY + 1.5)}" width="${f(drawerW - 3)}" height="${f(drawerH - 3)}" rx="3.5" fill="none" stroke="#fff3dd" stroke-opacity=".12"/>
-        </g>
       </g>`;
 
       const lampScale = clamp(mobLeftW / 400, .46, .62);
