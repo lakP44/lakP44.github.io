@@ -1676,7 +1676,7 @@
     /* ── 5. 음악 · 취미 (11종) ─────────────────────────────────────────── */
     turntable(bay, item) {
       const a = esc(item.accent || '#cf6a52');
-      return wrap(bay, 226, 162, `
+      return wrap(bay, 212, 132, `
         <g class="lp-turntable">
           <!-- 재생 중 은은하게 떠오르는 음표 -->
           <g class="lp-notes" pointer-events="none">

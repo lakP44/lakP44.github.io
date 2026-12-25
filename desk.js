@@ -309,7 +309,7 @@
     // 대형 / 키 큰 오브젝트 (0.94 ~ 1.05)
     widebookshelf: 1.00, bookshelf: 1.00,
     yogamat: 1.05, guitar: 1.05, telescope: 0.98, monstera: 1.02,
-    monitor: 1.00, turntable: 0.98, vinepot: 0.98, laptop: 0.96, lingodock: 0.96,
+    monitor: 1.05, turntable: 1.04, vinyl: 0.98, vinepot: 0.98, laptop: 0.96, lingodock: 0.96,
     typewriter: 0.96, bookstand: 0.96, yogabolster: 0.96, globe: 0.96, armillary: 0.96,
     bust: 0.96, plant: 0.96, driedflower: 0.96, sunflower: 0.96, archive: 0.95,
     speaker: 0.94, mirror: 0.94, bonsai: 0.94,
@@ -317,7 +317,7 @@
     book: 0.92, reading: 0.92, folio: 0.92, keyboard: 0.92, yogapose: 0.92,
     moonlamp: 0.92, trophy: 0.92, terrarium: 0.92, balloon: 0.92, shipbottle: 0.92,
     dictionary: 0.90, fishbowl: 0.90, cat: 0.90, tuxedocat: 0.90, teddy: 0.90,
-    cactus: 0.88, tulip: 0.88, vinyl: 0.88, chess: 0.88, wine: 0.88, shiba: 0.88,
+    cactus: 0.88, tulip: 0.88, chess: 0.88, wine: 0.88, shiba: 0.88,
     // 중형 데스크 · 취미 오브젝트 (0.78 ~ 0.87)
     clock: 0.86, tablet: 0.86, mic: 0.86, sketchbook: 0.86, clipboard: 0.86,
     radio: 0.86, headphones: 0.86, candlestick: 0.86, coral: 0.86, thermos: 0.86,
@@ -328,13 +328,13 @@
     drive: 0.80, camcorder: 0.80, coffeetin: 0.80, astronaut: 0.80, matryoshka: 0.80,
     // 소형 핸드헬드 · 탁상 소품 (0.68 ~ 0.76)
     pencils: 0.76, bookmarks: 0.74, inkwell: 0.74, yarn: 0.74,
-    camera: 0.68, polaroid: 0.66, phone: 0.70, notepad: 0.70, candle: 0.70,
+    camera: 0.68, polaroid: 0.66, notepad: 0.70, candle: 0.70,
     mug: 0.72, succulent: 0.72, shelljar: 0.72, mushroom: 0.72,
     gameboy: 0.70, calculator: 0.70, jamjar: 0.70,
     cassette: 0.68, stamps: 0.68, whiskey: 0.68,
     // 최소 크기 하한선이 적용된 아기자기한 미니어처 · 디저트 (0.58 ~ 0.66)
     macaron: 0.66, letter: 0.64, cake: 0.64, croissant: 0.64,
-    compass: 0.62, donut: 0.62, crane: 0.62, paperboat: 0.62,
+    compass: 0.62, donut: 0.62, crane: 0.62, paperboat: 0.62, phone: 0.62,
     dice: 0.58
   };
 
@@ -342,8 +342,8 @@
     const raw = OBJECT_RELATIVE_SCALE[objectId];
     const clamped = clamp(Number.isFinite(raw) ? raw : 0.84, MIN_OBJECT_SCALE, MAX_OBJECT_SCALE);
     if (!isDeskBay) return clamped;
-    // 책상 슬롯은 선반보다 세로 폭이 얕아 소품이 지나치게 작아지지 않도록 완만하게 보정
-    return clamp(0.80 + (clamped - MIN_OBJECT_SCALE) * 0.45, 0.78, 1.02);
+    // 책상 슬롯에서도 대형 기기(모니터·턴테이블·노트북)는 넉넉하게, 작은 소품(머그·카메라)은 아담하게 유지
+    return clamp(0.64 + (clamped - MIN_OBJECT_SCALE) * 0.86, 0.62, 1.05);
   }
 
   function buildDefaultDeskSlots() {
@@ -1820,7 +1820,7 @@
 
   // 책상 상판 위에 자연스럽게 살짝 비스듬히 눕혀 둔 2.5D 스마트폰 (거치대 없이 일상적인 구도)
   function buildDeskPhoneAnchor(item, cx, surfaceY, scale, plateY, plateH, isDecorMode = false) {
-    const s = clamp(scale, .64, 1.05);
+    const s = clamp(scale, .46, .85);
     const hitW = Math.max(122, 148 * s);
     const hitTop = surfaceY - 38 * s;
     const hitH = (plateY + plateH + 4) - hitTop;
@@ -3733,12 +3733,12 @@
       const deskZoneR = centerR - 6;
       const deskZoneW = Math.max(240, deskZoneR - deskZoneL);
       const dSlotW = deskZoneW / 3;
-      const dBayH = clamp((deskTop - (boardBox ? boardBox.y + boardBox.h : winTop + winOuterH)) + 52, 76, 108);
+      const dBayH = clamp((deskTop - (boardBox ? boardBox.y + boardBox.h : winTop + winOuterH)) + 78, 108, 144);
       const apronY = deskTop + deskPlaneH;
       const availApron = Math.max(20, (isDecor ? sceneH : sceneH - 68) - apronY);
       const plateH = clamp(availApron - 6, 17, 20);
       const plateY = apronY + Math.max(2, (availApron - plateH) * .35);
-      const phoneScale = clamp(dSlotW / 185, .64, .92);
+      const phoneScale = clamp(dSlotW / 238, .48, .68);
 
       DESK_SLOT_KEYS.forEach((dk, idx) => {
         const dx = deskZoneL + idx * dSlotW;
@@ -3860,10 +3860,10 @@
           : (activeSlots['desk-1'] ? 'desk-1' : (activeSlots['desk-0'] ? 'desk-0' : (activeSlots['desk-2'] ? 'desk-2' : 'desk-1'))));
 
       const mobDeskW = clamp(mobLeftW * .60, 102, 146);
-      const mobDeskH = clamp(mobDeskW * .66, 62, 86);
+      const mobDeskH = clamp(mobDeskW * .80, 78, 108);
       const plateH = clamp(drawerH - 9, 19, 22);
       const plateY = drawerY + (drawerH - plateH) / 2;
-      const phoneScale = clamp(mobLeftW / 270, .66, .84);
+      const phoneScale = clamp(mobLeftW / 340, .50, .66);
       const mobDeskBay = {
         id: 'desk-mob',
         x: phoneX - mobDeskW / 2,
