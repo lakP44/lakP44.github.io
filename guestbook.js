@@ -50,6 +50,11 @@
   const postAnywayBtn = document.getElementById('gbPostAnywayBtn');
   const footerLink = document.getElementById('footerGuestbookLink');
   const swatches = [...form.querySelectorAll('.gb-swatch')];
+  const accountEl = document.getElementById('gbAccount');
+  // 구글 로그인(studio-account.js). 없으면 예전처럼 비밀번호로만 쓴다
+  const account = window.studioAccount || null;
+  const isMember = () => Boolean(account && account.signedIn()) && !(isOwnerMode && postAsOwner);
+  const isMyNote = item => Boolean(account && !item.is_owner && account.isMine(item.id));
 
   // 주인장 전용 헤더 알림 종 & 팝오버 DOM
   const notifyBtn = document.getElementById('ownerNotifyBtn');
@@ -265,6 +270,9 @@
       }, true);
       return normalizeNote(created);
     }
+    if (isMember()) {
+      return normalizeNote(await account.post({ p_nickname: nickname, p_message: wireMessage, p_color: wireColor }));
+    }
     const created = await auth.sbFetch('rpc/guestbook_visitor_post', {
       method: 'POST',
       body: JSON.stringify({
@@ -301,6 +309,15 @@
       })
     });
     return normalizeNote(updated);
+  }
+
+  async function updateMyNote(id, nickname, message, color) {
+    return normalizeNote(await account.update({
+      p_id: id,
+      p_nickname: nickname,
+      p_message: encodeGuestbookMessage(message, color),
+      p_color: wireGuestbookColor(color)
+    }));
   }
 
   async function deleteVisitorNote(id, passcode) {
@@ -340,6 +357,7 @@
   }
 
   function updateCounts() {
+    if (account) account.sync(notes);
     if (totalEl) totalEl.textContent = String(notes.length);
     if (typeof window.setGuestbookCount === 'function') {
       window.setGuestbookCount(notes.length);
@@ -368,9 +386,17 @@
       postAsVisitorBtn.setAttribute('aria-checked', String(!postAsOwner));
     }
     if (ownerTagEl) ownerTagEl.hidden = !writingAsOwner;
+    const member = isMember();
     if (editPassInput) {
-      editPassInput.hidden = writingAsOwner;
-      if (writingAsOwner) editPassInput.value = '';
+      editPassInput.hidden = writingAsOwner || member;
+      if (editPassInput.hidden) editPassInput.value = '';
+    }
+    if (accountEl) {
+      accountEl.hidden = !(member || (account && !writingAsOwner && account.canSignIn()));
+      accountEl.classList.toggle('is-on', member);
+      accountEl.innerHTML = member
+        ? '<b>로그인됨</b>비밀번호 없이 고칠 수 있어요. 별명만 보여요.'
+        : '<button type="button" class="gb-link-btn">구글로 로그인</button>하면 비밀번호 없이 쓰고 고쳐요. 별명만 보여요.';
     }
     if (noPassBox) noPassBox.hidden = true;
     if (nickInput) {
@@ -379,6 +405,7 @@
       } else if (!writingAsOwner && nickInput.value.trim() === OWNER_DEFAULT_NAME) {
         nickInput.value = '';
       }
+      if (member && !nickInput.value.trim()) nickInput.value = account.nick();
     }
   }
 
@@ -401,7 +428,8 @@
     renderList();
   }
 
-  function buildInlineEditForm(item, isOwnerEdit) {
+  // mine: 로그인하고 쓴 내 글이라 비밀번호를 묻지 않는다
+  function buildInlineEditForm(item, isOwnerEdit, mine = false) {
     const eForm = document.createElement('form');
     eForm.className = 'gb-reply-form';
     let editColor = COLORS.includes(item.color) ? item.color : 'cream';
@@ -460,7 +488,7 @@
     foot.append(colorGroup);
 
     let passField = null;
-    if (!isOwnerEdit) {
+    if (!isOwnerEdit && !mine) {
       passField = document.createElement('input');
       passField.type = 'password';
       passField.className = 'gb-inline-pass';
@@ -503,7 +531,7 @@
         eInput.focus();
         return;
       }
-      if (!isOwnerEdit && (!passField || !passField.value.trim())) {
+      if (!isOwnerEdit && !mine && (!passField || !passField.value.trim())) {
         errNode.textContent = '작성 시 설정한 비밀번호를 입력해 주세요.';
         errNode.hidden = false;
         if (passField) passField.focus();
@@ -513,6 +541,7 @@
       try {
         const updated = isOwnerEdit
           ? await updateOwnerNote(item.id, nextMsg, editColor)
+          : mine ? await updateMyNote(item.id, nextNick, nextMsg, editColor)
           : await updateVisitorNote(item.id, passField.value, nextNick, nextMsg, editColor);
         if (updated) notes = notes.map(n => n.id === item.id ? updated : n);
         activeAction = null;
@@ -712,7 +741,8 @@
           }
         });
         actions.append(delBtn);
-      } else if (!item.is_owner && item.has_passcode) {
+      } else if (!item.is_owner && (item.has_passcode || isMyNote(item))) {
+        const mine = isMyNote(item);
         const editBtn = document.createElement('button');
         editBtn.type = 'button';
         editBtn.className = 'gb-mini-btn';
@@ -723,7 +753,21 @@
         delBtn.type = 'button';
         delBtn.className = 'gb-mini-btn gb-mini-btn--danger';
         delBtn.textContent = '삭제';
-        delBtn.addEventListener('click', () => toggleAction(item.id, 'visitor-delete'));
+        delBtn.addEventListener('click', async () => {
+          if (!mine) return toggleAction(item.id, 'visitor-delete');
+          if (!confirm('이 메모를 지울까요?')) return;
+          delBtn.disabled = true;
+          try {
+            await account.remove(item.id);
+            notes = notes.filter(n => n.id !== item.id);
+            activeAction = null;
+            updateCounts();
+            renderList();
+          } catch (err) {
+            alert(err.message);
+            delBtn.disabled = false;
+          }
+        });
 
         actions.append(editBtn, delBtn);
       }
@@ -733,8 +777,8 @@
       if (activeAction && activeAction.id === item.id) {
         if (activeAction.type === 'owner-edit' && isOwnerMode && item.is_owner) {
           card.append(buildInlineEditForm(item, true));
-        } else if (activeAction.type === 'visitor-edit' && !item.is_owner && item.has_passcode) {
-          card.append(buildInlineEditForm(item, false));
+        } else if (activeAction.type === 'visitor-edit' && !item.is_owner && (item.has_passcode || isMyNote(item))) {
+          card.append(buildInlineEditForm(item, false, isMyNote(item)));
         } else if (activeAction.type === 'visitor-delete' && !item.is_owner && item.has_passcode) {
           card.append(buildVisitorDeleteForm(item));
         } else if (activeAction.type === 'owner-reply' && isOwnerMode && !item.is_owner) {
@@ -791,9 +835,18 @@
   /* ── 모달 열기 / 닫기 ──────────────────────────────────────────────── */
   let lastFocus = null;
 
-  function openGuestbook() {
+  // draft: 구글에 로그인하러 가기 전에 쓰던 글. error: 로그인을 마치지 못한 이유
+  function openGuestbook(draft, error) {
     closeNotifyPopover();
     lastFocus = document.activeElement;
+    if (draft && typeof draft.message === 'string') {
+      nickInput.value = draft.nickname || nickInput.value;
+      msgInput.value = draft.message;
+      msgInput.dispatchEvent(new Event('input'));
+      const sw = swatches.find(s => s.dataset.color === draft.color);
+      if (sw) sw.click();
+    }
+    if (typeof error === 'string') setStatus(error, true);
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('gb-open');
@@ -886,7 +939,23 @@
   }
 
   if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => { auth.logout(); });
+    logoutBtn.addEventListener('click', () => { (account || auth).logout(); });
+  }
+
+  if (accountEl) {
+    accountEl.addEventListener('click', async e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      b.disabled = true;
+      setStatus('');
+      try {
+        // 쓰던 글은 맡겨 두었다가 돌아오면 그대로 되살린다
+        await account.signIn({ nickname: nickInput.value.trim(), message: msgInput.value, color: selectedColor });
+      } catch (err) {
+        b.disabled = false;
+        setStatus(err.message, true);
+      }
+    });
   }
 
   if (editPassInput) {
@@ -915,7 +984,7 @@
     if (!nickname) { setStatus('닉네임을 입력해 주세요.', true); nickInput.focus(); return; }
     if (!message) { setStatus('메모 내용을 입력해 주세요.', true); msgInput.focus(); return; }
 
-    if (!writingAsOwner && !editPass && !allowNoPass && noPassBox) {
+    if (!writingAsOwner && !isMember() && !editPass && !allowNoPass && noPassBox) {
       noPassBox.hidden = false;
       return;
     }
@@ -931,6 +1000,7 @@
       const created = await createNote(nickname, message, selectedColor, editPass);
       if (created) notes = [created, ...notes];
       else await loadNotes(true);
+      if (account && !writingAsOwner) account.nick(nickname);
       msgInput.value = '';
       if (editPassInput) editPassInput.value = '';
       if (counterEl) counterEl.textContent = '0 / 240';
@@ -951,6 +1021,12 @@
   form.addEventListener('submit', e => { e.preventDefault(); submitGuestbookForm(false); });
 
   auth.onChange(({ isOwner }) => setOwnerUi(isOwner));
+  if (account) {
+    account.onChange(() => {
+      syncPostRoleUi();
+      if (!activeAction) renderList(); // 고치던 글이 있으면 지워지지 않게 그대로 둔다
+    });
+  }
 
   (async () => {
     await auth.ready();

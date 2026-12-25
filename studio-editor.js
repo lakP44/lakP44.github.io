@@ -1443,7 +1443,10 @@
       }
       return;
     }
-    if (auth.isOwner()) {
+    // 누구나 여는 설정 창. studio-account.js 를 못 불러왔을 때만 예전처럼 주인장 화면을 바로 연다
+    if (window.studioAccount) {
+      window.studioAccount.open();
+    } else if (auth.isOwner()) {
       openStudioHub('decor');
     } else {
       openAuthGate();
@@ -1451,6 +1454,8 @@
   }
 
   window.openStudioSettings = openStudioSettings;
+  window.openStudioHub = openStudioHub;
+  window.openOwnerGate = openAuthGate;
 
   /* ── 하단 인벤토리 독 렌더링 ────────────────────────────────────────── */
   function syncDockTab() {
@@ -2342,7 +2347,7 @@
 
   if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
-      auth.logout();
+      (window.studioAccount || auth).logout();
       exitDecoratingMode(true);
     });
   }
@@ -3591,7 +3596,7 @@
       if (hubDirty && !confirm('저장하지 않은 변경 내용을 취소하고 로그아웃할까요?')) return;
       if (hubDirty && hubOriginalSlots) desk.applySlots(hubOriginalSlots);
       closeStudioHub(true);
-      auth.logout();
+      (window.studioAccount || auth).logout();
     });
   }
   function launchDecorFromHub(targetView) {
@@ -3732,7 +3737,9 @@
       passInput.value = '';
       otpInput.value = '';
       setAuthMsg('');
-      openStudioHub('decor');
+      closeAuthGate();
+      if (window.studioAccount) window.studioAccount.open();
+      else openStudioHub('decor');
     } catch (err) {
       setAuthMsg(err.message, true);
     } finally {

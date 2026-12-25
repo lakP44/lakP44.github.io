@@ -307,6 +307,74 @@ body::after{
   border-radius:50%;
   background:var(--accent)
 }
+/* 로그인하면 톱니바퀴가 사람 모양으로 바뀌고 테두리가 빛난다 */
+.ctrl-settings.is-signed{
+  width:auto;
+  padding:0 13px 0 11px;
+  border-color:var(--accent);
+  color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 15%,var(--glass));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent),0 0 16px color-mix(in srgb,var(--accent) 34%,transparent)
+}
+.ctrl-settings.is-signed::after{display:none}
+/* 좁은 폰에서 주인장 알림 종까지 나오면 설정 버튼이 잘린다 */
+@media (max-width:400px){
+  .header-controls:has(.ctrl-notify:not([hidden])){gap:4px}
+  .header-controls:has(.ctrl-notify:not([hidden])) #timeLabel{display:none}
+}
+.ctrl-settings.is-signed:hover svg{transform:none}
+.ctrl-settings .ctrl-text{letter-spacing:0}
+.acc-hello{
+  position:fixed;
+  z-index:59;
+  max-width:min(270px,calc(100vw - 24px));
+  padding:12px 15px;
+  border:1px solid var(--accent);
+  border-radius:14px;
+  background:var(--accent);
+  color:var(--accent-ink);
+  box-shadow:0 14px 34px rgba(3,7,11,.36);
+  font:500 13px/1.5 var(--sans);
+  text-align:left;
+  cursor:pointer;
+  opacity:0;
+  transform:translateY(-6px);
+  transition:opacity .22s ease,transform .24s var(--ease)
+}
+.acc-hello b{display:block;font-size:14.5px;font-weight:700}
+.acc-hello::before{
+  content:"";
+  position:absolute;
+  top:-6px;
+  right:13px;
+  width:11px;
+  height:11px;
+  background:inherit;
+  transform:rotate(45deg)
+}
+.acc-hello.is-open{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.acc-hello{transition:none}}
+
+/* 설정 창 (틀은 책 나눔함 창과 같은 .exm) */
+.acc .exm-body{gap:20px}
+.acc .gb-title:focus{outline:none}
+.acc section{display:grid;gap:10px}
+.acc section h4{margin:0}
+.acc p b{color:var(--ink)}
+.acc-menu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.acc-menu button{min-height:46px;padding:0 6px;border-radius:12px;border:1px solid var(--card-border);background:var(--card-active-bg);color:var(--ink);font:600 13.5px/1.2 var(--sans);cursor:pointer}
+.acc-menu button:hover{background:var(--card-hover-bg)}
+.acc-link{display:grid;gap:12px}
+.acc-notes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.acc-notes li{padding:12px 14px;border-radius:12px;background:var(--card-bg)}
+.acc .acc-msg{color:var(--ink);font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.acc-notes small{display:block;margin-top:3px;font:500 12.5px/1.4 var(--sans)}
+.acc-reply{margin-top:9px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--ink);font:500 13.5px/1.55 var(--sans);white-space:pre-wrap;overflow-wrap:anywhere}
+.acc-reply b{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700}
+.acc-reply i{padding:2px 7px;border-radius:999px;background:#c85f46;color:#fffaf0;font:700 10.5px/1.3 var(--sans)}
+.acc-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:14px;border-top:1px solid var(--card-border)}
+.acc-foot p{font-size:12.5px}
+.acc-foot button{flex:none}
 .ctrl-audio{
   position:relative;
   width:34px;
@@ -1933,6 +2001,10 @@ body.gb-open{overflow:hidden}
   font:500 12px/1.4 var(--sans);
   color:var(--accent)
 }
+.gb-account{margin:0;font:500 12.5px/1.5 var(--sans);color:var(--ink-muted);word-break:keep-all}
+.gb-account[hidden]{display:none}
+.gb-account b{margin-right:7px;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:11.5px}
+.gb-account .gb-link-btn{padding:4px 0;color:var(--ink);font-size:12.5px}
 .gb-status:empty{display:none}
 .gb-status.is-error{color:var(--danger)}
 .gb-nopass-confirm{
@@ -4184,6 +4256,9 @@ body.is-decorating .site-footer{
   .sd-props-row{grid-template-columns:1fr}
 }
 @media (max-width:740px){
+  /* 글자를 넣을 자리가 없으니 버튼 안까지 색을 채워 로그인한 것을 알린다 */
+  .ctrl-settings.is-signed{width:34px;padding:0;background:var(--accent);color:var(--accent-ink)}
+  .ctrl-settings .ctrl-text{display:none}
   .sd-hud{
     top:54px;
     width:calc(100vw - 16px);

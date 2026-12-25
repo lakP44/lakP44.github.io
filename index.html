@@ -22,8 +22,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261225y">
-<link rel="stylesheet" href="book-exchange/exchange.css?v=20261225v">
+<link rel="stylesheet" href="style.css?v=20261226a">
+<link rel="stylesheet" href="book-exchange/exchange.css?v=20261226a">
 </head>
 <body>
 <header class="site-header">
@@ -65,7 +65,7 @@
       </svg>
       <span class="notify-badge" id="ownerNotifyBadge" hidden>0</span>
     </button>
-    <button type="button" class="ctrl-pill ctrl-settings" id="studioSettingsBtn" aria-label="아지트 설정 (주인장 전용)" title="아지트 설정 (책장 꾸미기)">
+    <button type="button" class="ctrl-pill ctrl-settings" id="studioSettingsBtn" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3"/>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
@@ -246,6 +246,8 @@
       <input type="text" id="gbWebsite" name="website" class="gb-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 
       <textarea id="gbMessage" class="gb-textarea" rows="3" maxlength="240" placeholder="가볍게 인사나 떠오르는 생각을 편하게 남겨 보세요!" required aria-label="방명록 내용"></textarea>
+
+      <p class="gb-account" id="gbAccount" hidden></p>
 
       <p class="gb-status" id="gbStatus" role="status" aria-live="polite"></p>
 
@@ -775,15 +777,16 @@
   </div>
 </div>
 
-<script src="studio-auth.js?v=20261225x"></script>
+<script src="studio-auth.js?v=20261226a"></script>
 <script src="motion.js?v=20261225x"></script>
 <script src="studio-objects.js?v=20261225z"></script>
-<script src="book-exchange/mailbox.js?v=20261225v"></script>
+<script src="book-exchange/mailbox.js?v=20261226a"></script>
+<script src="book-exchange/store.js?v=20261226a"></script>
+<script src="studio-account.js?v=20261226a"></script>
 <script src="desk.js?v=20261225aa"></script>
-<script src="guestbook.js?v=20261225x"></script>
-<script src="book-exchange/store.js?v=20261225v"></script>
-<script src="book-exchange/exchange.js?v=20261225v"></script>
-<script src="studio-editor.js?v=20261225x"></script>
+<script src="guestbook.js?v=20261226a"></script>
+<script src="book-exchange/exchange.js?v=20261226a"></script>
+<script src="studio-editor.js?v=20261226a"></script>
 <script src="studio-audio.js?v=20261225x"></script>
 </body>
 </html>
