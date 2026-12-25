@@ -1033,6 +1033,12 @@
       : '0 0 0 2px rgba(232,182,108,.34), 0 8px 24px rgba(0,0,0,.32)');
     set('--card-border', isLightWall ? 'rgba(18,30,26,.14)' : 'rgba(255,248,234,.12)');
     set('--wall', wall1);
+    // 책 나눔함: 벽이 어두워질수록 초록을 밝혀 밤에도 묻히지 않게 한다
+    const dim = Math.min(1, Math.max(0, (.42 - luminance(wall1)) / .32));
+    [['#35604f', '#5f9a80'], ['#26493e', '#468069'], ['#142c28', '#346a54'], ['#44735f', '#74ad92'], ['#2f584a', '#539076'], ['#1a3630', '#3b765e'], ['#5b8d77', '#90c4aa'], ['#3f6d5b', '#6aa68b'], ['#264a40', '#4a856d']]
+      .forEach(([day, night], i) => set(`--mb${i + 1}`, mix(day, night, dim)));
+    set('--mbRim', (.16 + dim * .16).toFixed(3));
+    set('--mbRimR', (.04 + dim * .20).toFixed(3));
 
     const metaTheme = document.querySelector('meta[name=theme-color]');
     if (metaTheme) metaTheme.content = wall1;
@@ -2832,6 +2838,17 @@
   }
 
   /* ── 벽면 우드 프레임 코르크보드 (방명록) ─────────────────────────────── */
+  /* ── 책 나눔함 (그림과 창은 book-exchange/ 에서 온다. 불러오지 못하면 방은 원래 배치 그대로다) ── */
+  const exMail = window.exchangeMailbox || null;
+  function buildExchange(b, compact) {
+    const u = b.u;
+    return `<g class="book-exchange" role="button" tabindex="0" aria-label="책 나눔함 열기" style="cursor:pointer">
+      <rect x="${f(b.x + 14 * u)}" y="${f(b.y + 48 * u)}" width="${f(212 * u)}" height="${f(240 * u)}" fill="transparent"/>
+      <g transform="translate(${f(b.x)} ${f(b.y)}) scale(${u.toFixed(4)})">${exMail.draw({ u, compact })}</g>
+      <rect class="ring" x="${f(b.x + 12 * u)}" y="${f(b.y + 46 * u)}" width="${f(216 * u)}" height="${f(244 * u)}" rx="9"/>
+    </g>`;
+  }
+
   function buildGuestbookBoard(b, compact) {
     const { x, y, w, h } = b;
     const bf = compact ? 7 : 9;
@@ -3026,6 +3043,7 @@
     let baysById = {};
     let winTop, winOuterLeft, winOuterW, winOuterH, wx, wy, ww, wh;
     let boardBox = null;
+    let exBox = null;
     let clockBox = null;
     let centerL = 0, centerR = 0, centerW = 0, centerMid = vw / 2;
     let deskTop = 0, deskH = 0, deskPlaneH = 22, deskLeft = 0, deskRight = 0;
@@ -3135,6 +3153,24 @@
         w: boardW,
         h: boardH
       };
+
+      if (exMail) {
+        // 창문을 줄이고 [창문 | 책 나눔함 | 방명록]을 한 줄로. 선반 밑면과 방명록 밑면을 맞춘다
+        const bw = clamp(centerW * .172, 82, 124), u = clamp(centerW * .216, 98, 158) / 182, plank = 204 * u;
+        const g1 = clamp(centerW * .042, 14, 34), g2 = clamp(centerW * .042, 13, 34);
+        curtainBand = clamp(centerW * .028, 11, 20);
+        winOuterW = clamp(centerW - bw - plank - g1 - g2 - curtainBand * 2 - clamp(centerW * .06, 12, 60), 138, 252);
+        winOuterH = clamp(Math.min(availWinH, winOuterW * 1.12), 176, 296);
+        const winAll = winOuterW + curtainBand * 2, l = centerMid - (winAll + g1 + plank + g2 + bw) / 2;
+        winTop = stageTop + Math.max(12, (deskTop - stageTop - winOuterH) * .30);
+        winOuterLeft = l + curtainBand; ww = winOuterW - winFrame * 2; wh = winOuterH - winFrame * 2;
+        wx = winOuterLeft + winFrame; wy = winTop + winFrame;
+        const bottom = winTop + winOuterH, bh = bw * 1.34, cw = clamp(bw * .86, 74, 108), ch = cw * .32;
+        exBox = { x: l + winAll + g1 - 18 * u, y: bottom - 269 * u, u };
+        boardBox = { x: l + winAll + g1 + plank + g2, y: bottom - bh, w: bw, h: bh };
+        clockBox = { x: boardBox.x + (bw - cw) / 2, y: winTop, w: cw, h: ch };
+        if (clockBox.y + ch + 22 > boardBox.y) clockBox = null;
+      }
     } else {
       // 모바일 "코너 작업실": 책상 위에 [좌: 커튼 창문 + 스탠드 + 방명록 코르크보드] | [우: 고정 높이 세로 월넛 책장]
       const mobFrame = 9;
@@ -3240,6 +3276,15 @@
         w: boardW,
         h: boardH
       };
+
+      if (exMail) {
+        wh = clamp(wh * .86, 118, 190); winOuterH = wh + winFrame * 2;
+        const bw = clamp(mobLeftW * .395, 66, 124), u = Math.min(mobLeftW * .515, 178) / 204, plank = 204 * u, g = clamp(mobLeftW - bw - plank, 8, 34);
+        const bh = bw * 1.40, blockH = Math.max(bh + 12, 222 * u), l = mobLeftL + (mobLeftW - plank - g - bw) / 2;
+        const bottom = winTop + winOuterH + Math.max(16, (deskTop - winTop - winOuterH - blockH - 122) * .5) + blockH;
+        exBox = { x: l - 18 * u, y: bottom - 269 * u, u };
+        boardBox = { x: l + plank + g, y: bottom - bh, w: bw, h: bh };
+      }
 
       sceneH = Math.ceil(deskTop + deskH);
       if (!isDecor && isMobileLayout && mobilePageCount > 1) {
@@ -3490,13 +3535,13 @@
     ).join('');
 
     /* ── 창문 안 우주 (windowItem) ── */
-    const titlePx = wide ? clamp(ww * .072, 20, 30) : clamp(ww * .102, 15, 22);
+    const titlePx = wide && exBox ? clamp(ww * .092, 10.5, 22) : wide ? clamp(ww * .072, 20, 30) : clamp(ww * .102, 15, 22);
     const pr = wide ? clamp(ww * .062, 18, 28) : clamp(ww * .086, 13, 21);
     const sx = ww * .77, sy = wh * .27;
     const rx = wide ? ww * .37 : ww * .29, ry = wide ? wh * .62 : wh * .60;
-    const orbitalX = compact ? 9 : 20;
+    const orbitalX = exBox ? clamp(ww * .075, 7, compact ? 9 : 20) : compact ? 9 : 20;
     const orbitalY = orbitalX + titlePx * .95;
-    const paneLeftW = Math.max(58, (ww / 2 - winFrame * .45) - orbitalX - 6);
+    const paneLeftW = Math.max(exBox ? 34 : 58, (ww / 2 - winFrame * .45) - orbitalX - (exBox ? 9 : 6));
 
     const winTitle = windowItem ? windowItem.name : 'ORBITAL';
     const winSub = windowItem ? `${windowItem.num} · ${windowItem.category.toUpperCase()}` : '01 · INTERACTIVE';
@@ -3920,6 +3965,7 @@
     ${curtainMarkup}
     ${clockBox ? buildWallClock(clockBox, compact) : ''}
     ${boardBox ? buildGuestbookBoard(boardBox, compact) : ''}
+    ${exBox ? buildExchange(exBox, compact) : ''}
     ${wide ? `<g class="sky-ring" transform="translate(${f(wx)} ${f(wy)})" pointer-events="none"><rect class="ring" x="${-winFrame - 4}" y="${-winFrame - 4}" width="${f(ww + winFrame * 2 + 8)}" height="${f(wh + winFrame * 2 + 8)}" rx="7"/></g>` : ''}
     ${glowMarkup}
     ${projectAnchorsMarkup}
@@ -4134,6 +4180,28 @@
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           go(e);
+        }
+      };
+    }
+
+    const exEl = svg.querySelector('.book-exchange');
+    if (exEl) {
+      bindHoverTooltip(exEl, () => ({
+        eyebrow: 'BOOK SHARING',
+        title: '책 나눔함',
+        desc: '두고 가도, 받아 가도 좋아요.',
+        hint: '열기'
+      }));
+      const openEx = () => {
+        closeMobilePreview();
+        hideTooltip();
+        if (typeof window.openExchange === 'function') window.openExchange();
+      };
+      exEl.onclick = openEx;
+      exEl.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openEx();
         }
       };
     }
