@@ -5,10 +5,41 @@
   const STORAGE_KEY = 'rakrak_studio_audio_v3';
 
   const TRACK_CONFIG = {
-    piano: { src: 'audio/bgm.mp3',  gain: 0.62, label: 'LP 피아노' },
-    rain:  { src: 'audio/rain.mp3', gain: 0.28, label: '빗소리' },
-    fire:  { src: 'audio/fire.mp3', gain: 0.26, label: '모닥불' }
+    piano: { src: 'audio/bgm.mp3',  gain: 0.78, label: 'LP 피아노' },
+    rain:  { src: 'audio/rain.mp3', gain: 0.13, soloGain: 0.22, label: '빗소리' },
+    fire:  { src: 'audio/fire.mp3', gain: 0.12, soloGain: 0.20, label: '모닥불' }
   };
+
+  const isCoarsePointer = (() => {
+    try { return Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (_) { return false; }
+  })();
+  const AudioCtx = (location.protocol === 'http:' || location.protocol === 'https:')
+    ? (window.AudioContext || window.webkitAudioContext || null)
+    : null;
+  let audioCtx = null;
+
+  function ensureAudioCtx() {
+    if (!AudioCtx) return null;
+    if (!audioCtx) {
+      try { audioCtx = new AudioCtx(); } catch (_) { audioCtx = null; }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      try {
+        const p = audioCtx.resume();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (_) {}
+    }
+    return audioCtx;
+  }
+
+  function getTrackTargetGain(key) {
+    const cfg = TRACK_CONFIG[key];
+    if (!cfg) return 0;
+    if (key === 'piano') return cfg.gain;
+    const base = state.piano ? cfg.gain : (cfg.soloGain || cfg.gain);
+    // 모바일 소형 스피커에서는 고역대 백색소음(빗소리/모닥불)이 더 크게 들리므로 살짝 더 눌러준다.
+    return isCoarsePointer ? base * 0.85 : base;
+  }
 
   const toggleBtn = document.getElementById('audioToggle');
   const popover = document.getElementById('studioAudioPopover');
@@ -44,8 +75,22 @@
     } catch (_) {}
   }
 
-  /* ── 트랙별 MP3 플레이어 (지연 로딩 + 부드러운 페이드 + 무한 루프) ──── */
+  /* ── 트랙별 MP3 플레이어 (지연 로딩 + Web Audio GainNode 모바일 볼륨 호환 + 부드러운 페이드) ──── */
   const tracks = {};
+
+  function setEntryLevel(entry, val) {
+    const v = Math.min(1, Math.max(0, val));
+    entry.level = v;
+    if (entry.gainNode && audioCtx) {
+      try {
+        entry.gainNode.gain.setTargetAtTime(v, audioCtx.currentTime, 0.015);
+        return;
+      } catch (_) {}
+      entry.gainNode.gain.value = v;
+    } else {
+      entry.el.volume = v;
+    }
+  }
 
   function getTrack(key) {
     if (tracks[key]) return tracks[key];
@@ -53,7 +98,7 @@
     const el = new Audio(cfg.src);
     el.loop = true;
     el.preload = 'auto';
-    el.volume = 0;
+    el.playsInline = true;
     el.addEventListener('ended', () => {
       if (state.playing && state[key]) {
         el.currentTime = 0;
@@ -61,7 +106,23 @@
         if (p && typeof p.catch === 'function') p.catch(() => {});
       }
     });
-    const entry = { el, fadeTimer: 0, gain: cfg.gain, playAttempt: 0 };
+    const entry = { el, gainNode: null, level: 0, fadeTimer: 0, playAttempt: 0 };
+    const ctx = ensureAudioCtx();
+    if (ctx) {
+      try {
+        const source = ctx.createMediaElementSource(el);
+        const gainNode = ctx.createGain();
+        gainNode.gain.value = 0;
+        source.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        el.volume = 1;
+        entry.gainNode = gainNode;
+      } catch (_) {
+        el.volume = 0;
+      }
+    } else {
+      el.volume = 0;
+    }
     tracks[key] = entry;
     return entry;
   }
@@ -69,10 +130,10 @@
   function fadeTrack(entry, target, durationMs, onDone) {
     clearInterval(entry.fadeTimer);
     entry.fadeTimer = 0;
-    const startVol = entry.el.volume;
+    const startVol = entry.level;
     const clampedTarget = Math.min(1, Math.max(0, target));
     if (durationMs <= 16 || Math.abs(clampedTarget - startVol) < 0.002) {
-      entry.el.volume = clampedTarget;
+      setEntryLevel(entry, clampedTarget);
       if (onDone) onDone();
       return;
     }
@@ -80,7 +141,7 @@
     entry.fadeTimer = setInterval(() => {
       const u = Math.min(1, (Date.now() - t0) / durationMs);
       const eased = u * (2 - u);
-      entry.el.volume = startVol + (clampedTarget - startVol) * eased;
+      setEntryLevel(entry, startVol + (clampedTarget - startVol) * eased);
       if (u >= 1) {
         clearInterval(entry.fadeTimer);
         entry.fadeTimer = 0;
@@ -92,12 +153,13 @@
   function syncTrack(key, instant = false) {
     const want = state.playing && state[key];
     if (want) {
+      ensureAudioCtx();
       const entry = getTrack(key);
-      const target = Math.min(1, Math.max(0, state.volume * entry.gain));
+      const target = Math.min(1, Math.max(0, state.volume * getTrackTargetGain(key)));
       if (entry.el.paused) {
         clearInterval(entry.fadeTimer);
         entry.fadeTimer = 0;
-        entry.el.volume = instant ? target : 0;
+        setEntryLevel(entry, instant ? target : 0);
         const attempt = ++entry.playAttempt;
         const p = entry.el.play();
         if (p && typeof p.catch === 'function') {
@@ -115,7 +177,7 @@
       } else if (instant) {
         clearInterval(entry.fadeTimer);
         entry.fadeTimer = 0;
-        entry.el.volume = target;
+        setEntryLevel(entry, target);
       } else {
         fadeTrack(entry, target, 280);
       }
