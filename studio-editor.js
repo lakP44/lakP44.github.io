@@ -695,10 +695,12 @@
   function openStudioBookshelf(item, initialIdx = null) {
     if (!booksModal || !item) return;
     activeBookshelfItem = item;
-    if (sbEditBtn) sbEditBtn.hidden = !(auth && auth.isOwner());
+    if (typeof closeInlineBookEdit === 'function') closeInlineBookEdit();
+    const isOwnerNow = Boolean(auth && auth.isOwner());
+    if (sbEditBtn) sbEditBtn.hidden = !isOwnerNow;
     const books = Array.isArray(item.books) ? item.books : [];
-    const canSortBooks = books.length > 1 && Boolean(auth && auth.isOwner());
-    setLibraryOrderHint(canSortBooks ? '책을 드래그해서 순서를 바꿔보세요 · 순서는 자동 저장됩니다' : '');
+    const canSortBooks = books.length > 1 && isOwnerNow;
+    setLibraryOrderHint(canSortBooks ? '책을 드래그해서 순서를 바꾸거나 각 책의 수정을 눌러 바로 편집할 수 있어요' : (isOwnerNow && books.length ? '각 책의 수정을 눌러 표지·색상·한줄평을 바로 편집할 수 있어요' : ''));
     if (sbTitleEl) sbTitleEl.textContent = item.name || '내 서재 책꽂이';
     if (sbCountEl) sbCountEl.textContent = `${books.length}권`;
     if (sbIntroEl) {
@@ -811,11 +813,29 @@
           title.textContent = `${String(idx + 1).padStart(2, '0')}. ${b.title}`;
           head.append(title);
 
-          if (b.author) {
-            const author = document.createElement('span');
-            author.className = 'sb-card-author';
-            author.textContent = b.author;
-            head.append(author);
+          if (b.author || isOwnerNow) {
+            const headRight = document.createElement('div');
+            headRight.className = 'sb-card-head-right';
+            if (b.author) {
+              const author = document.createElement('span');
+              author.className = 'sb-card-author';
+              author.textContent = b.author;
+              headRight.append(author);
+            }
+            if (isOwnerNow) {
+              const edBtn = document.createElement('button');
+              edBtn.type = 'button';
+              edBtn.className = 'sbe-mini-btn sb-card-edit-btn';
+              edBtn.textContent = '수정';
+              edBtn.draggable = false;
+              edBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                highlightBook(idx, false);
+                if (typeof openInlineBookEdit === 'function') openInlineBookEdit(idx);
+              });
+              headRight.append(edBtn);
+            }
+            head.append(headRight);
           }
           main.append(head);
 
@@ -2328,6 +2348,176 @@
       containerEl.append(btn);
     }
     if (customInputEl) customInputEl.value = activeHex;
+  }
+
+  /* ── 서재 팝업(#studioBooksModal) 내부 인라인 책 바로 수정 ─────────── */
+  const sbInlineForm = document.getElementById('sbInlineForm');
+  const sbInlineTitleEl = document.getElementById('sbInlineTitle');
+  const sbInlineCancelTop = document.getElementById('sbInlineCancelTop');
+  const sbInTitleInput = document.getElementById('sbInTitle');
+  const sbInAuthorInput = document.getElementById('sbInAuthor');
+  const sbInTagInput = document.getElementById('sbInTag');
+  const sbInColorsEl = document.getElementById('sbInColors');
+  const sbInCustomColor = document.getElementById('sbInCustomColor');
+  const sbInCommentInput = document.getElementById('sbInComment');
+  const sbInLinkInput = document.getElementById('sbInLink');
+  const sbInCancelBtn = document.getElementById('sbInCancelBtn');
+  const sbInSaveBtn = document.getElementById('sbInSaveBtn');
+  let sbInlineIdx = -1;
+  let sbInlineBookId = null;
+  let sbInlineColor = BOOK_COLORS[0];
+
+  function renderInlineBookSwatches() {
+    renderColorSwatchesInto(sbInColorsEl, sbInCustomColor, sbInlineColor, hex => {
+      sbInlineColor = hex;
+      renderInlineBookSwatches();
+    });
+  }
+
+  const sbInlineCoverCtrl = createCoverController({
+    previewEl: document.getElementById('sbInCoverPreview'),
+    urlInput: document.getElementById('sbInCover'),
+    searchBtn: document.getElementById('sbInSearchCoverBtn'),
+    uploadBtn: document.getElementById('sbInUploadCoverBtn'),
+    clearBtn: document.getElementById('sbInClearCoverBtn'),
+    fileInput: document.getElementById('sbInCoverFile'),
+    hintEl: document.getElementById('sbInCoverHint'),
+    resultsEl: document.getElementById('sbInCoverResults'),
+    titleInput: sbInTitleInput,
+    authorInput: sbInAuthorInput,
+    onColorExtracted: hex => {
+      sbInlineColor = hex;
+      renderInlineBookSwatches();
+    }
+  });
+
+  function closeInlineBookEdit() {
+    sbInlineIdx = -1;
+    sbInlineBookId = null;
+    if (sbInlineForm) sbInlineForm.hidden = true;
+    sbInlineCoverCtrl.reset();
+  }
+
+  function openInlineBookEdit(idx) {
+    if (!sbInlineForm || !activeBookshelfItem || !auth || !auth.isOwner()) return;
+    const liveSlots = desk.getSlots();
+    const slotKey = (activeBookshelfItem.slotKey && liveSlots[activeBookshelfItem.slotKey])
+      ? activeBookshelfItem.slotKey
+      : Object.keys(liveSlots).find(k => liveSlots[k] && liveSlots[k].id === activeBookshelfItem.id);
+    const slotCfg = slotKey ? liveSlots[slotKey] : null;
+    const master = ensureMasterBooks(liveSlots);
+    const byId = new Map(master.map(m => [m.id, m]));
+
+    let target = null;
+    if (slotCfg && Array.isArray(slotCfg.bookIds) && slotCfg.bookIds[idx]) {
+      target = byId.get(slotCfg.bookIds[idx]) || null;
+    }
+    const fallbackBook = (activeBookshelfItem.books && activeBookshelfItem.books[idx]) || null;
+    if (!target && fallbackBook) {
+      target = master.find(m => m.title === fallbackBook.title && (m.author || '') === (fallbackBook.author || '')) || null;
+    }
+    const src = target || fallbackBook;
+    if (!src) return;
+
+    sbInlineIdx = idx;
+    sbInlineBookId = target ? target.id : null;
+    sbInlineColor = src.color || BOOK_COLORS[0];
+    if (sbInlineTitleEl) sbInlineTitleEl.textContent = `✏️ '${src.title}' 편집 중`;
+    if (sbInTitleInput) sbInTitleInput.value = src.title || '';
+    if (sbInAuthorInput) sbInAuthorInput.value = src.author || '';
+    if (sbInTagInput) sbInTagInput.value = (target && target.tag) || '';
+    if (sbInCommentInput) sbInCommentInput.value = src.comment || '';
+    if (sbInLinkInput) sbInLinkInput.value = src.link || '';
+    renderInlineBookSwatches();
+    sbInlineCoverCtrl.setCover(src.cover || '');
+    sbInlineForm.hidden = false;
+    sbInlineForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    setTimeout(() => { if (sbInTitleInput) sbInTitleInput.focus(); }, 60);
+  }
+
+  if (sbInCustomColor) {
+    sbInCustomColor.addEventListener('input', () => {
+      sbInlineColor = sbInCustomColor.value;
+      renderInlineBookSwatches();
+    });
+  }
+  if (sbInlineCancelTop) sbInlineCancelTop.addEventListener('click', closeInlineBookEdit);
+  if (sbInCancelBtn) sbInCancelBtn.addEventListener('click', closeInlineBookEdit);
+  if (sbInlineForm) {
+    sbInlineForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!activeBookshelfItem || !auth || !auth.isOwner()) return;
+      const title = sbInTitleInput ? sbInTitleInput.value.trim() : '';
+      if (!title) {
+        if (sbInTitleInput) sbInTitleInput.focus();
+        return;
+      }
+      const previousSlots = desk.getSlots();
+      const liveSlots = JSON.parse(JSON.stringify(previousSlots));
+      const slotKey = (activeBookshelfItem.slotKey && liveSlots[activeBookshelfItem.slotKey])
+        ? activeBookshelfItem.slotKey
+        : Object.keys(liveSlots).find(k => liveSlots[k] && liveSlots[k].id === activeBookshelfItem.id);
+      if (!slotKey || !liveSlots[slotKey]) return;
+
+      const master = ensureMasterBooks(liveSlots);
+      const cover = safeBookCover(sbInlineCoverCtrl.getCover());
+      const updated = {
+        title: title.slice(0, 48),
+        author: sbInAuthorInput ? sbInAuthorInput.value.trim().slice(0, 32) : '',
+        tag: sbInTagInput ? sbInTagInput.value.trim().slice(0, 20) : '',
+        color: sbInlineColor || '#8f3d32',
+        comment: sbInCommentInput ? sbInCommentInput.value.trim().slice(0, 240) : '',
+        link: sbInLinkInput ? sbInLinkInput.value.trim().slice(0, 300) : ''
+      };
+      if (cover) updated.cover = cover;
+
+      let target = sbInlineBookId ? master.find(m => m.id === sbInlineBookId) : null;
+      if (target) {
+        Object.assign(target, updated);
+        if (!cover) delete target.cover;
+      } else {
+        const newId = makeBookId(master);
+        master.unshift({ id: newId, ...updated });
+        if (!Array.isArray(liveSlots[slotKey].bookIds)) liveSlots[slotKey].bookIds = [];
+        if (sbInlineIdx >= 0 && sbInlineIdx < liveSlots[slotKey].bookIds.length) {
+          liveSlots[slotKey].bookIds[sbInlineIdx] = newId;
+        } else {
+          liveSlots[slotKey].bookIds.push(newId);
+        }
+      }
+
+      syncMasterBooksToSlots(liveSlots);
+      const savedIdx = sbInlineIdx;
+      if (sbInSaveBtn) {
+        sbInSaveBtn.disabled = true;
+        sbInSaveBtn.textContent = '저장 중...';
+      }
+      setLibraryOrderHint('수정 내용을 저장하는 중...');
+      try {
+        await auth.sbFetch('rpc/studio_save_shelf', {
+          method: 'POST',
+          body: JSON.stringify({ p_slots: buildCompactSavePayload(liveSlots) })
+        }, true);
+        if (desk.cacheSlots) desk.cacheSlots(liveSlots);
+        desk.applySlots(liveSlots);
+        const liveCfg = liveSlots[slotKey];
+        activeBookshelfItem = {
+          ...activeBookshelfItem,
+          books: Array.isArray(liveCfg.books) ? liveCfg.books.slice() : []
+        };
+        closeInlineBookEdit();
+        openStudioBookshelf(activeBookshelfItem, savedIdx >= 0 ? savedIdx : null);
+        setLibraryOrderHint(`'${updated.title}' 수정 완료! PC·모바일 책꽂이에 모두 반영되었습니다.`);
+      } catch (err) {
+        desk.applySlots(previousSlots);
+        setLibraryOrderHint(`저장 실패: ${formatSaveError(err)}`, true);
+      } finally {
+        if (sbInSaveBtn) {
+          sbInSaveBtn.disabled = false;
+          sbInSaveBtn.textContent = '저장';
+        }
+      }
+    });
   }
 
   /* ── 책꽂이 구성 모달 (내 책 창고에서 검색·체크해 꽂기) ─────────────── */

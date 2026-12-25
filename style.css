@@ -3426,10 +3426,38 @@ body.is-decorating .site-footer{
 }
 .sb-card-head{
   display:flex;
-  align-items:baseline;
+  align-items:center;
   justify-content:space-between;
   gap:8px;
   flex-wrap:wrap
+}
+.sb-card-head-right{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin-left:auto
+}
+.sb-card-edit-btn{
+  height:24px;
+  padding:0 9px;
+  font-size:11px
+}
+.sb-inline-edit{
+  margin-bottom:12px;
+  border-color:color-mix(in srgb,var(--accent) 52%,var(--card-border));
+  background:var(--card-active-bg);
+  box-shadow:var(--card-active-ring)
+}
+.sb-inline-edit[hidden]{display:none}
+.sb-inline-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px
+}
+.sb-inline-title{
+  font:700 13px/1.2 var(--sans);
+  color:var(--accent)
 }
 .sb-card-title{
   font:700 14.5px/1.3 var(--serif);
