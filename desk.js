@@ -601,7 +601,13 @@
   };
 
   /* ── 하단 Selected Works 실시간 검색 + 카테고리 필터 + 커스텀 슬롯 동기화 ── */
-  const normHref = h => String(h || '').trim().replace(/\/+$/, '').toLowerCase();
+  const normHref = h => {
+    const raw = String(h || '').trim().toLowerCase();
+    if (!raw) return '';
+    return raw
+      .replace(/^https?:\/\/lakp44\.github\.io(?=\/|$)/, '')
+      .replace(/\/+$/, '');
+  };
   const staticSiteIds = new Set(siteList.map(s => s.id));
   const staticSiteHrefs = new Set(siteList.map(s => normHref(s.href)).filter(Boolean));
   let allWorksList = [...siteList];
@@ -972,6 +978,10 @@
     set('--accent-ink', isLightWall ? '#fffaf0' : '#17120c');
     set('--danger', isLightWall ? '#a82c1d' : '#ff9886');
     set('--glass', isLightWall ? 'rgba(251,247,239,.84)' : 'rgba(12,18,22,.62)');
+    set('--glass-card-bg', isLightWall ? 'rgba(255,252,246,.46)' : 'rgba(12,20,26,.36)');
+    set('--glass-card-border', isLightWall ? 'rgba(255,255,255,.58)' : 'rgba(255,248,234,.22)');
+    set('--glass-card-sheen', isLightWall ? 'rgba(255,255,255,.72)' : 'rgba(255,250,240,.22)');
+    set('--glass-card-text-shadow', isLightWall ? '0 1px 8px rgba(255,252,246,.65)' : '0 1px 10px rgba(4,9,13,.72)');
     set('--glass-border', isLightWall ? 'rgba(18,30,26,.16)' : 'rgba(255,248,234,.15)');
     set('--glass-hover', isLightWall ? 'rgba(18,30,26,.09)' : 'rgba(255,248,234,.12)');
     set('--card-bg', isLightWall ? 'rgba(255,252,245,.52)' : 'rgba(255,248,234,.045)');
@@ -1124,11 +1134,13 @@
   /* ── PC 호버 글래스 툴팁 & 모바일 첫 탭 하단 미리보기 카드 ─────────── */
   function resolveSiteMeta(siteId, hint) {
     const hintHref = hint && hint.href ? normHref(hint.href) : '';
-    const matched = allWorksList.find(w => w.id === siteId)
-      || (hintHref && allWorksList.find(w => normHref(w.href) === hintHref))
-      || siteList.find(w => w.id === siteId)
-      || (hintHref && siteList.find(w => normHref(w.href) === hintHref))
+    const hintName = hint && hint.name ? String(hint.name).trim().toLowerCase() : '';
+    const findIn = list =>
+      (hintHref && list.find(w => normHref(w.href) === hintHref))
+      || list.find(w => w.id === siteId)
+      || (hintName && list.find(w => String(w.name || '').trim().toLowerCase() === hintName))
       || null;
+    const matched = findIn(allWorksList) || findIn(siteList) || null;
     const href = (hint && hint.href) || (matched && matched.href) || '#';
     const isExt = /^https?:\/\//i.test(href);
     const ctaNode = matched && matched.el && matched.el.querySelector('.work-cta');
@@ -1138,9 +1150,9 @@
     const rel = (hint && hint.rel) || (matched && matched.rel) || (target === '_blank' ? 'noopener noreferrer' : '');
     return {
       id: siteId,
-      eyebrow: (hint && hint.category) || (matched && matched.category) || 'PROJECT',
-      title: (hint && hint.name) || (matched && matched.name) || (hint && hint.ariaLabel) || '',
-      desc: (hint && (hint.desc || hint.note)) || (matched && matched.desc) || '',
+      eyebrow: (matched && matched.category) || (hint && hint.category) || 'PROJECT',
+      title: (matched && matched.name) || (hint && hint.name) || (hint && hint.ariaLabel) || '',
+      desc: (matched && matched.desc) || (hint && (hint.desc || hint.note)) || '',
       cta,
       href,
       target,
