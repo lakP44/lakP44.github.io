@@ -116,7 +116,27 @@
   let pendingShelfPage = null;
   let guestbookCount = null;
   let customSlots = null;
+  let isInitialShelfLoading = false;
   let lastWide = true;
+
+  const SHELF_CACHE_KEY = 'studio_shelf_cache_v1';
+  function readShelfCache() {
+    try {
+      const raw = localStorage.getItem(SHELF_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  function writeShelfCache(slotsObj) {
+    try {
+      if (slotsObj && typeof slotsObj === 'object') {
+        localStorage.setItem(SHELF_CACHE_KEY, JSON.stringify(slotsObj));
+      }
+    } catch (_) {}
+  }
 
   const MOBILE_DECOR_GROUPS = [
     { label: '왼쪽 책장 · 좌', slots: ['left-0-0', 'left-1-0', 'left-2-0'] },
@@ -2891,7 +2911,9 @@
 
   /* ── 메인 렌더링 ────────────────────────────────────────────────────── */
   function stepMobilePage(delta) {
-    const activeSlots = customSlots || buildDefaultSlots();
+    const activeSlots = isInitialShelfLoading
+      ? { _shelfPageCount: 1, _mobilePageCount: 1 }
+      : (customSlots || buildDefaultSlots());
     const count = getShelfPageCount(activeSlots, 'mobile');
     if (count <= 1) return;
     closeMobilePreview();
@@ -2944,7 +2966,9 @@
     const compact = !wide;
     const vw = isMobilePreview ? clamp(Math.round(actualVw * .34), 390, 430) : actualVw;
 
-    const activeSlots = customSlots || buildDefaultSlots();
+    const activeSlots = isInitialShelfLoading
+      ? { _shelfPageCount: 1, _mobilePageCount: 1 }
+      : (customSlots || buildDefaultSlots());
     const pcPageCount = getShelfPageCount(activeSlots, 'pc');
     const mobilePageCount = getShelfPageCount(activeSlots, 'mobile');
     if (pendingShelfPage !== null && customSlots) {
@@ -4189,7 +4213,13 @@
     getDefaultWorks,
     getDefaultSlots: () => JSON.parse(JSON.stringify(buildDefaultSlots())),
     getSlots: () => JSON.parse(JSON.stringify(customSlots || buildDefaultSlots())),
+    cacheSlots(slotsObj) {
+      if (slotsObj && typeof slotsObj === 'object') {
+        writeShelfCache(normalizeSlots(slotsObj));
+      }
+    },
     applySlots(nextSlots, pageIndex, mode) {
+      isInitialShelfLoading = false;
       customSlots = nextSlots ? normalizeSlots(nextSlots) : null;
       const active = customSlots || buildDefaultSlots();
       const targetMode = mode || (decoratorState.active ? decoratorState.editView : (lastWide ? 'pc' : 'mobile'));
@@ -4273,6 +4303,14 @@
     }
   }, true);
 
+  // 직전 방문 캐시가 있으면 첫 페인트 전에 동기 복원해 기본 배치 깜빡임(FOUC) 방지
+  const cachedRaw = readShelfCache();
+  if (cachedRaw && Object.keys(cachedRaw).length > 0) {
+    customSlots = normalizeSlots(cachedRaw);
+  }
+  const hasLiveSupabase = Boolean(window.studioAuth && window.studioAuth.isLive);
+  isInitialShelfLoading = hasLiveSupabase && !customSlots;
+
   mountEl.append(svg);
   root.classList.add('drawn');
   initWorksArchive();
@@ -4280,17 +4318,45 @@
   draw();
   requestAnimationFrame(() => root.classList.add('ready'));
 
-  // Supabase에 저장된 커스텀 책장 배치가 있으면 자동 로드해 실시간 반영
-  if (window.studioAuth && window.studioAuth.isLive) {
+  // Supabase에 저장된 커스텀 책장 배치를 로드해 실시간 반영 (캐시와 같으면 불필요한 재렌더 생략)
+  if (hasLiveSupabase) {
+    const fallbackTimer = isInitialShelfLoading
+      ? setTimeout(() => {
+        if (!isInitialShelfLoading) return;
+        isInitialShelfLoading = false;
+        syncWorksFromSlots();
+        draw();
+      }, 1800)
+      : 0;
+
     window.studioAuth.sbFetch('studio_shelf?id=eq.1&select=slots')
       .then(rows => {
+        clearTimeout(fallbackTimer);
+        const hadLoading = isInitialShelfLoading;
+        isInitialShelfLoading = false;
         if (Array.isArray(rows) && rows[0] && rows[0].slots && Object.keys(rows[0].slots).length > 0) {
-          customSlots = normalizeSlots(rows[0].slots);
+          const next = normalizeSlots(rows[0].slots);
+          const prevJson = customSlots ? JSON.stringify(customSlots) : '';
+          const nextJson = JSON.stringify(next);
+          writeShelfCache(next);
+          if (hadLoading || prevJson !== nextJson) {
+            customSlots = next;
+            syncWorksFromSlots();
+            draw();
+          }
+        } else if (hadLoading) {
           syncWorksFromSlots();
           draw();
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        clearTimeout(fallbackTimer);
+        if (isInitialShelfLoading) {
+          isInitialShelfLoading = false;
+          syncWorksFromSlots();
+          draw();
+        }
+      });
   }
 
   let resizeFrame = 0;

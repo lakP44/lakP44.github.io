@@ -175,6 +175,7 @@
         method: 'POST',
         body: JSON.stringify({ p_slots: liveSlots })
       }, true);
+      if (desk.cacheSlots) desk.cacheSlots(liveSlots);
       if (!booksModal.hidden && activeBookshelfItem && activeBookshelfItem.id === targetId) {
         setLibraryOrderHint('책 순서가 저장되었습니다. 모든 방문객에게 바로 반영됩니다.');
       }
@@ -1698,6 +1699,7 @@
         }, true);
         originalSlots = JSON.parse(JSON.stringify(draftSlots));
         dirty = false;
+        if (desk.cacheSlots) desk.cacheSlots(originalSlots);
         desk.applySlots(originalSlots);
         setHudStatus('저장 완료! 모든 방문객에게 바로 반영됩니다.');
         setTimeout(() => {
@@ -2107,6 +2109,7 @@
       }, true);
       directBackupSlots = JSON.parse(JSON.stringify(draftSlots));
       dirty = false;
+      if (desk.cacheSlots) desk.cacheSlots(directBackupSlots);
       desk.applySlots(directBackupSlots);
       setBookEditorStatus('저장 완료! 책장에 바로 반영되었습니다.');
       setTimeout(() => closeBookEditor(true), 450);
@@ -2724,6 +2727,7 @@
       }, true);
       hubOriginalSlots = JSON.parse(JSON.stringify(hubDraftSlots));
       hubDirty = false;
+      if (desk.cacheSlots) desk.cacheSlots(hubOriginalSlots);
       desk.applySlots(hubOriginalSlots);
       syncHubFooter();
       setHubStatus('저장 완료! 모든 방문객에게 바로 반영됩니다.');
