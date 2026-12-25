@@ -2076,13 +2076,13 @@
     const renderSpineTitle = (title, w, h, inkCol) => {
       const clean = String(title || '').trim();
       if (!clean) return '';
-      const topPad = 6;
-      const botPad = 6;
-      const availH = Math.max(54, h - topPad - botPad);
+      const topPad = 14;
+      const botPad = 14;
+      const availH = Math.max(48, h - topPad - botPad);
 
       if (!hasHangul(clean)) {
         const display = clean.length > 48 ? clean.slice(0, 47).trimEnd() + '…' : clean;
-        const fs = clamp(w * 0.62, 10.5, 17.0);
+        const fs = clamp(w * 0.56, 10.0, 16.0);
         return `<g transform="translate(${f(w / 2)} ${f(-h / 2)}) rotate(90)">
           <text class="book-spine-en" data-maxw="${f(availH)}" data-minfs="5.4" x="0" y="0" font-size="${f(fs)}" fill="${inkCol}" text-anchor="middle" dominant-baseline="central">${esc(display)}</text>
         </g>`;
@@ -2090,12 +2090,12 @@
 
       const rawChars = [...clean];
       const weightOf = ch => (
-        /\s/.test(ch) ? 0.26
-          : (/[.,·'":;!?()[\]~-]/.test(ch) ? 0.52
-            : (/[A-Za-z0-9]/.test(ch) ? 0.84 : 1))
+        /\s/.test(ch) ? 0.28
+          : (/[.,·'":;!?()[\]~-]/.test(ch) ? 0.54
+            : (/[A-Za-z0-9]/.test(ch) ? 0.86 : 1))
       );
-      let fs = clamp(w * 0.70, 11.8, 18.8);
-      let stepRatio = 1.04;
+      let fs = clamp(w * 0.62, 11.0, 17.2);
+      let stepRatio = 1.08;
       const minFs = Math.min(fs, 5.2);
 
       const calcWeight = arr => arr.reduce((sum, ch) => sum + weightOf(ch), 0);
@@ -2103,7 +2103,7 @@
       let totalWgt = calcWeight(chars);
 
       if (totalWgt * fs * stepRatio > availH) {
-        stepRatio = totalWgt > 11 ? 0.94 : 0.98;
+        stepRatio = totalWgt > 11 ? 0.98 : 1.02;
         fs = Math.max(minFs, availH / (totalWgt * stepRatio));
       }
       if (totalWgt * fs * stepRatio > availH + 0.5) {
