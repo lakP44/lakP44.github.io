@@ -49,6 +49,220 @@
     });
   }
 
+  // ── 1-A) 책장 옆면 이스터에그 포스트잇 (떼어지며 중앙 확대 → 닫으면 원래 자리로 다시 붙음) ──
+  const postitModal = document.getElementById('ownerPostitModal');
+  const postitCard = document.getElementById('ownerPostitCard');
+  const postitCloseBtn = document.getElementById('opCloseBtn');
+  const postitViewEl = document.getElementById('opView');
+  const postitTitleEl = document.getElementById('opTitle');
+  const postitBodyEl = document.getElementById('opBody');
+  const postitSignEl = document.getElementById('opSign');
+  const postitEditBtn = document.getElementById('opEditBtn');
+  const postitForm = document.getElementById('opForm');
+  const postitEditTitle = document.getElementById('opEditTitle');
+  const postitEditBody = document.getElementById('opEditBody');
+  const postitEditSign = document.getElementById('opEditSign');
+  const postitEditStatus = document.getElementById('opEditStatus');
+  const postitCancelEditBtn = document.getElementById('opCancelEditBtn');
+  const postitSaveBtn = document.getElementById('opSaveBtn');
+  let postitAnimRunning = false;
+  let postitEditing = false;
+
+  function getWallPostitEl() {
+    const svgEl = desk && desk.getSvg ? desk.getSvg() : document.getElementById('desk');
+    return svgEl ? svgEl.querySelector('.owner-postit') : null;
+  }
+
+  function renderOwnerPostitContent() {
+    const data = (desk && desk.getOwnerPostit)
+      ? desk.getOwnerPostit()
+      : { title: '발견해 주셔서 감사합니다!', body: '', sign: '— 락락' };
+    if (postitTitleEl) postitTitleEl.textContent = data.title || '발견해 주셔서 감사합니다!';
+    if (postitBodyEl) postitBodyEl.textContent = data.body || '';
+    if (postitSignEl) postitSignEl.textContent = data.sign || '— 락락';
+    const isOwner = Boolean(auth && auth.isOwner && auth.isOwner());
+    if (postitEditBtn) postitEditBtn.hidden = !isOwner;
+  }
+
+  function setPostitEditMode(on) {
+    postitEditing = Boolean(on);
+    if (postitViewEl) postitViewEl.hidden = postitEditing;
+    if (postitForm) postitForm.hidden = !postitEditing;
+    if (postitEditStatus) {
+      postitEditStatus.textContent = '';
+      postitEditStatus.classList.remove('is-error');
+    }
+    if (postitEditing) {
+      const data = (desk && desk.getOwnerPostit) ? desk.getOwnerPostit() : { title: '', body: '', sign: '— 락락' };
+      if (postitEditTitle) postitEditTitle.value = data.title || '';
+      if (postitEditBody) postitEditBody.value = data.body || '';
+      if (postitEditSign) postitEditSign.value = data.sign || '— 락락';
+      setTimeout(() => { if (postitEditBody) postitEditBody.focus(); }, 30);
+    }
+  }
+
+  function openOwnerPostit(anchorEl) {
+    if (!postitModal || !postitCard || postitAnimRunning) return;
+    const wallEl = anchorEl || getWallPostitEl();
+    const srcRect = wallEl ? wallEl.getBoundingClientRect() : null;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    renderOwnerPostitContent();
+    setPostitEditMode(false);
+    postitAnimRunning = true;
+
+    if (wallEl) {
+      wallEl.classList.remove('is-restuck');
+      wallEl.classList.add('is-peeled');
+    }
+
+    postitModal.hidden = false;
+    postitModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('gb-open');
+
+    const dstRect = postitCard.getBoundingClientRect();
+    requestAnimationFrame(() => postitModal.classList.add('is-open'));
+
+    if (!reduceMotion && srcRect && srcRect.width > 0 && dstRect.width > 0 && typeof postitCard.animate === 'function') {
+      const dx = (srcRect.left + srcRect.width / 2) - (dstRect.left + dstRect.width / 2);
+      const dy = (srcRect.top + srcRect.height / 2) - (dstRect.top + dstRect.height / 2);
+      const sc = Math.max(0.08, srcRect.width / dstRect.width);
+      const anim = postitCard.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${sc}) rotate(-8deg)`, opacity: 0.92 },
+        { transform: `translate(${dx * 0.42}px, ${dy * 0.42 - 26}px) scale(${Math.min(0.62, sc * 2.5)}) rotate(5deg)`, opacity: 1, offset: 0.38 },
+        { transform: 'translate(0px, 0px) scale(1) rotate(-1.2deg)', opacity: 1 }
+      ], {
+        duration: 460,
+        easing: 'cubic-bezier(0.22, 1.15, 0.36, 1)',
+        fill: 'none'
+      });
+      anim.onfinish = () => {
+        postitAnimRunning = false;
+        if (postitCloseBtn) postitCloseBtn.focus();
+      };
+      anim.oncancel = () => { postitAnimRunning = false; };
+    } else {
+      postitAnimRunning = false;
+      setTimeout(() => { if (postitCloseBtn) postitCloseBtn.focus(); }, 60);
+    }
+  }
+
+  function closeOwnerPostit() {
+    if (!postitModal || !postitCard || postitModal.hidden || postitAnimRunning) return;
+    postitAnimRunning = true;
+    setPostitEditMode(false);
+
+    const wallEl = getWallPostitEl();
+    const srcRect = wallEl ? wallEl.getBoundingClientRect() : null;
+    const dstRect = postitCard.getBoundingClientRect();
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    postitModal.classList.remove('is-open');
+    postitModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('gb-open');
+
+    const finishStickBack = () => {
+      postitModal.hidden = true;
+      postitAnimRunning = false;
+      const latestWall = getWallPostitEl();
+      if (latestWall) {
+        latestWall.classList.remove('is-peeled');
+        latestWall.classList.add('is-restuck');
+        setTimeout(() => latestWall.classList.remove('is-restuck'), 320);
+      }
+    };
+
+    if (!reduceMotion && srcRect && srcRect.width > 0 && dstRect.width > 0 && typeof postitCard.animate === 'function') {
+      const dx = (srcRect.left + srcRect.width / 2) - (dstRect.left + dstRect.width / 2);
+      const dy = (srcRect.top + srcRect.height / 2) - (dstRect.top + dstRect.height / 2);
+      const sc = Math.max(0.08, srcRect.width / dstRect.width);
+      const anim = postitCard.animate([
+        { transform: 'translate(0px, 0px) scale(1) rotate(-1.2deg)', opacity: 1 },
+        { transform: `translate(${dx * 0.68}px, ${dy * 0.68 - 16}px) scale(${Math.min(0.45, sc * 2.1)}) rotate(4deg)`, opacity: 0.98, offset: 0.6 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${sc}) rotate(-7deg)`, opacity: 0.9 }
+      ], {
+        duration: 360,
+        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        fill: 'forwards'
+      });
+      anim.onfinish = () => {
+        finishStickBack();
+        anim.cancel();
+      };
+      anim.oncancel = () => {
+        if (!postitModal.hidden) finishStickBack();
+      };
+    } else {
+      setTimeout(finishStickBack, 200);
+    }
+  }
+
+  window.openOwnerPostit = openOwnerPostit;
+  if (postitCloseBtn) postitCloseBtn.addEventListener('click', closeOwnerPostit);
+  if (postitModal) {
+    postitModal.addEventListener('click', e => {
+      if (e.target === postitModal) closeOwnerPostit();
+    });
+  }
+  if (postitEditBtn) {
+    postitEditBtn.addEventListener('click', () => setPostitEditMode(true));
+  }
+  if (postitCancelEditBtn) {
+    postitCancelEditBtn.addEventListener('click', () => setPostitEditMode(false));
+  }
+  if (postitForm) {
+    postitForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!auth || !auth.isOwner || !auth.isOwner() || !desk) return;
+      const title = postitEditTitle ? postitEditTitle.value.trim().slice(0, 60) : '';
+      const body = postitEditBody ? postitEditBody.value.trim().slice(0, 500) : '';
+      const sign = postitEditSign ? postitEditSign.value.trim().slice(0, 30) : '';
+      if (!title || !body) {
+        if (postitEditStatus) {
+          postitEditStatus.textContent = '제목과 내용을 모두 입력해 주세요.';
+          postitEditStatus.classList.add('is-error');
+        }
+        return;
+      }
+      const previousSlots = desk.getSlots();
+      const nextSlots = desk.getSlots();
+      nextSlots._ownerPostit = { title, body, sign: sign || '— 락락' };
+      if (postitSaveBtn) {
+        postitSaveBtn.disabled = true;
+        postitSaveBtn.textContent = '저장 중...';
+      }
+      if (postitEditStatus) {
+        postitEditStatus.textContent = '';
+        postitEditStatus.classList.remove('is-error');
+      }
+      try {
+        await auth.sbFetch('rpc/studio_save_shelf', {
+          method: 'POST',
+          body: JSON.stringify({ p_slots: buildCompactSavePayload(nextSlots) })
+        }, true);
+        if (desk.cacheSlots) desk.cacheSlots(nextSlots);
+        desk.applySlots(nextSlots);
+        const wallEl = getWallPostitEl();
+        if (wallEl) wallEl.classList.add('is-peeled');
+        renderOwnerPostitContent();
+        setPostitEditMode(false);
+      } catch (err) {
+        desk.applySlots(previousSlots);
+        const wallEl = getWallPostitEl();
+        if (wallEl) wallEl.classList.add('is-peeled');
+        if (postitEditStatus) {
+          postitEditStatus.textContent = `저장 실패: ${formatSaveError(err)}`;
+          postitEditStatus.classList.add('is-error');
+        }
+      } finally {
+        if (postitSaveBtn) {
+          postitSaveBtn.disabled = false;
+          postitSaveBtn.textContent = '저장';
+        }
+      }
+    });
+  }
+
   // ── 1-B) 방문객용 전용 「내 서재 책 리스트」 모달 ────────────────────────
   const booksModal = document.getElementById('studioBooksModal');
   const sbCloseBtn = document.getElementById('sbCloseBtn');
@@ -275,6 +489,11 @@
           if (w.cta) cw.cta = w.cta;
           return cw;
         });
+      } else if (k === '_ownerPostit' && v && typeof v === 'object') {
+        const title = String(v.title || '').trim().slice(0, 60);
+        const body = String(v.body || '').trim().slice(0, 500);
+        const sign = String(v.sign || '').trim().slice(0, 30);
+        if (title || body) out._ownerPostit = { title, body, sign };
       } else if (v && typeof v === 'object' && v.object) {
         const compacted = compactSlot(v);
         if (compacted) {
@@ -2259,6 +2478,9 @@
       const savedWorks = draftSlots && Array.isArray(draftSlots._works)
         ? JSON.parse(JSON.stringify(draftSlots._works))
         : null;
+      const savedOwnerPostit = draftSlots && draftSlots._ownerPostit
+        ? JSON.parse(JSON.stringify(draftSlots._ownerPostit))
+        : null;
       const savedMobileEntries = {};
       if (draftSlots) {
         if (draftSlots._mobilePageCount !== undefined) savedMobileEntries._mobilePageCount = draftSlots._mobilePageCount;
@@ -2275,6 +2497,7 @@
       Object.assign(draftSlots, savedMobileEntries);
       if (savedBooks.length) draftSlots._booksMaster = savedBooks;
       if (savedWorks !== null) draftSlots._works = savedWorks;
+      if (savedOwnerPostit) draftSlots._ownerPostit = savedOwnerPostit;
       activePcPage = 0;
       mobileGroup = 0;
       selectedKey = firstSlotKeyForPage(0, 'pc');
@@ -3732,7 +3955,9 @@
       }
     }
     if (e.key === 'Escape') {
-      if (bookEditorModal && !bookEditorModal.hidden) {
+      if (postitModal && !postitModal.hidden) {
+        closeOwnerPostit();
+      } else if (bookEditorModal && !bookEditorModal.hidden) {
         closeBookEditor();
       } else if (hubOpen) {
         closeStudioHub(false);

@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261230a">
+<link rel="stylesheet" href="style.css?v=20261230b">
 <link rel="stylesheet" href="book-exchange/exchange.css?v=20261226g">
 </head>
 <body>
@@ -282,6 +282,42 @@
     <div class="gb-body">
       <div class="gb-list" id="gbList" aria-live="polite"></div>
     </div>
+  </div>
+</div>
+
+<!-- 이스터에그 주인장 포스트잇 모달 (책장 옆면에서 떼어져 앞으로 펼쳐짐) -->
+<div class="op-backdrop" id="ownerPostitModal" hidden aria-hidden="true">
+  <div class="op-card" id="ownerPostitCard" role="dialog" aria-modal="true" aria-labelledby="opTitle">
+    <div class="op-tape" aria-hidden="true"></div>
+    <header class="op-head">
+      <span class="op-eyebrow">SECRET NOTE · ABOUT</span>
+      <button type="button" class="op-close" id="opCloseBtn" aria-label="포스트잇 다시 붙이기" title="다시 붙이기">
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 5l10 10M15 5 5 15"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="op-view" id="opView">
+      <h2 class="op-title" id="opTitle">발견해 주셔서 감사합니다!</h2>
+      <p class="op-body" id="opBody"></p>
+      <footer class="op-foot">
+        <button type="button" class="op-edit-btn" id="opEditBtn" hidden>✏️ 수정</button>
+        <span class="op-sign" id="opSign">— 락락</span>
+      </footer>
+    </div>
+
+    <form class="op-form" id="opForm" hidden novalidate>
+      <input type="text" id="opEditTitle" class="op-input" maxlength="60" placeholder="포스트잇 제목 (예: 발견해 주셔서 감사합니다!)" required aria-label="포스트잇 제목">
+      <textarea id="opEditBody" class="op-textarea" rows="6" maxlength="500" placeholder="방문객에게 들려줄 주인장 소개를 적어보세요" required aria-label="포스트잇 내용"></textarea>
+      <input type="text" id="opEditSign" class="op-input op-input-sign" maxlength="30" placeholder="서명 (예: — 락락)" aria-label="서명">
+      <p class="op-status" id="opEditStatus" role="status" aria-live="polite"></p>
+      <div class="op-form-actions">
+        <button type="button" class="op-btn-ghost" id="opCancelEditBtn">취소</button>
+        <button type="submit" class="op-btn-save" id="opSaveBtn">저장</button>
+      </div>
+    </form>
+    <div class="op-corner" aria-hidden="true"></div>
   </div>
 </div>
 
@@ -760,10 +796,10 @@
 <script src="book-exchange/mailbox.js?v=20261226g"></script>
 <script src="book-exchange/store.js?v=20261226g"></script>
 <script src="studio-account.js?v=20261226b"></script>
-<script src="desk.js?v=20261230a"></script>
+<script src="desk.js?v=20261230b"></script>
 <script src="guestbook.js?v=20261226a"></script>
 <script src="book-exchange/exchange.js?v=20261226g"></script>
-<script src="studio-editor.js?v=20261230a"></script>
+<script src="studio-editor.js?v=20261230b"></script>
 <script src="studio-audio.js?v=20261226e"></script>
 </body>
 </html>

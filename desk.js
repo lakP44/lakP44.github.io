@@ -361,14 +361,7 @@
         accent: deskItem.accent || '#ef6657'
       } : null,
       'desk-2': OBJECT_BUILDERS.mug
-        ? {
-          id: 'slot-desk-2',
-          object: 'mug',
-          name: 'About',
-          href: '',
-          note: '낮에는 MFC(C++)를 개발하고,\n밤에는 책을 읽으며 AI와 함께 내게 필요한 도구를 만드는 락락입니다.\n\n편하게 구경하시고 방명록도 한 줄 남겨주세요.',
-          accent: '#e8dcc8'
-        }
+        ? { id: 'slot-desk-2', object: 'mug', name: '', href: '', note: '', accent: '#e8dcc8' }
         : null
     };
   }
@@ -457,6 +450,25 @@
       out.push(item);
     }
     return out;
+  }
+
+  const DEFAULT_OWNER_POSTIT = {
+    title: '발견해 주셔서 감사합니다!',
+    body: '낮에는 MFC(C++)를 개발하고,\n밤에는 책을 읽으며 AI와 함께 내게 필요한 도구를 만드는 락락입니다.\n\n책장 구석에 숨겨둔 쪽지까지 찾아주셨네요.\n편하게 구경하시고 방명록도 한 줄 남겨주세요!',
+    sign: '— 락락'
+  };
+
+  function normalizeOwnerPostit(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const title = String(raw.title || '').trim().slice(0, 60);
+    const body = String(raw.body || '').trim().slice(0, 500);
+    const sign = String(raw.sign || '').trim().slice(0, 30);
+    if (!title && !body) return null;
+    return {
+      title: title || DEFAULT_OWNER_POSTIT.title,
+      body: body || DEFAULT_OWNER_POSTIT.body,
+      sign: sign || DEFAULT_OWNER_POSTIT.sign
+    };
   }
 
   function normalizeWorksList(rawWorks) {
@@ -645,6 +657,8 @@
     if (masterBooks.length) out._booksMaster = masterBooks;
     const managedWorks = normalizeWorksList(raw && raw._works);
     if (managedWorks !== null) out._works = managedWorks;
+    const ownerPostit = normalizeOwnerPostit(raw && raw._ownerPostit);
+    if (ownerPostit) out._ownerPostit = ownerPostit;
     out._shelfPageCount = shelfPageCount;
 
     // 모바일 독립 배치: 저장된 모바일 키가 있으면 정규화하고, 기존(레거시) 데이터는 PC 소품을 4칸씩 자동 초기 분배
@@ -709,6 +723,14 @@
   const staticSiteIds = new Set(siteList.map(s => s.id));
   const staticSiteHrefs = new Set(siteList.map(s => normHref(s.href)).filter(Boolean));
   let allWorksList = [...siteList];
+
+  function getOwnerPostit() {
+    const slots = customSlots || buildDefaultSlots();
+    if (slots && slots._ownerPostit) {
+      return { ...DEFAULT_OWNER_POSTIT, ...slots._ownerPostit };
+    }
+    return { ...DEFAULT_OWNER_POSTIT };
+  }
 
   function getDefaultWorks() {
     return siteList.map(s => {
@@ -3740,6 +3762,52 @@
       <path d="M-.4 1 V14.5" stroke="#fff3ce" stroke-opacity=".68" stroke-width="1" stroke-linecap="round"/>
     </g>`;
 
+    // 책장 옆면 이스터에그 포스트잇 (살짝 말린 아랫모서리가 부드럽게 펄럭이며 호기심을 유도)
+    const buildOwnerPostit = (box) => {
+      const s = box.w / 34;
+      const flip = box.side === 'left';
+      return `<g class="owner-postit" role="button" tabindex="0" aria-label="책장 옆 작은 포스트잇 열어보기" transform="translate(${f(box.x)} ${f(box.y)}) scale(${f(s)})">
+        <rect x="-8" y="-8" width="50" height="52" fill="transparent"/>
+        <g class="ep-pivot${flip ? ' is-flip' : ''}">
+          <!-- 벽면에 떨어지는 부드러운 그림자 (종이가 말릴수록 살짝 깊어짐) -->
+          <path class="ep-shadow" d="M3 5 L33 4.5 C33.5 14 33 23 31.5 29.5 L24 35.5 L3.5 34.5 Z" fill="#080e14" opacity=".28"/>
+          <!-- 포스트잇 본체 (우하단 모서리가 접혀 말려 올라간 형태) -->
+          <g class="ep-paper">
+            <path d="M1 2 L32 1.2 C32.8 11 32.5 21 31.2 27.5 L22.8 34.8 C15 35.2 7.5 34.9 1.6 34.2 C1.1 24 1 12 1 2 Z" fill="url(#postitGrad)" stroke="#bfa044" stroke-opacity=".58" stroke-width=".85"/>
+            <!-- 상단 접착면 은은한 음영 -->
+            <path d="M1.2 2.2 L31.8 1.5 L31.9 6.6 L1.2 7.2 Z" fill="#e4be4a" opacity=".28"/>
+            <!-- 깨알 같은 손글씨 느낌의 짧은 문장선 -->
+            <path d="M6.2 11.2 Q13 10.6 22.8 11.1" fill="none" stroke="#6f5324" stroke-opacity=".55" stroke-width="1.25" stroke-linecap="round"/>
+            <path d="M6.2 16.2 Q14.5 15.7 25.5 16.1" fill="none" stroke="#6f5324" stroke-opacity=".46" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M6.2 21.1 Q13.2 20.8 21.2 21.2" fill="none" stroke="#6f5324" stroke-opacity=".42" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M6.2 25.8 Q11 25.5 15.8 25.8" fill="none" stroke="#6f5324" stroke-opacity=".38" stroke-width="1.05" stroke-linecap="round"/>
+            <circle cx="26.2" cy="9.6" r="1.15" fill="#d96b43" opacity=".78"/>
+            <!-- 계속 살짝 말리며 움직이는 우하단 접힌 모서리 -->
+            <g class="ep-curl">
+              <path d="M22.8 34.8 C23.6 30.8 24.4 28.4 26 27.6 C27.8 26.8 29.6 27.2 31.2 27.5 Z" fill="#b99335" opacity=".32"/>
+              <path d="M22.8 34.8 C23.2 30.3 24.2 27.6 25.8 26.6 C27.5 25.8 29.8 26.4 31.2 27.5 C29.4 29.8 26.5 32.6 22.8 34.8 Z" fill="#fff9d8" stroke="#c7a74d" stroke-opacity=".62" stroke-width=".7"/>
+            </g>
+          </g>
+        </g>
+      </g>`;
+    };
+
+    const postitBox = !isDecor ? (wide
+      ? {
+        x: cabinets[0].x + cabinets[0].w - 4,
+        y: Math.max(cabinets[0].y + 44, winTop + Math.min(46, winOuterH * .14)),
+        w: 34,
+        h: 36,
+        side: 'right'
+      }
+      : {
+        x: cabinets[0].x - 19,
+        y: winTop + winOuterH + 3,
+        w: 27,
+        h: 29,
+        side: 'left'
+      }) : null;
+
     const curtainMarkup = '';
 
     const shelfMarkup = cabinets.map(renderCabinet).join('');
@@ -4006,6 +4074,7 @@
       <linearGradient id="milkyWay" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7c9bff" stop-opacity="0"/><stop offset=".35" stop-color="#9cb5ff" stop-opacity=".14"/><stop offset=".55" stop-color="#f5d4b0" stop-opacity=".12"/><stop offset=".85" stop-color="#997cff" stop-opacity=".08"/><stop offset="1" stop-color="#7c9bff" stop-opacity="0"/></linearGradient>
       <linearGradient id="rodGrad" x2="0" y2="1"><stop offset="0" stop-color="#b58d5c"/><stop offset="1" stop-color="#684b31"/></linearGradient>
       <linearGradient id="latchGrad" x1="0" x2="1"><stop offset="0" stop-color="#d2b27c"/><stop offset=".5" stop-color="#f3dbae"/><stop offset="1" stop-color="#a78555"/></linearGradient>
+      <linearGradient id="postitGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4b5"/><stop offset=".55" stop-color="#fae182"/><stop offset="1" stop-color="#eed065"/></linearGradient>
       <linearGradient id="shelfFrame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#866246"/><stop offset=".52" stop-color="#634632"/><stop offset="1" stop-color="#473022"/></linearGradient>
       <linearGradient id="smokedGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171d24"/><stop offset=".42" stop-color="#0f141a"/><stop offset="1" stop-color="#090c11"/></linearGradient>
       <radialGradient id="ledHalo"><stop offset="0" stop-color="#f7fbff" stop-opacity=".18"/><stop offset=".6" stop-color="#e8f2ff" stop-opacity=".05"/><stop offset="1" stop-color="#e8f2ff" stop-opacity="0"/></radialGradient>
@@ -4150,6 +4219,7 @@
     ${clockBox ? buildWallClock(clockBox, compact) : ''}
     ${boardBox ? buildGuestbookBoard(boardBox, compact) : ''}
     ${exBox ? buildExchange(exBox, compact) : ''}
+    ${postitBox ? buildOwnerPostit(postitBox) : ''}
     ${wide ? `<g class="sky-ring" transform="translate(${f(wx)} ${f(wy)})" pointer-events="none"><rect class="ring" x="${-winFrame - 4}" y="${-winFrame - 4}" width="${f(ww + winFrame * 2 + 8)}" height="${f(wh + winFrame * 2 + 8)}" rx="7"/></g>` : ''}
     ${glowMarkup}
     ${projectAnchorsMarkup}
@@ -4392,6 +4462,22 @@
       };
     }
 
+    const postitEl = svg.querySelector('.owner-postit');
+    if (postitEl) {
+      const openPostit = () => {
+        closeMobilePreview();
+        hideTooltip();
+        if (typeof window.openOwnerPostit === 'function') window.openOwnerPostit(postitEl);
+      };
+      postitEl.onclick = openPostit;
+      postitEl.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openPostit();
+        }
+      };
+    }
+
     const gbBoard = svg.querySelector('.guestbook-board');
     if (gbBoard) {
       bindHoverTooltip(gbBoard, () => ({
@@ -4499,6 +4585,7 @@
     isStaticWorkSlot,
     getWorkCategories,
     getDefaultWorks,
+    getOwnerPostit,
     getDefaultSlots: () => JSON.parse(JSON.stringify(buildDefaultSlots())),
     getSlots: () => JSON.parse(JSON.stringify(customSlots || buildDefaultSlots())),
     cacheSlots(slotsObj) {

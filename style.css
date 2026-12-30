@@ -2330,6 +2330,299 @@ body.gb-open{overflow:hidden}
   height:86px;
   display:block
 }
+/* ── 책장 옆면 이스터에그 포스트잇 (계속 살짝 말리며 흔들림 → 호버 까딱 → 클릭 떼어짐/재부착) ── */
+.owner-postit{
+  cursor:pointer;
+  outline:none;
+  transition:opacity .16s ease
+}
+.owner-postit.is-peeled{
+  opacity:0;
+  pointer-events:none
+}
+.owner-postit .ep-pivot{
+  transform-box:fill-box;
+  transform-origin:50% 6%;
+  animation:epSwayIdle 3.4s ease-in-out infinite
+}
+.owner-postit .ep-pivot.is-flip{
+  animation:epSwayIdleFlip 3.4s ease-in-out infinite
+}
+.owner-postit .ep-shadow{
+  transform-box:fill-box;
+  transform-origin:50% 6%;
+  animation:epShadowIdle 3.4s ease-in-out infinite
+}
+.owner-postit .ep-curl{
+  transform-box:fill-box;
+  transform-origin:22% 84%;
+  animation:epCurlIdle 3.4s ease-in-out infinite
+}
+.owner-postit:hover .ep-pivot,
+.owner-postit:focus-visible .ep-pivot{
+  animation:epHoverWiggle .72s ease-in-out infinite
+}
+.owner-postit:hover .ep-pivot.is-flip,
+.owner-postit:focus-visible .ep-pivot.is-flip{
+  animation:epHoverWiggleFlip .72s ease-in-out infinite
+}
+.owner-postit:hover .ep-curl,
+.owner-postit:focus-visible .ep-curl{
+  animation:epCurlHover .72s ease-in-out infinite
+}
+.owner-postit:hover .ep-shadow,
+.owner-postit:focus-visible .ep-shadow{
+  opacity:.42;
+  transform:translate(1.6px,2.4px) scale(1.04)
+}
+.owner-postit.is-restuck .ep-pivot{
+  animation:epRestuck .32s cubic-bezier(.22,1.35,.36,1) 1
+}
+.owner-postit.is-restuck .ep-pivot.is-flip{
+  animation:epRestuckFlip .32s cubic-bezier(.22,1.35,.36,1) 1
+}
+@keyframes epSwayIdle{
+  0%,100%{transform:rotate(-5deg) skewX(0deg) scaleY(1)}
+  38%{transform:rotate(-1.8deg) skewX(-3.2deg) scaleY(.975)}
+  58%{transform:rotate(-7.2deg) skewX(2.4deg) scaleY(.985)}
+  78%{transform:rotate(-3.6deg) skewX(-1.6deg) scaleY(.99)}
+}
+@keyframes epSwayIdleFlip{
+  0%,100%{transform:rotate(5deg) skewX(0deg) scaleY(1)}
+  38%{transform:rotate(1.8deg) skewX(3.2deg) scaleY(.975)}
+  58%{transform:rotate(7.2deg) skewX(-2.4deg) scaleY(.985)}
+  78%{transform:rotate(3.6deg) skewX(1.6deg) scaleY(.99)}
+}
+@keyframes epCurlIdle{
+  0%,100%{transform:scale(1) rotate(0deg)}
+  40%{transform:scale(1.24,1.28) rotate(-8deg) translate(-1px,-1px)}
+  62%{transform:scale(1.08) rotate(-2deg)}
+  80%{transform:scale(1.18,1.22) rotate(-6deg) translate(-.6px,-.6px)}
+}
+@keyframes epShadowIdle{
+  0%,100%{transform:translate(0,0);opacity:.26}
+  40%{transform:translate(1.4px,1.8px);opacity:.36}
+  62%{transform:translate(.4px,.8px);opacity:.28}
+}
+@keyframes epHoverWiggle{
+  0%,100%{transform:rotate(-6.5deg) translateY(-.8px) scale(1.07)}
+  25%{transform:rotate(2.2deg) skewX(-3deg) translateY(-1.5px) scale(1.09)}
+  55%{transform:rotate(-8.5deg) skewX(2.5deg) translateY(-1px) scale(1.08)}
+  80%{transform:rotate(.5deg) skewX(-1.5deg) translateY(-1.3px) scale(1.08)}
+}
+@keyframes epHoverWiggleFlip{
+  0%,100%{transform:rotate(6.5deg) translateY(-.8px) scale(1.07)}
+  25%{transform:rotate(-2.2deg) skewX(3deg) translateY(-1.5px) scale(1.09)}
+  55%{transform:rotate(8.5deg) skewX(-2.5deg) translateY(-1px) scale(1.08)}
+  80%{transform:rotate(-.5deg) skewX(1.5deg) translateY(-1.3px) scale(1.08)}
+}
+@keyframes epCurlHover{
+  0%,100%{transform:scale(1.26,1.3) rotate(-8deg) translate(-1px,-1px)}
+  50%{transform:scale(1.42,1.46) rotate(-13deg) translate(-1.6px,-1.6px)}
+}
+@keyframes epRestuck{
+  0%{transform:rotate(-6deg) scale(1.12)}
+  55%{transform:rotate(-3.5deg) scale(.95)}
+  100%{transform:rotate(-5deg) scale(1)}
+}
+@keyframes epRestuckFlip{
+  0%{transform:rotate(6deg) scale(1.12)}
+  55%{transform:rotate(3.5deg) scale(.95)}
+  100%{transform:rotate(5deg) scale(1)}
+}
+@media (prefers-reduced-motion:reduce){
+  .owner-postit .ep-pivot,
+  .owner-postit .ep-shadow,
+  .owner-postit .ep-curl{animation:none}
+}
+
+/* ── 이스터에그 포스트잇 확대 모달 ──────────────────────────────────────── */
+.op-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:115;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:rgba(8,13,18,.58);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  opacity:0;
+  transition:opacity .28s ease
+}
+.op-backdrop[hidden]{display:none}
+.op-backdrop.is-open{opacity:1}
+.op-card{
+  position:relative;
+  width:min(410px,calc(100vw - 32px));
+  max-height:min(82vh,560px);
+  overflow-y:auto;
+  padding:26px 26px 24px;
+  border-radius:4px 4px 24px 4px;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 29px,
+      rgba(138,108,45,.08) 29px,
+      rgba(138,108,45,.08) 30px
+    ),
+    linear-gradient(155deg,#fff6be 0%,#fae48b 56%,#f2d46e 100%);
+  color:#2b2013;
+  box-shadow:
+    0 26px 58px rgba(4,9,14,.48),
+    0 4px 14px rgba(4,9,14,.22),
+    inset 0 1px 0 rgba(255,255,255,.62);
+  transform:rotate(-1.2deg);
+  transform-origin:center center
+}
+.op-tape{
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  height:14px;
+  background:linear-gradient(to bottom,rgba(214,174,62,.30),rgba(214,174,62,0));
+  pointer-events:none
+}
+.op-corner{
+  position:absolute;
+  right:0;
+  bottom:0;
+  width:28px;
+  height:28px;
+  background:linear-gradient(135deg,#fff9dc 48%,#d9ba5d 52%,#c4a145 100%);
+  border-top-left-radius:10px;
+  box-shadow:-3px -3px 8px rgba(100,74,20,.16);
+  pointer-events:none
+}
+.op-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:14px
+}
+.op-eyebrow{
+  font:700 10.5px/1 var(--sans);
+  letter-spacing:.14em;
+  color:#8a6a24;
+  opacity:.9
+}
+.op-close{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:30px;
+  height:30px;
+  padding:0;
+  border-radius:999px;
+  border:1px solid rgba(112,84,26,.20);
+  background:rgba(255,252,232,.46);
+  color:#523c16;
+  cursor:pointer;
+  transition:background .18s ease,transform .18s ease
+}
+.op-close:hover{
+  background:rgba(255,252,232,.85);
+  transform:rotate(90deg)
+}
+.op-title{
+  margin:0 0 14px;
+  font:700 20px/1.35 var(--serif);
+  letter-spacing:-.025em;
+  color:#24190d
+}
+.op-body{
+  margin:0 0 22px;
+  font:500 14.5px/1.85 var(--sans);
+  color:#382917;
+  white-space:pre-wrap;
+  word-break:keep-all
+}
+.op-foot{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding-right:18px
+}
+.op-sign{
+  margin-left:auto;
+  font:700 13.5px/1 var(--serif);
+  color:#5e461d
+}
+.op-edit-btn{
+  padding:6px 11px;
+  border-radius:999px;
+  border:1px solid rgba(112,84,26,.26);
+  background:rgba(255,252,232,.58);
+  color:#4f3a15;
+  font:600 11.5px/1 var(--sans);
+  cursor:pointer;
+  transition:background .16s ease
+}
+.op-edit-btn:hover{background:rgba(255,252,232,.92)}
+.op-form{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding-bottom:8px
+}
+.op-form[hidden],
+.op-view[hidden]{display:none}
+.op-input,
+.op-textarea{
+  width:100%;
+  box-sizing:border-box;
+  padding:9px 12px;
+  border-radius:10px;
+  border:1px solid rgba(112,84,26,.28);
+  background:rgba(255,253,240,.78);
+  color:#261b0e;
+  font:500 13.5px/1.55 var(--sans);
+  outline:none
+}
+.op-input:focus,
+.op-textarea:focus{
+  border-color:#9e7322;
+  background:#fffef5
+}
+.op-textarea{resize:vertical;min-height:112px}
+.op-input-sign{max-width:180px}
+.op-status{
+  margin:0;
+  min-height:16px;
+  font:500 12px/1.4 var(--sans);
+  color:#6c501c
+}
+.op-status.is-error{color:#b63428}
+.op-form-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  padding-right:16px
+}
+.op-btn-ghost,
+.op-btn-save{
+  padding:8px 15px;
+  border-radius:999px;
+  font:600 12.5px/1 var(--sans);
+  cursor:pointer;
+  border:1px solid transparent
+}
+.op-btn-ghost{
+  background:rgba(255,252,232,.55);
+  border-color:rgba(112,84,26,.25);
+  color:#523c16
+}
+.op-btn-save{
+  background:#3b2c17;
+  color:#fff6c8
+}
+.op-btn-save:disabled{opacity:.6;cursor:wait}
+
 .sn-body{
   width:100%;
   margin:0;
