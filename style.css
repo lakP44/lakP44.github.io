@@ -2358,8 +2358,8 @@ body.gb-open{overflow:hidden}
   88%{transform:translateX(2.1px) rotate(-.9deg)}
 }
 @keyframes epPeekHover{
-  0%,100%{transform:translateX(6.5px) rotate(-3.2deg)}
-  50%{transform:translateX(8px) rotate(1.4deg)}
+  0%,100%{transform:translateX(8.5px) rotate(-3deg)}
+  50%{transform:translateX(10.5px) rotate(1.4deg)}
 }
 @keyframes epRestuck{
   0%{transform:translateX(7px) rotate(-3.5deg)}

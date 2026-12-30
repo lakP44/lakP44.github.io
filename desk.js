@@ -3777,8 +3777,8 @@
             <!-- 상단 종이 결 하이라이트 -->
             <line x1="3" y1="1.2" x2="39" y2="1.2" stroke="#fffdf7" stroke-opacity=".75" stroke-width=".9"/>
             <!-- 방명록 코르크보드 메모지와 맞춘 따뜻한 세피아 필기선 + 꿀빛 포인트 점 -->
-            <path d="M16 12.5 H34.5 M16 19.5 H36 M16 26.5 H28.5" fill="none" stroke="#7d6b58" stroke-opacity=".64" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="33.8" cy="26.5" r="2.1" fill="#e0a448" opacity=".92"/>
+            <path d="M23 12.5 H36 M23 19.5 H37 M23 26.5 H31" fill="none" stroke="#7d6b58" stroke-opacity=".62" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="35.5" cy="26.5" r="2" fill="#e0a448" opacity=".92"/>
             <!-- 우하단 살짝 접힌 종이 귀퉁이 -->
             <path d="M33.6 42 L33.6 35.6 A2 2 0 0 1 35.6 33.6 L42 33.6 Z" fill="#fffdf6" stroke="#c7b089" stroke-opacity=".62" stroke-width=".8" stroke-linejoin="round"/>
             <path d="M32.4 42 L33.6 34.4 L41.2 33.6 L33.6 42 Z" fill="#7c623d" opacity=".12"/>
@@ -3789,16 +3789,16 @@
 
     const postitBox = !isDecor ? (wide
       ? {
-        // 왼쪽 1/3(약 14px)이 월넛 책장 프레임 뒤로 쏙 들어가고 오른쪽 2/3(약 28px)가 벽쪽으로 삐죽 나옴
-        x: cabinets[0].x + cabinets[0].w - 14,
+        // 왼쪽 약 2/3(26px)가 월넛 책장 뒤로 쏙 숨고, 오른쪽 끝 약 16px만 은근히 삐죽 나옴
+        x: cabinets[0].x + cabinets[0].w - 26,
         y: Math.max(cabinets[0].y + 46, winTop + Math.min(50, winOuterH * .15)),
         w: 42,
         h: 42,
         side: 'right'
       }
       : {
-        // 모바일: 오른쪽 책장 왼쪽 프레임 뒤에서 왼쪽으로 2/3 삐죽 나옴
-        x: cabinets[0].x + 11,
+        // 모바일: 오른쪽 책장 왼쪽 프레임 뒤로 약 2/3(20px) 숨고, 12px만 왼쪽으로 은근히 삐죽 나옴
+        x: cabinets[0].x + 20,
         y: winTop + winOuterH + 4,
         w: 32,
         h: 32,
