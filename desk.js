@@ -3767,18 +3767,20 @@
       const s = box.w / 42;
       const sx = box.side === 'left' ? -s : s;
       return `<g class="owner-postit" role="button" tabindex="0" aria-label="책장 옆에 끼워둔 작은 포스트잇 열어보기" transform="translate(${f(box.x)} ${f(box.y)}) scale(${f(sx)} ${f(s)})">
-        <rect x="-4" y="-8" width="54" height="58" fill="transparent"/>
+        <rect x="20" y="-8" width="44" height="58" fill="transparent"/>
         <g class="ep-pivot">
           <g class="ep-flap">
             <!-- 벽면에 떨어지는 부드러운 그림자 -->
             <rect x="2.5" y="3.8" width="42" height="42" rx="2.8" fill="#091016" opacity=".28"/>
             <!-- 따뜻한 크림/파치먼트 네모 포스트잇 본체 (우하단 모서리가 살짝 접힌 정사각형) -->
             <path d="M2.8 0 H39.2 A2.8 2.8 0 0 1 42 2.8 V33.6 L33.6 42 H2.8 A2.8 2.8 0 0 1 0 39.2 V2.8 A2.8 2.8 0 0 1 2.8 0 Z" fill="url(#postitGrad)" stroke="#c7b089" stroke-opacity=".62" stroke-width=".9"/>
+            <!-- 책장 안쪽(좌측)으로 들어갈수록 은은하게 짙어지는 깊이 음영 -->
+            <path d="M2.8 0 H18 V42 H2.8 A2.8 2.8 0 0 1 0 39.2 V2.8 A2.8 2.8 0 0 1 2.8 0 Z" fill="url(#postitDepth)"/>
             <!-- 상단 종이 결 하이라이트 -->
             <line x1="3" y1="1.2" x2="39" y2="1.2" stroke="#fffdf7" stroke-opacity=".75" stroke-width=".9"/>
-            <!-- 방명록 코르크보드 메모지와 맞춘 따뜻한 세피아 필기선 + 꿀빛 포인트 점 -->
-            <path d="M23 12.5 H36 M23 19.5 H37 M23 26.5 H31" fill="none" stroke="#7d6b58" stroke-opacity=".62" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="35.5" cy="26.5" r="2" fill="#e0a448" opacity=".92"/>
+            <!-- 방명록 코르크보드 메모지와 맞춘 전체 폭 세피아 필기선 (나올수록 자연스럽게 이어져 보임) -->
+            <path d="M8.5 12.5 H34.5 M8.5 19.5 H36 M8.5 26.5 H28.5" fill="none" stroke="#7d6b58" stroke-opacity=".62" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="34.5" cy="26.5" r="2.1" fill="#e0a448" opacity=".92"/>
             <!-- 우하단 살짝 접힌 종이 귀퉁이 -->
             <path d="M33.6 42 L33.6 35.6 A2 2 0 0 1 35.6 33.6 L42 33.6 Z" fill="#fffdf6" stroke="#c7b089" stroke-opacity=".62" stroke-width=".8" stroke-linejoin="round"/>
             <path d="M32.4 42 L33.6 34.4 L41.2 33.6 L33.6 42 Z" fill="#7c623d" opacity=".12"/>
@@ -3789,19 +3791,19 @@
 
     const postitBox = !isDecor ? (wide
       ? {
-        // 왼쪽 약 2/3(26px)가 월넛 책장 뒤로 쏙 숨고, 오른쪽 끝 약 16px만 은근히 삐죽 나옴
-        x: cabinets[0].x + cabinets[0].w - 26,
-        y: Math.max(cabinets[0].y + 46, winTop + Math.min(50, winOuterH * .15)),
-        w: 42,
-        h: 42,
+        // 평소엔 22px이 책장 뒤로 깊숙이 들어가고 14px만 은근히 삐죽, 호버 시 책장 밖으로 거의 온전히 스윽 나옴
+        x: cabinets[0].x + cabinets[0].w - 22,
+        y: Math.max(cabinets[0].y + 48, winTop + Math.min(52, winOuterH * .16)),
+        w: 36,
+        h: 36,
         side: 'right'
       }
       : {
-        // 모바일: 오른쪽 책장 왼쪽 프레임 뒤로 약 2/3(20px) 숨고, 12px만 왼쪽으로 은근히 삐죽 나옴
-        x: cabinets[0].x + 20,
+        // 모바일: 오른쪽 책장 왼쪽 프레임 뒤로 16px 숨고 11px만 왼쪽으로 은근히 삐죽
+        x: cabinets[0].x + 16,
         y: winTop + winOuterH + 4,
-        w: 32,
-        h: 32,
+        w: 27,
+        h: 27,
         side: 'left'
       }) : null;
 
@@ -4072,6 +4074,7 @@
       <linearGradient id="rodGrad" x2="0" y2="1"><stop offset="0" stop-color="#b58d5c"/><stop offset="1" stop-color="#684b31"/></linearGradient>
       <linearGradient id="latchGrad" x1="0" x2="1"><stop offset="0" stop-color="#d2b27c"/><stop offset=".5" stop-color="#f3dbae"/><stop offset="1" stop-color="#a78555"/></linearGradient>
       <linearGradient id="postitGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf3e1"/><stop offset=".55" stop-color="#f3e5c8"/><stop offset="1" stop-color="#e7d4b0"/></linearGradient>
+      <linearGradient id="postitDepth" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5c4327" stop-opacity=".22"/><stop offset=".55" stop-color="#5c4327" stop-opacity=".08"/><stop offset="1" stop-color="#5c4327" stop-opacity="0"/></linearGradient>
       <linearGradient id="shelfFrame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#866246"/><stop offset=".52" stop-color="#634632"/><stop offset="1" stop-color="#473022"/></linearGradient>
       <linearGradient id="smokedGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171d24"/><stop offset=".42" stop-color="#0f141a"/><stop offset="1" stop-color="#090c11"/></linearGradient>
       <radialGradient id="ledHalo"><stop offset="0" stop-color="#f7fbff" stop-opacity=".18"/><stop offset=".6" stop-color="#e8f2ff" stop-opacity=".05"/><stop offset="1" stop-color="#e8f2ff" stop-opacity="0"/></radialGradient>
