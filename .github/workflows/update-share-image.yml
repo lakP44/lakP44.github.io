@@ -1,0 +1,82 @@
+name: Update Share Image
+
+on:
+  page_build:
+  schedule:
+    # 매주 일요일 새벽 4시(KST) = 토요일 19:00 UTC에 아지트 화면 변화 여부를 자동 확인
+    - cron: '0 19 * * 6'
+  workflow_dispatch:
+    inputs:
+      hour:
+        description: '캡처할 시각 (0~23, 기본 21시 밤 조명)'
+        required: false
+        default: '21'
+      force:
+        description: '변화가 작아도 강제 갱신'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-share-image
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 2
+
+      - name: Skip loop on self-commit page_build
+        id: guard
+        run: |
+          LAST_MSG="$(git log -1 --pretty=%s)"
+          echo "Last commit: $LAST_MSG"
+          if [ "${{ github.event_name }}" = "page_build" ] && [[ "$LAST_MSG" == chore:\ update\ share\ image* ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright Chromium in temp dir
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          mkdir -p /tmp/pw
+          npm --prefix /tmp/pw install --no-save playwright
+          /tmp/pw/node_modules/.bin/playwright install chromium --with-deps
+
+      - name: Capture live studio screenshot
+        id: capture
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          PLAYWRIGHT_DIR: /tmp/pw
+          SITE_URL: https://lakp44.github.io/
+          SHARE_HOUR: ${{ inputs.hour || '21' }}
+          FORCE_UPDATE: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.force) || 'false' }}
+        run: node scripts/capture-share.mjs
+
+      - name: Commit and push updated share.jpg
+        if: steps.guard.outputs.skip != 'true' && steps.capture.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/share.jpg index.html
+          if git diff --cached --quiet; then
+            echo "No staged changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update share image"
+          git push origin HEAD:main

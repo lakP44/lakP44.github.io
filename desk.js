@@ -54,6 +54,7 @@
     const num = a.dataset.num || String(idx + 1).padStart(2, '0');
     const category = a.dataset.category || 'Project';
     const desc = a.dataset.desc || '';
+    const story = a.dataset.story || '';
     const slot = a.dataset.slot || '';
     const objectType = a.dataset.object || (slot === 'window' ? 'window' : DEFAULT_OBJECTS[idx % DEFAULT_OBJECTS.length]);
     const sizeAttr = a.dataset.size || '';
@@ -75,6 +76,7 @@
         <span class="work-meta">${esc(category)}</span>
         <strong class="work-name">${esc(name)}</strong>
         ${desc ? `<span class="work-desc">${esc(desc)}</span>` : '<span class="work-desc"></span>'}
+        ${story ? `<span class="work-story">${esc(story)}</span>` : ''}
         <span class="work-cta">${isExternal ? 'Visit Site' : 'Open Project'} <span aria-hidden="true">↗</span></span>`;
     } else {
       const numNode = a.querySelector('.work-num');
@@ -97,6 +99,7 @@
       num,
       category,
       desc,
+      story,
       slot,
       objectType,
       span,
@@ -358,7 +361,14 @@
         accent: deskItem.accent || '#ef6657'
       } : null,
       'desk-2': OBJECT_BUILDERS.mug
-        ? { id: 'slot-desk-2', object: 'mug', name: '', href: '', note: '', accent: '#e8dcc8' }
+        ? {
+          id: 'slot-desk-2',
+          object: 'mug',
+          name: 'About',
+          href: '',
+          note: '낮에는 MFC(C++)를 개발하고,\n밤에는 책을 읽으며 AI와 함께 내게 필요한 도구를 만드는 락락입니다.\n\n편하게 구경하시고 방명록도 한 줄 남겨주세요.',
+          accent: '#e8dcc8'
+        }
         : null
     };
   }
@@ -467,6 +477,7 @@
         href,
         category: String(w.category || '').trim().slice(0, 28) || 'Project',
         desc: String(w.desc || '').trim().slice(0, 160),
+        story: String(w.story || '').trim().slice(0, 140),
         cta: String(w.cta || '').trim().slice(0, 28)
       });
     }
@@ -541,6 +552,8 @@
         if (cat) entry.category = cat;
         const desc = String(v.desc || '').trim().slice(0, 140);
         if (desc) entry.desc = desc;
+        const story = String(v.story || '').trim().slice(0, 140);
+        if (story) entry.story = story;
 
         if (BOOKSHELF_OBJECTS.has(entry.object)) {
           let bookIds = [];
@@ -707,6 +720,7 @@
         href: s.href,
         category: s.category || 'Project',
         desc: s.desc || '',
+        story: s.story || '',
         cta
       };
     });
@@ -756,7 +770,7 @@
       let visible = 0;
       for (const item of allWorksList) {
         const catOk = activeCat === 'All' || item.category === activeCat;
-        const hay = `${item.name} ${item.category} ${item.desc} ${item.id}`.toLowerCase();
+        const hay = `${item.name} ${item.category} ${item.desc} ${item.story || ''} ${item.id}`.toLowerCase();
         const qOk = !q || hay.includes(q);
         const show = catOk && qOk;
         item.el.hidden = !show;
@@ -852,6 +866,7 @@
     const rawHref = String(spec.href || '').trim();
     const category = String(spec.category || '').trim() || 'Project';
     const desc = String(spec.desc || '').trim();
+    const story = String(spec.story || '').trim();
     const isExternal = /^https?:\/\//i.test(rawHref);
     const newTab = isNewTabLink(rawHref);
     const ctaText = String(spec.cta || '').trim() || (isExternal ? 'Visit Site' : 'Open Project');
@@ -872,6 +887,7 @@
       <span class="work-meta">${esc(category)}</span>
       <strong class="work-name">${esc(name)}</strong>
       <span class="work-desc">${esc(desc)}</span>
+      ${story ? `<span class="work-story">${esc(story)}</span>` : ''}
       <span class="work-cta">${esc(ctaText)} <span aria-hidden="true">↗</span></span>`;
     if (!hasHangul(name)) {
       const wn = a.querySelector('.work-name');
@@ -889,6 +905,7 @@
       num,
       category,
       desc,
+      story,
       slot: spec.slot || '',
       objectType: spec.objectType || '',
       span: 1,
@@ -952,6 +969,7 @@
         href: rawHref,
         category: String(cfg.category || '').trim() || 'Project',
         desc: String(cfg.desc || '').trim() || String(cfg.note || '').trim(),
+        story: String(cfg.story || '').trim(),
         slot: key,
         objectType: cfg.object,
         accent: cfg.accent || ''
@@ -4590,12 +4608,16 @@
 
   // Supabase에 저장된 커스텀 책장 배치를 로드해 실시간 반영 (캐시와 같으면 불필요한 재렌더 생략)
   if (hasLiveSupabase) {
+    const markShelfLoaded = () => {
+      root.dataset.shelfLoaded = '1';
+    };
     const fallbackTimer = isInitialShelfLoading
       ? setTimeout(() => {
         if (!isInitialShelfLoading) return;
         isInitialShelfLoading = false;
         syncWorksFromSlots();
         draw();
+        markShelfLoaded();
       }, 1800)
       : 0;
 
@@ -4618,6 +4640,7 @@
           syncWorksFromSlots();
           draw();
         }
+        markShelfLoaded();
       })
       .catch(() => {
         clearTimeout(fallbackTimer);
@@ -4626,7 +4649,10 @@
           syncWorksFromSlots();
           draw();
         }
+        markShelfLoaded();
       });
+  } else {
+    root.dataset.shelfLoaded = '1';
   }
 
   // 폰에서 글을 쓰려고 자판이 올라와 화면 높이만 줄어든 때는 그리지 않고, 다 쓴 뒤에 크기가 달라져 있으면 그린다

@@ -243,6 +243,7 @@
       if (cfg.showInWorks) c.showInWorks = true;
       if (cfg.category) c.category = cfg.category;
       if (cfg.desc) c.desc = cfg.desc;
+      if (cfg.story) c.story = cfg.story;
       if (Array.isArray(cfg.bookIds) && cfg.bookIds.length) {
         // bookIds만 저장하고 중복 books(표지 포함)는 제외 — 로드 시 _booksMaster에서 자동 복원됨
         c.bookIds = cfg.bookIds;
@@ -270,6 +271,7 @@
           const cw = { id: w.id, name: w.name, href: w.href };
           if (w.category) cw.category = w.category;
           if (w.desc) cw.desc = w.desc;
+          if (w.story) cw.story = w.story;
           if (w.cta) cw.cta = w.cta;
           return cw;
         });
@@ -1087,6 +1089,7 @@
   const hubWorkCatChips = document.getElementById('shubWorkCatChips');
   const hubWorkCategory = document.getElementById('shubWorkCategory');
   const hubWorkCta = document.getElementById('shubWorkCta');
+  const hubWorkStory = document.getElementById('shubWorkStory');
   const hubWorkDesc = document.getElementById('shubWorkDesc');
   const hubWorkCancelBtn = document.getElementById('shubWorkCancelBtn');
   const hubWorkSubmitBtn = document.getElementById('shubWorkSubmitBtn');
@@ -1122,6 +1125,7 @@
   const catChipsEl = document.getElementById('sdCatChips');
   const categoryInput = document.getElementById('sdItemCategory');
   const descInput = document.getElementById('sdItemDesc');
+  const storyInput = document.getElementById('sdItemStory');
 
   const dragGhostEl = document.getElementById('studioDragGhost');
   const dragPreviewEl = document.getElementById('sdDragPreview');
@@ -1624,6 +1628,10 @@
       descInput.value = cfg && cfg.desc ? cfg.desc : '';
       descInput.disabled = disabled || isStaticWork;
     }
+    if (storyInput) {
+      storyInput.value = cfg && cfg.story ? cfg.story : '';
+      storyInput.disabled = disabled || isStaticWork;
+    }
     if (worksHintEl) {
       if (!cfg) {
         worksHintEl.hidden = true;
@@ -1802,6 +1810,7 @@
     if (prev && prev.showInWorks) nextEntry.showInWorks = true;
     if (prev && prev.category) nextEntry.category = prev.category;
     if (prev && prev.desc) nextEntry.desc = prev.desc;
+    if (prev && prev.story) nextEntry.story = prev.story;
     if (preserveBookIds) nextEntry.bookIds = [...prev.bookIds];
     if (preserveBooks) nextEntry.books = prev.books;
     draftSlots[targetKey] = nextEntry;
@@ -2188,6 +2197,7 @@
   bindPropField(noteInput, 'note');
   bindPropField(categoryInput, 'category');
   bindPropField(descInput, 'desc');
+  bindPropField(storyInput, 'story');
 
   if (categoryInput) {
     categoryInput.addEventListener('input', () => {
@@ -3089,6 +3099,7 @@
           href: s.href,
           category: s.category || 'Project',
           desc: s.desc || s.note || '',
+          story: s.story || '',
           cta: ''
         });
       }
@@ -3157,6 +3168,7 @@
     if (hubWorkHref) hubWorkHref.value = '';
     if (hubWorkCategory) hubWorkCategory.value = '';
     if (hubWorkCta) hubWorkCta.value = '';
+    if (hubWorkStory) hubWorkStory.value = '';
     if (hubWorkDesc) hubWorkDesc.value = '';
     if (hubWorkCancelBtn) hubWorkCancelBtn.hidden = true;
     if (hubWorkSubmitBtn) hubWorkSubmitBtn.textContent = '+ Works 추가';
@@ -3196,6 +3208,12 @@
       sub.className = 'sbe-row-sub';
       sub.textContent = [w.href, w.desc].filter(Boolean).join(' · ');
       info.append(t, sub);
+      if (w.story) {
+        const st = document.createElement('span');
+        st.className = 'sbe-row-story';
+        st.textContent = `✦ ${w.story}`;
+        info.append(st);
+      }
 
       const acts = document.createElement('div');
       acts.className = 'sbe-row-actions';
@@ -3238,6 +3256,7 @@
         if (hubWorkHref) hubWorkHref.value = w.href || '';
         if (hubWorkCategory) hubWorkCategory.value = w.category || '';
         if (hubWorkCta) hubWorkCta.value = w.cta || '';
+        if (hubWorkStory) hubWorkStory.value = w.story || '';
         if (hubWorkDesc) hubWorkDesc.value = w.desc || '';
         if (hubWorkCancelBtn) hubWorkCancelBtn.hidden = false;
         if (hubWorkSubmitBtn) hubWorkSubmitBtn.textContent = '수정 반영';
@@ -3619,6 +3638,7 @@
         href: href.slice(0, 300),
         category: (hubWorkCategory ? hubWorkCategory.value.trim().slice(0, 28) : '') || 'Project',
         desc: hubWorkDesc ? hubWorkDesc.value.trim().slice(0, 160) : '',
+        story: hubWorkStory ? hubWorkStory.value.trim().slice(0, 140) : '',
         cta: hubWorkCta ? hubWorkCta.value.trim().slice(0, 28) : ''
       };
       if (editingWorkIdx >= 0 && editingWorkIdx < works.length) {

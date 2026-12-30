@@ -1586,6 +1586,18 @@ html.is-lp-playing #desk .lp-turntable .lp-note-2{
   color:var(--ink-muted);
   flex:1
 }
+.work-desc:has(+ .work-story){
+  margin-bottom:14px
+}
+.work-story{
+  display:block;
+  margin-bottom:20px;
+  padding-left:10px;
+  border-left:2px solid color-mix(in srgb,var(--accent) 48%,transparent);
+  font:400 12.5px/1.55 var(--sans);
+  color:var(--ink-muted);
+  opacity:.86
+}
 .work-cta{
   display:inline-flex;
   align-items:center;
@@ -3923,6 +3935,19 @@ body.is-decorating .site-footer{
   display:grid;
   grid-template-columns:1.35fr 1fr;
   gap:8px
+}
+.sbe-form-row-1{
+  grid-template-columns:1fr
+}
+.sbe-row-story{
+  display:block;
+  margin-top:2px;
+  font:400 11.5px/1.45 var(--sans);
+  color:var(--accent);
+  opacity:.88;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
 }
 .sbe-color-row{
   display:flex;
