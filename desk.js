@@ -392,6 +392,14 @@
     return out;
   }
 
+  function sanitizeHref(raw) {
+    const s = String(raw || '').trim().slice(0, 300);
+    if (!s || /[\x00-\x1f\x7f]/.test(s)) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^\/(?!\/)/.test(s)) return s;
+    return '';
+  }
+
   function sanitizeBookCover(raw) {
     const s = String(raw || '').trim();
     if (!s) return '';
@@ -478,8 +486,8 @@
     for (const w of rawWorks.slice(0, 40)) {
       if (!w || typeof w !== 'object') continue;
       const name = String(w.name || '').trim().slice(0, 40);
-      const href = String(w.href || '').trim().slice(0, 300);
-      if (!name || !href || !/^(https?:\/\/|\/)/i.test(href)) continue;
+      const href = sanitizeHref(w.href);
+      if (!name || !href) continue;
       const id = String(w.id || '').trim().slice(0, 40) || `wk-${out.length + 1}`;
       if (seen.has(id)) continue;
       seen.add(id);
@@ -555,7 +563,7 @@
           id: v.id || `slot-${key}`,
           object: v.object,
           name: String(v.name || '').trim().slice(0, 28),
-          href: String(v.href || '').trim().slice(0, 300),
+          href: sanitizeHref(v.href),
           note: String(v.note || '').trim().slice(0, 400),
           accent: /^#[0-9a-fA-F]{3,8}$/.test(String(v.accent || '')) ? v.accent : ''
         };
@@ -885,7 +893,7 @@
   function buildWorkCardEntry(spec, seq) {
     const num = String(seq).padStart(2, '0');
     const name = String(spec.name || '').trim();
-    const rawHref = String(spec.href || '').trim();
+    const rawHref = sanitizeHref(spec.href) || '#';
     const category = String(spec.category || '').trim() || 'Project';
     const desc = String(spec.desc || '').trim();
     const story = String(spec.story || '').trim();
@@ -976,9 +984,8 @@
       const cfg = slots[key];
       if (!cfg || !cfg.showInWorks) continue;
       const name = String(cfg.name || '').trim();
-      const rawHref = String(cfg.href || '').trim();
+      const rawHref = sanitizeHref(cfg.href);
       if (!name || !rawHref) continue;
-      if (!/^(https?:\/\/|\/)/i.test(rawHref)) continue;
       if (!hasManagedWorks && isStaticWorkSlot(cfg)) continue;
       const nh = normHref(rawHref);
       if (seenHref.has(nh)) continue;
@@ -1929,8 +1936,9 @@
     if (isDecorMode) {
       return `<g class="desk-phone shelf-decor-item" pointer-events="none">${phoneInner}</g>`;
     }
-    if (item.href) {
-      return `<a class="desk-phone instagram-phone" data-site="${esc(item.id)}" href="${esc(item.href)}"${targetAttr}${relAttr} aria-label="${esc(item.ariaLabel)}">${phoneInner}</a>`;
+    const safeHref = sanitizeHref(item.href);
+    if (safeHref) {
+      return `<a class="desk-phone instagram-phone" data-site="${esc(item.id)}" href="${esc(safeHref)}"${targetAttr}${relAttr} aria-label="${esc(item.ariaLabel)}">${phoneInner}</a>`;
     }
     if (item.note) {
       return `<g class="desk-phone shelf-note-item instagram-phone" role="button" tabindex="0" data-site="${esc(item.id)}" data-note-id="${esc(item.id)}" aria-label="${esc(item.ariaLabel)} 메모 보기">${phoneInner}</g>`;
@@ -3470,10 +3478,11 @@
           ${bayHit(subBay)}${spotMarkup}${objSvg}${plateMarkup}${bayRing(subBay)}
         </g>`;
       }
-      if (item.href) {
+      const safeHref = sanitizeHref(item.href);
+      if (safeHref) {
         const targetAttr = item.target ? ` target="${esc(item.target)}"` : '';
         const relAttr = item.rel ? ` rel="${esc(item.rel)}"` : '';
-        return `<a class="shelf-item${extraClass}" data-site="${esc(item.id)}" href="${esc(item.href)}"${targetAttr}${relAttr} aria-label="${esc(item.ariaLabel)}">
+        return `<a class="shelf-item${extraClass}" data-site="${esc(item.id)}" href="${esc(safeHref)}"${targetAttr}${relAttr} aria-label="${esc(item.ariaLabel)}">
           ${bayHit(subBay)}${spotMarkup}${objSvg}${plateMarkup}${bayRing(subBay)}
         </a>`;
       }
@@ -4135,7 +4144,7 @@
     ${decorMarkup}
     ${deskMarkup}
 
-    <a class="sky" data-site="${esc(windowItem ? windowItem.id : 'orbital')}" href="${esc(windowItem ? windowItem.href : '#')}"${windowItem && windowItem.target ? ` target="${esc(windowItem.target)}"` : ''}${windowItem && windowItem.rel ? ` rel="${esc(windowItem.rel)}"` : ''} aria-label="${esc(windowItem ? windowItem.ariaLabel : 'ORBITAL')}">
+    <a class="sky" data-site="${esc(windowItem ? windowItem.id : 'orbital')}" href="${esc(sanitizeHref(windowItem && windowItem.href) || '#')}"${windowItem && windowItem.target ? ` target="${esc(windowItem.target)}"` : ''}${windowItem && windowItem.rel ? ` rel="${esc(windowItem.rel)}"` : ''} aria-label="${esc(windowItem ? windowItem.ariaLabel : 'ORBITAL')}">
       <g transform="translate(${f(wx)} ${f(wy)})">
         <!-- 벽면 그림자 & 입체 건축 창틀(외부 몰딩 + 코너 마이터 + 내부 깊이 음영) -->
         <rect x="${f(-winFrame + 4)}" y="${f(-winFrame + 8)}" width="${f(ww + winFrame * 2)}" height="${f(wh + winFrame * 2 + 4)}" rx="6" fill="#070e16" opacity=".28" filter="url(#softBlur)"/>

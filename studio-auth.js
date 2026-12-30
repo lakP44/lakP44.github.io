@@ -20,19 +20,51 @@
   function saveSession(next) {
     session = next;
     try {
-      if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
-      else localStorage.removeItem(SESSION_KEY);
+      if (next) sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));
+      else sessionStorage.removeItem(SESSION_KEY);
+    } catch (_) {}
+    try {
+      localStorage.removeItem(SESSION_KEY);
     } catch (_) {}
   }
 
   function loadStoredSession() {
     try {
-      const raw = localStorage.getItem(SESSION_KEY);
+      const raw = sessionStorage.getItem(SESSION_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.token) return parsed;
+      if (parsed && parsed.token) {
+        if (parsed.expires_at) {
+          const exp = Date.parse(parsed.expires_at);
+          if (Number.isFinite(exp) && exp <= Date.now()) {
+            sessionStorage.removeItem(SESSION_KEY);
+            return null;
+          }
+        }
+        return parsed;
+      }
     } catch (_) {}
     return null;
+  }
+
+  function clearLegacyLocalSession() {
+    let legacyToken = null;
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.token === 'string' && parsed.token) {
+          legacyToken = parsed.token;
+        }
+      }
+    } catch (_) {}
+    if (legacyToken) {
+      sbFetch('rpc/studio_logout', {
+        method: 'POST',
+        body: JSON.stringify({ p_token: legacyToken })
+      }).catch(() => {});
+    }
   }
 
   async function sbFetch(path, options = {}, useOwnerAuth = false) {
@@ -119,6 +151,7 @@
   }
 
   const readyPromise = (async () => {
+    clearLegacyLocalSession();
     session = loadStoredSession();
     if (session && session.token) {
       await checkOwnerOnServer();
