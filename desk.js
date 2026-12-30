@@ -3762,32 +3762,26 @@
       <path d="M-.4 1 V14.5" stroke="#fff3ce" stroke-opacity=".68" stroke-width="1" stroke-linecap="round"/>
     </g>`;
 
-    // 책장 옆면(측면)에 붙어 바깥쪽으로 말려 나온 이스터에그 포스트잇
+    // 책장 옆면(측면)에 납작하게 붙어 아래쪽이 살랑 말려 나온 이스터에그 포스트잇 (순수 측면 실루엣)
     const buildOwnerPostit = (box) => {
       const s = box.h / 34;
       const sx = box.side === 'left' ? -s : s;
       return `<g class="owner-postit" role="button" tabindex="0" aria-label="책장 옆면에 붙은 작은 포스트잇 열어보기" transform="translate(${f(box.x)} ${f(box.y)}) scale(${f(sx)} ${f(s)})">
-        <rect x="-8" y="-8" width="40" height="50" fill="transparent"/>
+        <rect x="-8" y="-8" width="32" height="50" fill="transparent"/>
         <g class="ep-pivot">
-          <!-- 책장 옆면 접착선 음영 -->
-          <rect x="-1.2" y="2.8" width="2.6" height="27.4" rx="1" fill="#1b1109" opacity=".32"/>
-          <!-- 벽면에 드리우는 부드러운 그림자 -->
-          <path class="ep-shadow" d="M1.2 6.2 C9 6.6 16.5 9.2 22.8 14.2 C23.6 22.2 20.5 28.5 14.2 32.8 C8.8 32.2 3.8 31 1.2 30.2 Z" fill="#070d14" opacity=".28"/>
-          <!-- 책장 옆면에서 바깥쪽으로 살짝 말려 나와 펄럭이는 포스트잇 측면 프로파일 -->
+          <!-- 책장 옆면에 밀착된 상단 접착부 (움직이지 않고 나무 옆면에 딱 붙어 있음) -->
+          <path d="M-.4 2.4 L1.7 2.4 C2.1 5.6 2.2 9.4 2 13.6 L-.4 13.6 Z" fill="#e5c150" stroke="#b38f32" stroke-opacity=".55" stroke-width=".6"/>
+          <line x1="-.5" y1="2.4" x2="-.5" y2="14" stroke="#180f08" stroke-opacity=".42" stroke-width="1"/>
+          <!-- 접착선 아래로 떨어지는 은은한 벽면 그림자 -->
+          <path class="ep-shadow" d="M.6 13.8 C2.6 20.5 6.4 26.2 12.8 30.6 C9.6 31.6 4.6 30.8 .6 28.6 Z" fill="#070d14" opacity=".24"/>
+          <!-- 접착선(y=13) 아래로 바깥쪽으로 부드럽게 말려 올라간 포스트잇 옆면 날개 -->
           <g class="ep-flap">
-            <!-- 접착면(책장 옆면과 맞닿은 왼쪽 띠) -->
-            <path d="M0 3.2 C.8 3.2 2.4 3.4 3.4 3.8 L3.4 29.4 C2.2 29.7 .8 29.8 0 29.6 Z" fill="#d9b344"/>
-            <!-- 포스트잇 바깥쪽 본체 (옆면에서 휘어져 나온 노란 종이) -->
-            <path d="M.4 3.2 C6.4 3.8 13.4 6.2 19.6 10.6 C21.8 12.2 23.2 14.6 22.2 18.6 C21.2 22.8 18.2 26.8 12.8 29.8 C8.4 30.2 3.6 29.9 .4 29.5 Z" fill="url(#postitGrad)" stroke="#b89438" stroke-opacity=".62" stroke-width=".85"/>
-            <!-- 측면 곡면의 은은한 필기 흔적 -->
-            <path d="M4.8 10.8 C9.2 11.4 13.4 12.8 16.8 14.8" fill="none" stroke="#785822" stroke-opacity=".46" stroke-width="1.05" stroke-linecap="round"/>
-            <path d="M4.8 15.8 C9.4 16.3 13.6 17.5 16.8 19.2" fill="none" stroke="#785822" stroke-opacity=".4" stroke-width="1" stroke-linecap="round"/>
-            <path d="M4.8 20.6 C8.4 21 11.6 21.8 14.2 23.1" fill="none" stroke="#785822" stroke-opacity=".35" stroke-width=".95" stroke-linecap="round"/>
-            <!-- 계속 바깥쪽으로 말려 올라가는 끝자락(뒷면 밝은 크림 하이라이트) -->
-            <g class="ep-curl">
-              <path d="M12.8 29.8 C15.2 26.6 17.8 24.4 20.6 22.4 C22.4 21.1 23.4 18.6 22.6 15.8 C21.8 19.6 19.8 23.2 16.6 26.2 C15.2 27.5 14 28.8 12.8 29.8 Z" fill="#b48f32" opacity=".32"/>
-              <path d="M12.8 29.8 C14.6 25.8 17.2 23.1 20.2 20.9 C22.2 19.4 23.2 17.2 22.6 14.8 C23.8 17.6 23.4 21.2 20.8 24.6 C18.6 27.4 15.8 29.2 12.8 29.8 Z" fill="#fff9db" stroke="#c7a549" stroke-opacity=".65" stroke-width=".72"/>
-            </g>
+            <!-- 측면에서 살짝 보이는 노란 종이 안쪽 곡면 -->
+            <path d="M-.2 13.2 C.4 19.8 3.8 25.4 11 29.4 C12.8 30.4 14.2 29.8 14.6 28.5 C11.2 26.4 7.8 22.8 5.2 18.2 C3.8 15.8 2.6 14 2 13.2 Z" fill="url(#postitGrad)" stroke="#b89438" stroke-opacity=".62" stroke-width=".75"/>
+            <!-- 빛을 받는 바깥쪽 얇은 종이 단면/말린 끝자락 -->
+            <path class="ep-curl" d="M1.8 13.2 C3.4 18 6.8 23.2 11.8 27.6 C13 28.7 14.3 28.9 14.7 28.1 C15 27.4 14.1 26.1 12.9 25.1 C8.5 21.6 5.2 17.3 3.3 13.2 Z" fill="#fff9db" stroke="#caa74b" stroke-opacity=".65" stroke-width=".62"/>
+            <!-- 말린 끝부분 미세 하이라이트 -->
+            <path d="M3.2 14.6 C5.4 18.8 8.8 23.1 13.2 26.8" fill="none" stroke="#ffffff" stroke-opacity=".62" stroke-width=".75" stroke-linecap="round"/>
           </g>
         </g>
       </g>`;
@@ -3795,16 +3789,16 @@
 
     const postitBox = !isDecor ? (wide
       ? {
-        x: cabinets[0].x + cabinets[0].w - 1,
-        y: Math.max(cabinets[0].y + 44, winTop + Math.min(48, winOuterH * .15)),
-        w: 24,
+        x: cabinets[0].x + cabinets[0].w - .5,
+        y: Math.max(cabinets[0].y + 48, winTop + Math.min(54, winOuterH * .16)),
+        w: 16,
         h: 36,
         side: 'right'
       }
       : {
-        x: cabinets[0].x + 1,
-        y: winTop + winOuterH + 4,
-        w: 20,
+        x: cabinets[0].x + .5,
+        y: winTop + winOuterH + 5,
+        w: 14,
         h: 30,
         side: 'left'
       }) : null;
