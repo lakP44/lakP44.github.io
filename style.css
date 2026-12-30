@@ -1287,13 +1287,7 @@ html.is-lp-playing #desk .shelf-audio-item[data-audio-prop="turntable"] .bay-spo
 .candle-flame-outer{animation:candle-flame-flicker-outer 3.4s ease-in-out infinite}
 .candle-flame-inner{animation:candle-flame-flicker-inner 2.35s ease-in-out -.55s infinite}
 .candle-flame-core{animation:candle-flame-flicker-inner 1.9s ease-in-out -.85s infinite reverse}
-@media (prefers-reduced-motion:reduce){
-  .snowglobe-flake,
-  .snowglobe-flake-sway,
-  .candle-flame-outer,
-  .candle-flame-inner,
-  .candle-flame-core{animation:none!important}
-}
+/* OS 애니메이션 축소 설정과 무관하게 스튜디오 소품 애니메이션 유지 */
 
 /* LP Turntable Animation (침 들림/내려앉음 + LP판 회전 + 음표) */
 .lp-turntable .lp-arm{
@@ -2330,7 +2324,7 @@ body.gb-open{overflow:hidden}
   height:86px;
   display:block
 }
-/* ── 책장 옆면 이스터에그 포스트잇 (계속 살짝 말리며 흔들림 → 호버 까딱 → 클릭 떼어짐/재부착) ── */
+/* ── 책장 옆면(측면) 이스터에그 포스트잇 (계속 말리며 펄럭임 → 호버 까딱 → 클릭 떼어짐/재부착) ── */
 .owner-postit{
   cursor:pointer;
   outline:none;
@@ -2342,98 +2336,70 @@ body.gb-open{overflow:hidden}
 }
 .owner-postit .ep-pivot{
   transform-box:fill-box;
-  transform-origin:50% 6%;
-  animation:epSwayIdle 3.4s ease-in-out infinite
+  transform-origin:4% 48%
 }
-.owner-postit .ep-pivot.is-flip{
-  animation:epSwayIdleFlip 3.4s ease-in-out infinite
+.owner-postit .ep-flap{
+  transform-box:fill-box;
+  transform-origin:2% 48%;
+  animation:epSideCurlIdle 2.9s ease-in-out infinite
 }
 .owner-postit .ep-shadow{
   transform-box:fill-box;
-  transform-origin:50% 6%;
-  animation:epShadowIdle 3.4s ease-in-out infinite
+  transform-origin:2% 48%;
+  animation:epShadowIdle 2.9s ease-in-out infinite
 }
 .owner-postit .ep-curl{
   transform-box:fill-box;
-  transform-origin:22% 84%;
-  animation:epCurlIdle 3.4s ease-in-out infinite
+  transform-origin:20% 82%;
+  animation:epCurlIdle 2.9s ease-in-out infinite
 }
-.owner-postit:hover .ep-pivot,
-.owner-postit:focus-visible .ep-pivot{
-  animation:epHoverWiggle .72s ease-in-out infinite
-}
-.owner-postit:hover .ep-pivot.is-flip,
-.owner-postit:focus-visible .ep-pivot.is-flip{
-  animation:epHoverWiggleFlip .72s ease-in-out infinite
+.owner-postit:hover .ep-flap,
+.owner-postit:focus-visible .ep-flap{
+  animation:epSideHoverWiggle .66s ease-in-out infinite
 }
 .owner-postit:hover .ep-curl,
 .owner-postit:focus-visible .ep-curl{
-  animation:epCurlHover .72s ease-in-out infinite
+  animation:epCurlHover .66s ease-in-out infinite
 }
 .owner-postit:hover .ep-shadow,
 .owner-postit:focus-visible .ep-shadow{
   opacity:.42;
-  transform:translate(1.6px,2.4px) scale(1.04)
+  transform:translate(2px,2.2px) scaleX(1.08)
 }
 .owner-postit.is-restuck .ep-pivot{
-  animation:epRestuck .32s cubic-bezier(.22,1.35,.36,1) 1
+  animation:epRestuck .34s cubic-bezier(.22,1.35,.36,1) 1
 }
-.owner-postit.is-restuck .ep-pivot.is-flip{
-  animation:epRestuckFlip .32s cubic-bezier(.22,1.35,.36,1) 1
-}
-@keyframes epSwayIdle{
-  0%,100%{transform:rotate(-5deg) skewX(0deg) scaleY(1)}
-  38%{transform:rotate(-1.8deg) skewX(-3.2deg) scaleY(.975)}
-  58%{transform:rotate(-7.2deg) skewX(2.4deg) scaleY(.985)}
-  78%{transform:rotate(-3.6deg) skewX(-1.6deg) scaleY(.99)}
-}
-@keyframes epSwayIdleFlip{
-  0%,100%{transform:rotate(5deg) skewX(0deg) scaleY(1)}
-  38%{transform:rotate(1.8deg) skewX(3.2deg) scaleY(.975)}
-  58%{transform:rotate(7.2deg) skewX(-2.4deg) scaleY(.985)}
-  78%{transform:rotate(3.6deg) skewX(1.6deg) scaleY(.99)}
+@keyframes epSideCurlIdle{
+  0%,100%{transform:scaleX(.94) skewY(1.5deg) rotate(-1.5deg)}
+  36%{transform:scaleX(1.08) skewY(-6.5deg) rotate(-5.5deg)}
+  60%{transform:scaleX(.98) skewY(3.5deg) rotate(2deg)}
+  82%{transform:scaleX(1.05) skewY(-4deg) rotate(-3.5deg)}
 }
 @keyframes epCurlIdle{
   0%,100%{transform:scale(1) rotate(0deg)}
-  40%{transform:scale(1.24,1.28) rotate(-8deg) translate(-1px,-1px)}
-  62%{transform:scale(1.08) rotate(-2deg)}
-  80%{transform:scale(1.18,1.22) rotate(-6deg) translate(-.6px,-.6px)}
+  36%{transform:scale(1.24,1.22) rotate(-11deg) translate(-1px,-.8px)}
+  60%{transform:scale(1.05) rotate(-2deg)}
+  82%{transform:scale(1.18,1.16) rotate(-8deg) translate(-.7px,-.5px)}
 }
 @keyframes epShadowIdle{
-  0%,100%{transform:translate(0,0);opacity:.26}
-  40%{transform:translate(1.4px,1.8px);opacity:.36}
-  62%{transform:translate(.4px,.8px);opacity:.28}
+  0%,100%{transform:translate(0,0) scaleX(.95);opacity:.24}
+  36%{transform:translate(1.8px,2px) scaleX(1.08);opacity:.38}
+  60%{transform:translate(.5px,.8px) scaleX(.98);opacity:.27}
 }
-@keyframes epHoverWiggle{
-  0%,100%{transform:rotate(-6.5deg) translateY(-.8px) scale(1.07)}
-  25%{transform:rotate(2.2deg) skewX(-3deg) translateY(-1.5px) scale(1.09)}
-  55%{transform:rotate(-8.5deg) skewX(2.5deg) translateY(-1px) scale(1.08)}
-  80%{transform:rotate(.5deg) skewX(-1.5deg) translateY(-1.3px) scale(1.08)}
-}
-@keyframes epHoverWiggleFlip{
-  0%,100%{transform:rotate(6.5deg) translateY(-.8px) scale(1.07)}
-  25%{transform:rotate(-2.2deg) skewX(3deg) translateY(-1.5px) scale(1.09)}
-  55%{transform:rotate(8.5deg) skewX(-2.5deg) translateY(-1px) scale(1.08)}
-  80%{transform:rotate(-.5deg) skewX(1.5deg) translateY(-1.3px) scale(1.08)}
+@keyframes epSideHoverWiggle{
+  0%,100%{transform:scaleX(1.1) skewY(-5deg) rotate(-4deg)}
+  25%{transform:scaleX(1.16) skewY(-10deg) rotate(-9deg)}
+  55%{transform:scaleX(1.06) skewY(3deg) rotate(4deg)}
+  80%{transform:scaleX(1.14) skewY(-8deg) rotate(-7deg)}
 }
 @keyframes epCurlHover{
-  0%,100%{transform:scale(1.26,1.3) rotate(-8deg) translate(-1px,-1px)}
-  50%{transform:scale(1.42,1.46) rotate(-13deg) translate(-1.6px,-1.6px)}
+  0%,100%{transform:scale(1.24,1.24) rotate(-10deg) translate(-1px,-.8px)}
+  50%{transform:scale(1.42,1.4) rotate(-16deg) translate(-1.6px,-1.3px)}
 }
 @keyframes epRestuck{
-  0%{transform:rotate(-6deg) scale(1.12)}
-  55%{transform:rotate(-3.5deg) scale(.95)}
-  100%{transform:rotate(-5deg) scale(1)}
-}
-@keyframes epRestuckFlip{
-  0%{transform:rotate(6deg) scale(1.12)}
-  55%{transform:rotate(3.5deg) scale(.95)}
-  100%{transform:rotate(5deg) scale(1)}
-}
-@media (prefers-reduced-motion:reduce){
-  .owner-postit .ep-pivot,
-  .owner-postit .ep-shadow,
-  .owner-postit .ep-curl{animation:none}
+  0%{transform:scaleX(1.2) rotate(-6deg)}
+  55%{transform:scaleX(.9) rotate(2deg)}
+  100%{transform:scaleX(1) rotate(0deg)}
 }
 
 /* ── 이스터에그 포스트잇 확대 모달 ──────────────────────────────────────── */

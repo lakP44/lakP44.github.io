@@ -3762,30 +3762,31 @@
       <path d="M-.4 1 V14.5" stroke="#fff3ce" stroke-opacity=".68" stroke-width="1" stroke-linecap="round"/>
     </g>`;
 
-    // 책장 옆면 이스터에그 포스트잇 (살짝 말린 아랫모서리가 부드럽게 펄럭이며 호기심을 유도)
+    // 책장 옆면(측면)에 붙어 바깥쪽으로 말려 나온 이스터에그 포스트잇
     const buildOwnerPostit = (box) => {
-      const s = box.w / 34;
-      const flip = box.side === 'left';
-      return `<g class="owner-postit" role="button" tabindex="0" aria-label="책장 옆 작은 포스트잇 열어보기" transform="translate(${f(box.x)} ${f(box.y)}) scale(${f(s)})">
-        <rect x="-8" y="-8" width="50" height="52" fill="transparent"/>
-        <g class="ep-pivot${flip ? ' is-flip' : ''}">
-          <!-- 벽면에 떨어지는 부드러운 그림자 (종이가 말릴수록 살짝 깊어짐) -->
-          <path class="ep-shadow" d="M3 5 L33 4.5 C33.5 14 33 23 31.5 29.5 L24 35.5 L3.5 34.5 Z" fill="#080e14" opacity=".28"/>
-          <!-- 포스트잇 본체 (우하단 모서리가 접혀 말려 올라간 형태) -->
-          <g class="ep-paper">
-            <path d="M1 2 L32 1.2 C32.8 11 32.5 21 31.2 27.5 L22.8 34.8 C15 35.2 7.5 34.9 1.6 34.2 C1.1 24 1 12 1 2 Z" fill="url(#postitGrad)" stroke="#bfa044" stroke-opacity=".58" stroke-width=".85"/>
-            <!-- 상단 접착면 은은한 음영 -->
-            <path d="M1.2 2.2 L31.8 1.5 L31.9 6.6 L1.2 7.2 Z" fill="#e4be4a" opacity=".28"/>
-            <!-- 깨알 같은 손글씨 느낌의 짧은 문장선 -->
-            <path d="M6.2 11.2 Q13 10.6 22.8 11.1" fill="none" stroke="#6f5324" stroke-opacity=".55" stroke-width="1.25" stroke-linecap="round"/>
-            <path d="M6.2 16.2 Q14.5 15.7 25.5 16.1" fill="none" stroke="#6f5324" stroke-opacity=".46" stroke-width="1.1" stroke-linecap="round"/>
-            <path d="M6.2 21.1 Q13.2 20.8 21.2 21.2" fill="none" stroke="#6f5324" stroke-opacity=".42" stroke-width="1.1" stroke-linecap="round"/>
-            <path d="M6.2 25.8 Q11 25.5 15.8 25.8" fill="none" stroke="#6f5324" stroke-opacity=".38" stroke-width="1.05" stroke-linecap="round"/>
-            <circle cx="26.2" cy="9.6" r="1.15" fill="#d96b43" opacity=".78"/>
-            <!-- 계속 살짝 말리며 움직이는 우하단 접힌 모서리 -->
+      const s = box.h / 34;
+      const sx = box.side === 'left' ? -s : s;
+      return `<g class="owner-postit" role="button" tabindex="0" aria-label="책장 옆면에 붙은 작은 포스트잇 열어보기" transform="translate(${f(box.x)} ${f(box.y)}) scale(${f(sx)} ${f(s)})">
+        <rect x="-8" y="-8" width="40" height="50" fill="transparent"/>
+        <g class="ep-pivot">
+          <!-- 책장 옆면 접착선 음영 -->
+          <rect x="-1.2" y="2.8" width="2.6" height="27.4" rx="1" fill="#1b1109" opacity=".32"/>
+          <!-- 벽면에 드리우는 부드러운 그림자 -->
+          <path class="ep-shadow" d="M1.2 6.2 C9 6.6 16.5 9.2 22.8 14.2 C23.6 22.2 20.5 28.5 14.2 32.8 C8.8 32.2 3.8 31 1.2 30.2 Z" fill="#070d14" opacity=".28"/>
+          <!-- 책장 옆면에서 바깥쪽으로 살짝 말려 나와 펄럭이는 포스트잇 측면 프로파일 -->
+          <g class="ep-flap">
+            <!-- 접착면(책장 옆면과 맞닿은 왼쪽 띠) -->
+            <path d="M0 3.2 C.8 3.2 2.4 3.4 3.4 3.8 L3.4 29.4 C2.2 29.7 .8 29.8 0 29.6 Z" fill="#d9b344"/>
+            <!-- 포스트잇 바깥쪽 본체 (옆면에서 휘어져 나온 노란 종이) -->
+            <path d="M.4 3.2 C6.4 3.8 13.4 6.2 19.6 10.6 C21.8 12.2 23.2 14.6 22.2 18.6 C21.2 22.8 18.2 26.8 12.8 29.8 C8.4 30.2 3.6 29.9 .4 29.5 Z" fill="url(#postitGrad)" stroke="#b89438" stroke-opacity=".62" stroke-width=".85"/>
+            <!-- 측면 곡면의 은은한 필기 흔적 -->
+            <path d="M4.8 10.8 C9.2 11.4 13.4 12.8 16.8 14.8" fill="none" stroke="#785822" stroke-opacity=".46" stroke-width="1.05" stroke-linecap="round"/>
+            <path d="M4.8 15.8 C9.4 16.3 13.6 17.5 16.8 19.2" fill="none" stroke="#785822" stroke-opacity=".4" stroke-width="1" stroke-linecap="round"/>
+            <path d="M4.8 20.6 C8.4 21 11.6 21.8 14.2 23.1" fill="none" stroke="#785822" stroke-opacity=".35" stroke-width=".95" stroke-linecap="round"/>
+            <!-- 계속 바깥쪽으로 말려 올라가는 끝자락(뒷면 밝은 크림 하이라이트) -->
             <g class="ep-curl">
-              <path d="M22.8 34.8 C23.6 30.8 24.4 28.4 26 27.6 C27.8 26.8 29.6 27.2 31.2 27.5 Z" fill="#b99335" opacity=".32"/>
-              <path d="M22.8 34.8 C23.2 30.3 24.2 27.6 25.8 26.6 C27.5 25.8 29.8 26.4 31.2 27.5 C29.4 29.8 26.5 32.6 22.8 34.8 Z" fill="#fff9d8" stroke="#c7a74d" stroke-opacity=".62" stroke-width=".7"/>
+              <path d="M12.8 29.8 C15.2 26.6 17.8 24.4 20.6 22.4 C22.4 21.1 23.4 18.6 22.6 15.8 C21.8 19.6 19.8 23.2 16.6 26.2 C15.2 27.5 14 28.8 12.8 29.8 Z" fill="#b48f32" opacity=".32"/>
+              <path d="M12.8 29.8 C14.6 25.8 17.2 23.1 20.2 20.9 C22.2 19.4 23.2 17.2 22.6 14.8 C23.8 17.6 23.4 21.2 20.8 24.6 C18.6 27.4 15.8 29.2 12.8 29.8 Z" fill="#fff9db" stroke="#c7a549" stroke-opacity=".65" stroke-width=".72"/>
             </g>
           </g>
         </g>
@@ -3794,17 +3795,17 @@
 
     const postitBox = !isDecor ? (wide
       ? {
-        x: cabinets[0].x + cabinets[0].w - 4,
-        y: Math.max(cabinets[0].y + 44, winTop + Math.min(46, winOuterH * .14)),
-        w: 34,
+        x: cabinets[0].x + cabinets[0].w - 1,
+        y: Math.max(cabinets[0].y + 44, winTop + Math.min(48, winOuterH * .15)),
+        w: 24,
         h: 36,
         side: 'right'
       }
       : {
-        x: cabinets[0].x - 19,
-        y: winTop + winOuterH + 3,
-        w: 27,
-        h: 29,
+        x: cabinets[0].x + 1,
+        y: winTop + winOuterH + 4,
+        w: 20,
+        h: 30,
         side: 'left'
       }) : null;
 

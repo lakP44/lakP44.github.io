@@ -101,14 +101,13 @@
     }
   }
 
-  function openOwnerPostit(anchorEl) {
+  function openOwnerPostit(anchorEl, startInEdit = false) {
     if (!postitModal || !postitCard || postitAnimRunning) return;
     const wallEl = anchorEl || getWallPostitEl();
     const srcRect = wallEl ? wallEl.getBoundingClientRect() : null;
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     renderOwnerPostitContent();
-    setPostitEditMode(false);
+    setPostitEditMode(Boolean(startInEdit && auth && auth.isOwner && auth.isOwner()));
     postitAnimRunning = true;
 
     if (wallEl) {
@@ -123,12 +122,12 @@
     const dstRect = postitCard.getBoundingClientRect();
     requestAnimationFrame(() => postitModal.classList.add('is-open'));
 
-    if (!reduceMotion && srcRect && srcRect.width > 0 && dstRect.width > 0 && typeof postitCard.animate === 'function') {
+    if (srcRect && srcRect.width > 0 && dstRect.width > 0 && typeof postitCard.animate === 'function') {
       const dx = (srcRect.left + srcRect.width / 2) - (dstRect.left + dstRect.width / 2);
       const dy = (srcRect.top + srcRect.height / 2) - (dstRect.top + dstRect.height / 2);
       const sc = Math.max(0.08, srcRect.width / dstRect.width);
       const anim = postitCard.animate([
-        { transform: `translate(${dx}px, ${dy}px) scale(${sc}) rotate(-8deg)`, opacity: 0.92 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${sc}, ${Math.max(0.1, srcRect.height / dstRect.height)}) rotate(-8deg)`, opacity: 0.92 },
         { transform: `translate(${dx * 0.42}px, ${dy * 0.42 - 26}px) scale(${Math.min(0.62, sc * 2.5)}) rotate(5deg)`, opacity: 1, offset: 0.38 },
         { transform: 'translate(0px, 0px) scale(1) rotate(-1.2deg)', opacity: 1 }
       ], {
@@ -138,12 +137,12 @@
       });
       anim.onfinish = () => {
         postitAnimRunning = false;
-        if (postitCloseBtn) postitCloseBtn.focus();
+        if (!postitEditing && postitCloseBtn) postitCloseBtn.focus();
       };
       anim.oncancel = () => { postitAnimRunning = false; };
     } else {
       postitAnimRunning = false;
-      setTimeout(() => { if (postitCloseBtn) postitCloseBtn.focus(); }, 60);
+      setTimeout(() => { if (!postitEditing && postitCloseBtn) postitCloseBtn.focus(); }, 60);
     }
   }
 
@@ -155,7 +154,6 @@
     const wallEl = getWallPostitEl();
     const srcRect = wallEl ? wallEl.getBoundingClientRect() : null;
     const dstRect = postitCard.getBoundingClientRect();
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     postitModal.classList.remove('is-open');
     postitModal.setAttribute('aria-hidden', 'true');
@@ -172,14 +170,14 @@
       }
     };
 
-    if (!reduceMotion && srcRect && srcRect.width > 0 && dstRect.width > 0 && typeof postitCard.animate === 'function') {
+    if (srcRect && srcRect.width > 0 && dstRect.width > 0 && typeof postitCard.animate === 'function') {
       const dx = (srcRect.left + srcRect.width / 2) - (dstRect.left + dstRect.width / 2);
       const dy = (srcRect.top + srcRect.height / 2) - (dstRect.top + dstRect.height / 2);
       const sc = Math.max(0.08, srcRect.width / dstRect.width);
       const anim = postitCard.animate([
         { transform: 'translate(0px, 0px) scale(1) rotate(-1.2deg)', opacity: 1 },
         { transform: `translate(${dx * 0.68}px, ${dy * 0.68 - 16}px) scale(${Math.min(0.45, sc * 2.1)}) rotate(4deg)`, opacity: 0.98, offset: 0.6 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${sc}) rotate(-7deg)`, opacity: 0.9 }
+        { transform: `translate(${dx}px, ${dy}px) scale(${sc}, ${Math.max(0.1, srcRect.height / dstRect.height)}) rotate(-7deg)`, opacity: 0.9 }
       ], {
         duration: 360,
         easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
@@ -1298,6 +1296,7 @@
   const hubDecorStatsEl = document.getElementById('shubDecorStats');
   const hubEnterDecorBtn = document.getElementById('shubEnterDecorBtn');
   const hubEnterDecorMobBtn = document.getElementById('shubEnterDecorMobBtn');
+  const hubEditPostitBtn = document.getElementById('shubEditPostitBtn');
   const hubStatusEl = document.getElementById('shubStatus');
   const hubDiscardBtn = document.getElementById('shubDiscardBtn');
   const hubSaveBtn = document.getElementById('shubSaveBtn');
@@ -3971,9 +3970,18 @@
     }
   });
 
+  if (hubEditPostitBtn) {
+    hubEditPostitBtn.addEventListener('click', () => {
+      if (hubDirty && !confirm('저장하지 않은 아지트 설정 변경 사항을 버리고 포스트잇 수정으로 이동할까요?')) return;
+      closeStudioHub(true);
+      setTimeout(() => openOwnerPostit(null, true), 260);
+    });
+  }
+
   auth.onChange(({ isOwner }) => {
     if (settingsBtn) settingsBtn.classList.toggle('is-owner', isOwner);
     if (sbEditBtn) sbEditBtn.hidden = !isOwner;
+    if (postitEditBtn) postitEditBtn.hidden = !isOwner;
     if (!isOwner && isDecorating) exitDecoratingMode(true);
     if (!isOwner && hubOpen) closeStudioHub(true);
   });

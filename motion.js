@@ -216,7 +216,7 @@ const deskMotion = (() => {
 
     start(svg, g) {
       const myRun = ++run;
-      const still = calm.matches && want !== 'auto';
+      const still = want === 'still';
       const ids = g.ids || {};
       over = null;
       busy = {};
