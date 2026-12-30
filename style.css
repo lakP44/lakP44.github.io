@@ -2324,7 +2324,7 @@ body.gb-open{overflow:hidden}
   height:86px;
   display:block
 }
-/* ── 책장 옆면(측면) 이스터에그 포스트잇 (은은하게 말리며 숨 쉬듯 펄럭임 → 호버 까딱 → 클릭 떼어짐/재부착) ── */
+/* ── 책장 옆면(측면) 이스터에그 포스트잇 (단일 시트가 접착선 축으로 은은하게 말림 → 호버 까딱) ── */
 .owner-postit{
   cursor:pointer;
   outline:none;
@@ -2336,70 +2336,35 @@ body.gb-open{overflow:hidden}
 }
 .owner-postit .ep-pivot{
   transform-box:fill-box;
-  transform-origin:4% 40%
+  transform-origin:6% 40%
 }
 .owner-postit .ep-flap{
   transform-box:fill-box;
-  transform-origin:4% 4%;
-  animation:epSideCurlIdle 5.8s ease-in-out infinite
-}
-.owner-postit .ep-shadow{
-  transform-box:fill-box;
-  transform-origin:4% 4%;
-  animation:epShadowIdle 5.8s ease-in-out infinite
-}
-.owner-postit .ep-curl{
-  transform-box:fill-box;
-  transform-origin:10% 10%;
-  animation:epCurlIdle 5.8s ease-in-out infinite
+  transform-origin:8% 0%;
+  animation:epSideCurlIdle 6s ease-in-out infinite
 }
 .owner-postit:hover .ep-flap,
 .owner-postit:focus-visible .ep-flap{
-  animation:epSideHoverWiggle 1.15s ease-in-out infinite
-}
-.owner-postit:hover .ep-curl,
-.owner-postit:focus-visible .ep-curl{
-  animation:epCurlHover 1.15s ease-in-out infinite
-}
-.owner-postit:hover .ep-shadow,
-.owner-postit:focus-visible .ep-shadow{
-  opacity:.34;
-  transform:translate(1.4px,1.2px) scaleX(1.1)
+  animation:epSideHoverWiggle 1.1s ease-in-out infinite
 }
 .owner-postit.is-restuck .ep-pivot{
   animation:epRestuck .36s cubic-bezier(.22,1.3,.36,1) 1
 }
 @keyframes epSideCurlIdle{
-  0%,22%,100%{transform:rotate(0deg) scaleX(1)}
-  54%{transform:rotate(-5.5deg) scaleX(1.12)}
-  74%{transform:rotate(-1.8deg) scaleX(1.03)}
-  86%{transform:rotate(-3.6deg) scaleX(1.07)}
-}
-@keyframes epCurlIdle{
-  0%,22%,100%{transform:rotate(0deg) scale(1)}
-  54%{transform:rotate(-4deg) scale(1.05,1.02)}
-  74%{transform:rotate(-1deg) scale(1.01)}
-  86%{transform:rotate(-2.5deg) scale(1.03,1.01)}
-}
-@keyframes epShadowIdle{
-  0%,22%,100%{transform:translate(0,0) scaleX(1);opacity:.22}
-  54%{transform:translate(1.2px,1px) scaleX(1.12);opacity:.3}
-  74%{transform:translate(.3px,.3px) scaleX(1.03);opacity:.24}
+  0%,28%,100%{transform:rotate(0deg)}
+  58%{transform:rotate(-6deg)}
+  78%{transform:rotate(-1.5deg)}
+  89%{transform:rotate(-3.5deg)}
 }
 @keyframes epSideHoverWiggle{
-  0%,100%{transform:rotate(-5deg) scaleX(1.12)}
-  30%{transform:rotate(-12deg) scaleX(1.2)}
-  62%{transform:rotate(-2deg) scaleX(1.06)}
-  82%{transform:rotate(-9deg) scaleX(1.16)}
-}
-@keyframes epCurlHover{
-  0%,100%{transform:rotate(-3deg) scale(1.04)}
-  30%{transform:rotate(-8deg) scale(1.09,1.04)}
-  62%{transform:rotate(-1deg) scale(1.01)}
+  0%,100%{transform:rotate(-4deg)}
+  30%{transform:rotate(-13deg)}
+  62%{transform:rotate(-2deg)}
+  82%{transform:rotate(-10deg)}
 }
 @keyframes epRestuck{
-  0%{transform:scaleX(1.22) rotate(-5deg)}
-  55%{transform:scaleX(.92) rotate(1.5deg)}
+  0%{transform:scaleX(1.18) rotate(-4deg)}
+  55%{transform:scaleX(.93) rotate(1deg)}
   100%{transform:scaleX(1) rotate(0deg)}
 }
 
@@ -2412,11 +2377,12 @@ body.gb-open{overflow:hidden}
   align-items:center;
   justify-content:center;
   padding:20px;
-  background:rgba(8,13,18,.58);
+  perspective:1100px;
+  background:rgba(8,13,18,.56);
   backdrop-filter:blur(6px);
   -webkit-backdrop-filter:blur(6px);
   opacity:0;
-  transition:opacity .28s ease
+  transition:opacity .32s cubic-bezier(.22,1,.36,1)
 }
 .op-backdrop[hidden]{display:none}
 .op-backdrop.is-open{opacity:1}
@@ -2438,11 +2404,22 @@ body.gb-open{overflow:hidden}
     linear-gradient(155deg,#fff6be 0%,#fae48b 56%,#f2d46e 100%);
   color:#2b2013;
   box-shadow:
-    0 26px 58px rgba(4,9,14,.48),
-    0 4px 14px rgba(4,9,14,.22),
+    0 26px 58px rgba(4,9,14,.46),
+    0 4px 14px rgba(4,9,14,.20),
     inset 0 1px 0 rgba(255,255,255,.62);
   transform:rotate(-1.2deg);
-  transform-origin:center center
+  transform-origin:center center;
+  will-change:transform,opacity,box-shadow
+}
+.op-card .op-head,
+.op-card .op-view,
+.op-card .op-form{
+  transition:opacity .22s ease
+}
+.op-card.is-turning .op-head,
+.op-card.is-turning .op-view,
+.op-card.is-turning .op-form{
+  opacity:0
 }
 .op-tape{
   position:absolute;

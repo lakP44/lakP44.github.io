@@ -3762,26 +3762,22 @@
       <path d="M-.4 1 V14.5" stroke="#fff3ce" stroke-opacity=".68" stroke-width="1" stroke-linecap="round"/>
     </g>`;
 
-    // 책장 옆면(측면)에 납작하게 붙어 아래쪽이 살랑 말려 나온 이스터에그 포스트잇 (순수 측면 실루엣)
+    // 책장 옆면(측면)에 붙어 아래쪽이 살짝 말려 나온 이스터에그 포스트잇 (균일 두께 단일 종이 시트)
     const buildOwnerPostit = (box) => {
       const s = box.h / 34;
       const sx = box.side === 'left' ? -s : s;
       return `<g class="owner-postit" role="button" tabindex="0" aria-label="책장 옆면에 붙은 작은 포스트잇 열어보기" transform="translate(${f(box.x)} ${f(box.y)}) scale(${f(sx)} ${f(s)})">
-        <rect x="-8" y="-8" width="32" height="50" fill="transparent"/>
+        <rect x="-8" y="-8" width="32" height="48" fill="transparent"/>
         <g class="ep-pivot">
-          <!-- 책장 옆면에 밀착된 상단 접착부 (움직이지 않고 나무 옆면에 딱 붙어 있음) -->
-          <path d="M-.4 2.4 L1.7 2.4 C2.1 5.6 2.2 9.4 2 13.6 L-.4 13.6 Z" fill="#e5c150" stroke="#b38f32" stroke-opacity=".55" stroke-width=".6"/>
-          <line x1="-.5" y1="2.4" x2="-.5" y2="14" stroke="#180f08" stroke-opacity=".42" stroke-width="1"/>
-          <!-- 접착선 아래로 떨어지는 은은한 벽면 그림자 -->
-          <path class="ep-shadow" d="M.6 13.8 C2.6 20.5 6.4 26.2 12.8 30.6 C9.6 31.6 4.6 30.8 .6 28.6 Z" fill="#070d14" opacity=".24"/>
-          <!-- 접착선(y=13) 아래로 바깥쪽으로 부드럽게 말려 올라간 포스트잇 옆면 날개 -->
+          <!-- 책장 옆면에 밀착된 상단 접착부 (직선으로 딱 붙어 있음) -->
+          <rect x="0" y="2.5" width="2.7" height="11.4" rx=".4" fill="#ecd066" stroke="#b59234" stroke-opacity=".55" stroke-width=".5"/>
+          <line x1="2.1" y1="2.8" x2="2.1" y2="13.2" stroke="#fff9dc" stroke-opacity=".7" stroke-width=".65"/>
+          <line x1="-.3" y1="2.5" x2="-.3" y2="14" stroke="#180f08" stroke-opacity=".42" stroke-width=".9"/>
+          <!-- 접착선 아래로 부드럽게 말려 나온 단일 포스트잇 날개 (균일 두께 + 직선 끝단) -->
           <g class="ep-flap">
-            <!-- 측면에서 살짝 보이는 노란 종이 안쪽 곡면 -->
-            <path d="M-.2 13.2 C.4 19.8 3.8 25.4 11 29.4 C12.8 30.4 14.2 29.8 14.6 28.5 C11.2 26.4 7.8 22.8 5.2 18.2 C3.8 15.8 2.6 14 2 13.2 Z" fill="url(#postitGrad)" stroke="#b89438" stroke-opacity=".62" stroke-width=".75"/>
-            <!-- 빛을 받는 바깥쪽 얇은 종이 단면/말린 끝자락 -->
-            <path class="ep-curl" d="M1.8 13.2 C3.4 18 6.8 23.2 11.8 27.6 C13 28.7 14.3 28.9 14.7 28.1 C15 27.4 14.1 26.1 12.9 25.1 C8.5 21.6 5.2 17.3 3.3 13.2 Z" fill="#fff9db" stroke="#caa74b" stroke-opacity=".65" stroke-width=".62"/>
-            <!-- 말린 끝부분 미세 하이라이트 -->
-            <path d="M3.2 14.6 C5.4 18.8 8.8 23.1 13.2 26.8" fill="none" stroke="#ffffff" stroke-opacity=".62" stroke-width=".75" stroke-linecap="round"/>
+            <path class="ep-shadow" d="M2.2 13.8 Q3.8 22.4 11.8 28.4 L10.2 30.2 Q1.8 23.6 .6 14.2 Z" fill="#070d14" opacity=".24"/>
+            <path d="M2.7 13 Q3.3 21.5 11.2 27.2 L9.5 29.3 Q.9 22.8 0 13 Z" fill="url(#postitGrad)" stroke="#b59234" stroke-opacity=".62" stroke-width=".55" stroke-linejoin="round"/>
+            <path d="M2.2 13.2 Q2.9 21.2 10.6 27" fill="none" stroke="#fff9dc" stroke-opacity=".78" stroke-width=".75" stroke-linecap="round"/>
           </g>
         </g>
       </g>`;

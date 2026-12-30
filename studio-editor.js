@@ -115,6 +115,7 @@
       wallEl.classList.add('is-peeled');
     }
 
+    postitCard.classList.add('is-turning');
     postitModal.hidden = false;
     postitModal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('gb-open');
@@ -125,22 +126,45 @@
     if (srcRect && srcRect.width > 0 && dstRect.width > 0 && typeof postitCard.animate === 'function') {
       const dx = (srcRect.left + srcRect.width / 2) - (dstRect.left + dstRect.width / 2);
       const dy = (srcRect.top + srcRect.height / 2) - (dstRect.top + dstRect.height / 2);
-      const sc = Math.max(0.08, srcRect.width / dstRect.width);
+      const sc = Math.max(0.11, Math.min(0.22, srcRect.height / dstRect.height));
+      const fromRight = srcRect.left > innerWidth * 0.5;
+      const startYaw = fromRight ? -76 : 76;
+      const midYaw = fromRight ? -18 : 18;
+
       const anim = postitCard.animate([
-        { transform: `translate(${dx}px, ${dy}px) scale(${sc}, ${Math.max(0.1, srcRect.height / dstRect.height)}) rotate(-8deg)`, opacity: 0.92 },
-        { transform: `translate(${dx * 0.42}px, ${dy * 0.42 - 26}px) scale(${Math.min(0.62, sc * 2.5)}) rotate(5deg)`, opacity: 1, offset: 0.38 },
-        { transform: 'translate(0px, 0px) scale(1) rotate(-1.2deg)', opacity: 1 }
+        {
+          transform: `translate3d(${dx}px, ${dy}px, 0px) scale(${sc}) rotateY(${startYaw}deg) rotateX(10deg) rotateZ(${fromRight ? 4 : -4}deg)`,
+          opacity: 0.72,
+          boxShadow: '0 4px 10px rgba(4,9,14,.25)'
+        },
+        {
+          transform: `translate3d(${dx * 0.16}px, ${dy * 0.16 - 12}px, 0px) scale(0.92) rotateY(${midYaw}deg) rotateX(3deg) rotateZ(${fromRight ? -2.2 : 0.6}deg)`,
+          opacity: 1,
+          boxShadow: '0 32px 64px rgba(4,9,14,.42)',
+          offset: 0.56
+        },
+        {
+          transform: 'translate3d(0px, 0px, 0px) scale(1) rotateY(0deg) rotateX(0deg) rotateZ(-1.2deg)',
+          opacity: 1,
+          boxShadow: '0 26px 58px rgba(4,9,14,.46), 0 4px 14px rgba(4,9,14,.20)'
+        }
       ], {
-        duration: 460,
-        easing: 'cubic-bezier(0.22, 1.15, 0.36, 1)',
+        duration: 540,
+        easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
         fill: 'none'
       });
+      setTimeout(() => postitCard.classList.remove('is-turning'), 210);
       anim.onfinish = () => {
+        postitCard.classList.remove('is-turning');
         postitAnimRunning = false;
         if (!postitEditing && postitCloseBtn) postitCloseBtn.focus();
       };
-      anim.oncancel = () => { postitAnimRunning = false; };
+      anim.oncancel = () => {
+        postitCard.classList.remove('is-turning');
+        postitAnimRunning = false;
+      };
     } else {
+      postitCard.classList.remove('is-turning');
       postitAnimRunning = false;
       setTimeout(() => { if (!postitEditing && postitCloseBtn) postitCloseBtn.focus(); }, 60);
     }
@@ -155,32 +179,50 @@
     const srcRect = wallEl ? wallEl.getBoundingClientRect() : null;
     const dstRect = postitCard.getBoundingClientRect();
 
+    postitCard.classList.add('is-turning');
     postitModal.classList.remove('is-open');
     postitModal.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('gb-open');
 
     const finishStickBack = () => {
       postitModal.hidden = true;
+      postitCard.classList.remove('is-turning');
       postitAnimRunning = false;
       const latestWall = getWallPostitEl();
       if (latestWall) {
         latestWall.classList.remove('is-peeled');
         latestWall.classList.add('is-restuck');
-        setTimeout(() => latestWall.classList.remove('is-restuck'), 320);
+        setTimeout(() => latestWall.classList.remove('is-restuck'), 360);
       }
     };
 
     if (srcRect && srcRect.width > 0 && dstRect.width > 0 && typeof postitCard.animate === 'function') {
       const dx = (srcRect.left + srcRect.width / 2) - (dstRect.left + dstRect.width / 2);
       const dy = (srcRect.top + srcRect.height / 2) - (dstRect.top + dstRect.height / 2);
-      const sc = Math.max(0.08, srcRect.width / dstRect.width);
+      const sc = Math.max(0.11, Math.min(0.22, srcRect.height / dstRect.height));
+      const toRight = srcRect.left > innerWidth * 0.5;
+      const endYaw = toRight ? -76 : 76;
+
       const anim = postitCard.animate([
-        { transform: 'translate(0px, 0px) scale(1) rotate(-1.2deg)', opacity: 1 },
-        { transform: `translate(${dx * 0.68}px, ${dy * 0.68 - 16}px) scale(${Math.min(0.45, sc * 2.1)}) rotate(4deg)`, opacity: 0.98, offset: 0.6 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${sc}, ${Math.max(0.1, srcRect.height / dstRect.height)}) rotate(-7deg)`, opacity: 0.9 }
+        {
+          transform: 'translate3d(0px, 0px, 0px) scale(1) rotateY(0deg) rotateX(0deg) rotateZ(-1.2deg)',
+          opacity: 1,
+          boxShadow: '0 26px 58px rgba(4,9,14,.46)'
+        },
+        {
+          transform: `translate3d(${dx * 0.48}px, ${dy * 0.48 - 10}px, 0px) scale(0.56) rotateY(${endYaw * 0.55}deg) rotateX(6deg) rotateZ(${toRight ? 2 : -2}deg)`,
+          opacity: 0.94,
+          boxShadow: '0 16px 32px rgba(4,9,14,.30)',
+          offset: 0.48
+        },
+        {
+          transform: `translate3d(${dx}px, ${dy}px, 0px) scale(${sc}) rotateY(${endYaw}deg) rotateX(10deg) rotateZ(${toRight ? 4 : -4}deg)`,
+          opacity: 0.35,
+          boxShadow: '0 2px 6px rgba(4,9,14,.18)'
+        }
       ], {
-        duration: 360,
-        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        duration: 400,
+        easing: 'cubic-bezier(0.32, 0, 0.2, 1)',
         fill: 'forwards'
       });
       anim.onfinish = () => {
