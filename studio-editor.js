@@ -128,32 +128,32 @@
       const dy = (srcRect.top + srcRect.height / 2) - (dstRect.top + dstRect.height / 2);
       const sc = Math.max(0.11, Math.min(0.22, srcRect.height / dstRect.height));
       const fromRight = srcRect.left > innerWidth * 0.5;
-      const startYaw = fromRight ? -76 : 76;
-      const midYaw = fromRight ? -18 : 18;
+      const pullX = fromRight ? -18 : 18;
+      const startYaw = fromRight ? -24 : 24;
 
       const anim = postitCard.animate([
         {
-          transform: `translate3d(${dx}px, ${dy}px, 0px) scale(${sc}) rotateY(${startYaw}deg) rotateX(10deg) rotateZ(${fromRight ? 4 : -4}deg)`,
-          opacity: 0.72,
-          boxShadow: '0 4px 10px rgba(4,9,14,.25)'
+          transform: `translate3d(${dx}px, ${dy}px, 0px) scale(${sc}) rotateY(${startYaw}deg) rotateZ(${fromRight ? 3 : -3}deg)`,
+          opacity: 0.9,
+          boxShadow: '0 4px 10px rgba(4,9,14,.24)'
         },
         {
-          transform: `translate3d(${dx * 0.16}px, ${dy * 0.16 - 12}px, 0px) scale(0.92) rotateY(${midYaw}deg) rotateX(3deg) rotateZ(${fromRight ? -2.2 : 0.6}deg)`,
+          transform: `translate3d(${dx * 0.35 + pullX}px, ${dy * 0.35 - 10}px, 0px) scale(0.76) rotateY(${startYaw * 0.35}deg) rotateZ(${fromRight ? -1.8 : 0.8}deg)`,
           opacity: 1,
-          boxShadow: '0 32px 64px rgba(4,9,14,.42)',
-          offset: 0.56
+          boxShadow: '0 30px 62px rgba(4,9,14,.40)',
+          offset: 0.48
         },
         {
-          transform: 'translate3d(0px, 0px, 0px) scale(1) rotateY(0deg) rotateX(0deg) rotateZ(-1.2deg)',
+          transform: 'translate3d(0px, 0px, 0px) scale(1) rotateY(0deg) rotateZ(-1deg)',
           opacity: 1,
           boxShadow: '0 26px 58px rgba(4,9,14,.46), 0 4px 14px rgba(4,9,14,.20)'
         }
       ], {
-        duration: 540,
+        duration: 480,
         easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
         fill: 'none'
       });
-      setTimeout(() => postitCard.classList.remove('is-turning'), 210);
+      setTimeout(() => postitCard.classList.remove('is-turning'), 160);
       anim.onfinish = () => {
         postitCard.classList.remove('is-turning');
         postitAnimRunning = false;
@@ -192,7 +192,7 @@
       if (latestWall) {
         latestWall.classList.remove('is-peeled');
         latestWall.classList.add('is-restuck');
-        setTimeout(() => latestWall.classList.remove('is-restuck'), 360);
+        setTimeout(() => latestWall.classList.remove('is-restuck'), 380);
       }
     };
 
@@ -201,27 +201,27 @@
       const dy = (srcRect.top + srcRect.height / 2) - (dstRect.top + dstRect.height / 2);
       const sc = Math.max(0.11, Math.min(0.22, srcRect.height / dstRect.height));
       const toRight = srcRect.left > innerWidth * 0.5;
-      const endYaw = toRight ? -76 : 76;
+      const endYaw = toRight ? -24 : 24;
 
       const anim = postitCard.animate([
         {
-          transform: 'translate3d(0px, 0px, 0px) scale(1) rotateY(0deg) rotateX(0deg) rotateZ(-1.2deg)',
+          transform: 'translate3d(0px, 0px, 0px) scale(1) rotateY(0deg) rotateZ(-1deg)',
           opacity: 1,
           boxShadow: '0 26px 58px rgba(4,9,14,.46)'
         },
         {
-          transform: `translate3d(${dx * 0.48}px, ${dy * 0.48 - 10}px, 0px) scale(0.56) rotateY(${endYaw * 0.55}deg) rotateX(6deg) rotateZ(${toRight ? 2 : -2}deg)`,
-          opacity: 0.94,
-          boxShadow: '0 16px 32px rgba(4,9,14,.30)',
-          offset: 0.48
+          transform: `translate3d(${dx * 0.55}px, ${dy * 0.55 - 8}px, 0px) scale(0.52) rotateY(${endYaw * 0.5}deg) rotateZ(${toRight ? 1.5 : -1.5}deg)`,
+          opacity: 0.96,
+          boxShadow: '0 16px 32px rgba(4,9,14,.28)',
+          offset: 0.52
         },
         {
-          transform: `translate3d(${dx}px, ${dy}px, 0px) scale(${sc}) rotateY(${endYaw}deg) rotateX(10deg) rotateZ(${toRight ? 4 : -4}deg)`,
-          opacity: 0.35,
-          boxShadow: '0 2px 6px rgba(4,9,14,.18)'
+          transform: `translate3d(${dx}px, ${dy}px, 0px) scale(${sc}) rotateY(${endYaw}deg) rotateZ(${toRight ? 3 : -3}deg)`,
+          opacity: 0.55,
+          boxShadow: '0 3px 8px rgba(4,9,14,.18)'
         }
       ], {
-        duration: 400,
+        duration: 380,
         easing: 'cubic-bezier(0.32, 0, 0.2, 1)',
         fill: 'forwards'
       });

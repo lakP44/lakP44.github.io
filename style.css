@@ -2324,7 +2324,7 @@ body.gb-open{overflow:hidden}
   height:86px;
   display:block
 }
-/* ── 책장 옆면(측면) 이스터에그 포스트잇 (단일 시트가 접착선 축으로 은은하게 말림 → 호버 까딱) ── */
+/* ── 책장 옆면 뒤에서 삐죽 나와 있는 이스터에그 포스트잇 (아지트 크림 파치먼트 톤) ── */
 .owner-postit{
   cursor:pointer;
   outline:none;
@@ -2336,39 +2336,38 @@ body.gb-open{overflow:hidden}
 }
 .owner-postit .ep-pivot{
   transform-box:fill-box;
-  transform-origin:6% 40%
+  transform-origin:12% 50%
 }
 .owner-postit .ep-flap{
   transform-box:fill-box;
-  transform-origin:8% 0%;
-  animation:epSideCurlIdle 6s ease-in-out infinite
+  transform-origin:14% 50%;
+  animation:epPeekIdle 6.2s ease-in-out infinite;
+  transition:transform .34s cubic-bezier(.22,1.25,.36,1)
 }
 .owner-postit:hover .ep-flap,
 .owner-postit:focus-visible .ep-flap{
-  animation:epSideHoverWiggle 1.1s ease-in-out infinite
+  animation:epPeekHover 1.3s ease-in-out infinite
 }
 .owner-postit.is-restuck .ep-pivot{
-  animation:epRestuck .36s cubic-bezier(.22,1.3,.36,1) 1
+  animation:epRestuck .38s cubic-bezier(.22,1.25,.36,1) 1
 }
-@keyframes epSideCurlIdle{
-  0%,28%,100%{transform:rotate(0deg)}
-  58%{transform:rotate(-6deg)}
-  78%{transform:rotate(-1.5deg)}
-  89%{transform:rotate(-3.5deg)}
+@keyframes epPeekIdle{
+  0%,32%,100%{transform:translateX(0) rotate(-2.4deg)}
+  58%{transform:translateX(3.2px) rotate(-.2deg)}
+  76%{transform:translateX(.8px) rotate(-2deg)}
+  88%{transform:translateX(2.1px) rotate(-.9deg)}
 }
-@keyframes epSideHoverWiggle{
-  0%,100%{transform:rotate(-4deg)}
-  30%{transform:rotate(-13deg)}
-  62%{transform:rotate(-2deg)}
-  82%{transform:rotate(-10deg)}
+@keyframes epPeekHover{
+  0%,100%{transform:translateX(6.5px) rotate(-3.2deg)}
+  50%{transform:translateX(8px) rotate(1.4deg)}
 }
 @keyframes epRestuck{
-  0%{transform:scaleX(1.18) rotate(-4deg)}
-  55%{transform:scaleX(.93) rotate(1deg)}
-  100%{transform:scaleX(1) rotate(0deg)}
+  0%{transform:translateX(7px) rotate(-3.5deg)}
+  60%{transform:translateX(-1px) rotate(-1.5deg)}
+  100%{transform:translateX(0) rotate(0deg)}
 }
 
-/* ── 이스터에그 포스트잇 확대 모달 ──────────────────────────────────────── */
+/* ── 이스터에그 포스트잇 확대 모달 (아지트 월넛·린넨·크림 페이퍼 무드 통일) ── */
 .op-backdrop{
   position:fixed;
   inset:0;
@@ -2382,7 +2381,7 @@ body.gb-open{overflow:hidden}
   backdrop-filter:blur(6px);
   -webkit-backdrop-filter:blur(6px);
   opacity:0;
-  transition:opacity .32s cubic-bezier(.22,1,.36,1)
+  transition:opacity .3s cubic-bezier(.22,1,.36,1)
 }
 .op-backdrop[hidden]{display:none}
 .op-backdrop.is-open{opacity:1}
@@ -2392,22 +2391,23 @@ body.gb-open{overflow:hidden}
   max-height:min(82vh,560px);
   overflow-y:auto;
   padding:26px 26px 24px;
-  border-radius:4px 4px 24px 4px;
+  border-radius:10px 10px 26px 10px;
+  border:1px solid rgba(199,176,137,.58);
   background:
     repeating-linear-gradient(
       to bottom,
       transparent 0,
       transparent 29px,
-      rgba(138,108,45,.08) 29px,
-      rgba(138,108,45,.08) 30px
+      rgba(125,107,88,.08) 29px,
+      rgba(125,107,88,.08) 30px
     ),
-    linear-gradient(155deg,#fff6be 0%,#fae48b 56%,#f2d46e 100%);
-  color:#2b2013;
+    linear-gradient(155deg,#fcf6e8 0%,#f5ead4 58%,#ecdcbe 100%);
+  color:#261d14;
   box-shadow:
     0 26px 58px rgba(4,9,14,.46),
     0 4px 14px rgba(4,9,14,.20),
-    inset 0 1px 0 rgba(255,255,255,.62);
-  transform:rotate(-1.2deg);
+    inset 0 1px 0 rgba(255,255,255,.78);
+  transform:rotate(-1deg);
   transform-origin:center center;
   will-change:transform,opacity,box-shadow
 }
@@ -2426,8 +2426,8 @@ body.gb-open{overflow:hidden}
   top:0;
   left:0;
   right:0;
-  height:14px;
-  background:linear-gradient(to bottom,rgba(214,174,62,.30),rgba(214,174,62,0));
+  height:12px;
+  background:linear-gradient(to bottom,rgba(181,148,100,.18),rgba(181,148,100,0));
   pointer-events:none
 }
 .op-corner{
@@ -2436,9 +2436,9 @@ body.gb-open{overflow:hidden}
   bottom:0;
   width:28px;
   height:28px;
-  background:linear-gradient(135deg,#fff9dc 48%,#d9ba5d 52%,#c4a145 100%);
+  background:linear-gradient(135deg,#fffdf7 48%,#d9c5a2 52%,#c6af89 100%);
   border-top-left-radius:10px;
-  box-shadow:-3px -3px 8px rgba(100,74,20,.16);
+  box-shadow:-3px -3px 8px rgba(68,48,24,.13);
   pointer-events:none
 }
 .op-head{
@@ -2451,8 +2451,8 @@ body.gb-open{overflow:hidden}
 .op-eyebrow{
   font:700 10.5px/1 var(--sans);
   letter-spacing:.14em;
-  color:#8a6a24;
-  opacity:.9
+  color:#8f7350;
+  opacity:.92
 }
 .op-close{
   display:inline-flex;
@@ -2462,26 +2462,26 @@ body.gb-open{overflow:hidden}
   height:30px;
   padding:0;
   border-radius:999px;
-  border:1px solid rgba(112,84,26,.20);
-  background:rgba(255,252,232,.46);
-  color:#523c16;
+  border:1px solid rgba(125,107,88,.24);
+  background:rgba(255,252,244,.58);
+  color:#4f3e2d;
   cursor:pointer;
   transition:background .18s ease,transform .18s ease
 }
 .op-close:hover{
-  background:rgba(255,252,232,.85);
+  background:rgba(255,252,244,.94);
   transform:rotate(90deg)
 }
 .op-title{
   margin:0 0 14px;
   font:700 20px/1.35 var(--serif);
   letter-spacing:-.025em;
-  color:#24190d
+  color:#231b14
 }
 .op-body{
   margin:0 0 22px;
   font:500 14.5px/1.85 var(--sans);
-  color:#382917;
+  color:#3c3024;
   white-space:pre-wrap;
   word-break:keep-all
 }
@@ -2495,19 +2495,19 @@ body.gb-open{overflow:hidden}
 .op-sign{
   margin-left:auto;
   font:700 13.5px/1 var(--serif);
-  color:#5e461d
+  color:#6c553b
 }
 .op-edit-btn{
   padding:6px 11px;
   border-radius:999px;
-  border:1px solid rgba(112,84,26,.26);
-  background:rgba(255,252,232,.58);
-  color:#4f3a15;
+  border:1px solid rgba(125,107,88,.28);
+  background:rgba(255,252,244,.65);
+  color:#4c3b2a;
   font:600 11.5px/1 var(--sans);
   cursor:pointer;
   transition:background .16s ease
 }
-.op-edit-btn:hover{background:rgba(255,252,232,.92)}
+.op-edit-btn:hover{background:rgba(255,252,244,.96)}
 .op-form{
   display:flex;
   flex-direction:column;
@@ -2522,16 +2522,16 @@ body.gb-open{overflow:hidden}
   box-sizing:border-box;
   padding:9px 12px;
   border-radius:10px;
-  border:1px solid rgba(112,84,26,.28);
-  background:rgba(255,253,240,.78);
-  color:#261b0e;
+  border:1px solid rgba(125,107,88,.28);
+  background:rgba(255,253,247,.84);
+  color:#261d14;
   font:500 13.5px/1.55 var(--sans);
   outline:none
 }
 .op-input:focus,
 .op-textarea:focus{
-  border-color:#9e7322;
-  background:#fffef5
+  border-color:#9e7d54;
+  background:#fffef9
 }
 .op-textarea{resize:vertical;min-height:112px}
 .op-input-sign{max-width:180px}
@@ -2539,7 +2539,7 @@ body.gb-open{overflow:hidden}
   margin:0;
   min-height:16px;
   font:500 12px/1.4 var(--sans);
-  color:#6c501c
+  color:#6c553b
 }
 .op-status.is-error{color:#b63428}
 .op-form-actions{
@@ -2557,13 +2557,13 @@ body.gb-open{overflow:hidden}
   border:1px solid transparent
 }
 .op-btn-ghost{
-  background:rgba(255,252,232,.55);
-  border-color:rgba(112,84,26,.25);
-  color:#523c16
+  background:rgba(255,252,244,.64);
+  border-color:rgba(125,107,88,.26);
+  color:#4f3e2d
 }
 .op-btn-save{
-  background:#3b2c17;
-  color:#fff6c8
+  background:#3b2c1d;
+  color:#fbf4e4
 }
 .op-btn-save:disabled{opacity:.6;cursor:wait}
 
