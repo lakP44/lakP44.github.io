@@ -1083,65 +1083,75 @@
     return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   };
 
-  function light() {
+  let lastLightSig = '';
+  let lastLampOn = null;
+  function light(force = false) {
     const h = currentHour();
     const i = Math.max(0, KEYS.findIndex((k, n) => n && h <= k[0]) - 1);
     const a = KEYS[i], b = KEYS[i + 1];
     const t = (h - a[0]) / (b[0] - a[0]);
     const c = n => mix(a[n], b[n], t);
     const sky1 = c(1), sky2 = c(2), wall1 = c(3), wall2 = c(4), desk1 = c(5), desk2 = c(6);
+    const starVal = (a[7] + (b[7] - a[7]) * t).toFixed(3);
+    const on = lampByHand ?? (h >= 17.3 || h < 6.8);
+    const sig = `${sky1}|${sky2}|${wall1}|${wall2}|${desk1}|${desk2}|${starVal}|${timeModeIndex}`;
     const set = (key, value) => root.style.setProperty(key, value);
 
-    const isLightWall = luminance(wall1) > 0.28;
-    const wallInk = isLightWall ? '#14201c' : '#f5efe3';
+    if (force || sig !== lastLightSig) {
+      lastLightSig = sig;
+      const isLightWall = luminance(wall1) > 0.28;
+      const wallInk = isLightWall ? '#14201c' : '#f5efe3';
 
-    set('--sky1', sky1);
-    set('--sky2', sky2);
-    set('--wall1', wall1);
-    set('--wall2', wall2);
-    set('--desk1', desk1);
-    set('--desk2', desk2);
-    set('--star', (a[7] + (b[7] - a[7]) * t).toFixed(3));
-    set('--ink', wallInk);
-    set('--ink-muted', isLightWall ? 'rgba(18,30,26,.72)' : 'rgba(245,239,227,.7)');
-    set('--sky-ink', ink([mix(sky1, sky2, .05), mix(sky1, sky2, .2)], '#0c2234'));
-    set('--desk-ink', ink([desk1, desk2], '#fff8eb'));
-    set('--accent', isLightWall ? '#8c531f' : '#e8b66c');
-    set('--accent-ink', isLightWall ? '#fffaf0' : '#17120c');
-    set('--danger', isLightWall ? '#a82c1d' : '#ff9886');
-    set('--glass', isLightWall ? 'rgba(251,247,239,.84)' : 'rgba(12,18,22,.62)');
-    set('--glass-card-bg', isLightWall ? 'rgba(255,252,246,.46)' : 'rgba(12,20,26,.36)');
-    set('--glass-card-border', isLightWall ? 'rgba(255,255,255,.58)' : 'rgba(255,248,234,.22)');
-    set('--glass-card-sheen', isLightWall ? 'rgba(255,255,255,.72)' : 'rgba(255,250,240,.22)');
-    set('--glass-card-text-shadow', isLightWall ? '0 1px 8px rgba(255,252,246,.65)' : '0 1px 10px rgba(4,9,13,.72)');
-    set('--glass-border', isLightWall ? 'rgba(18,30,26,.16)' : 'rgba(255,248,234,.15)');
-    set('--glass-hover', isLightWall ? 'rgba(18,30,26,.09)' : 'rgba(255,248,234,.12)');
-    set('--card-bg', isLightWall ? 'rgba(255,252,245,.52)' : 'rgba(255,248,234,.045)');
-    set('--card-hover-bg', isLightWall ? 'rgba(255,253,247,.76)' : 'rgba(255,248,234,.11)');
-    set('--card-active-bg', isLightWall ? 'rgba(255,252,242,.95)' : 'rgba(255,236,198,.18)');
-    set('--card-active-ring', isLightWall
-      ? '0 0 0 2px rgba(214,148,72,.30), 0 8px 22px rgba(20,32,28,.12)'
-      : '0 0 0 2px rgba(232,182,108,.34), 0 8px 24px rgba(0,0,0,.32)');
-    set('--card-border', isLightWall ? 'rgba(18,30,26,.14)' : 'rgba(255,248,234,.12)');
-    set('--wall', wall1);
-    // 책 나눔함: 벽이 어두워질수록 초록을 밝혀 밤에도 묻히지 않게 한다
-    const dim = Math.min(1, Math.max(0, (.42 - luminance(wall1)) / .32));
-    [['#35604f', '#5f9a80'], ['#26493e', '#468069'], ['#142c28', '#346a54'], ['#44735f', '#74ad92'], ['#2f584a', '#539076'], ['#1a3630', '#3b765e'], ['#5b8d77', '#90c4aa'], ['#3f6d5b', '#6aa68b'], ['#264a40', '#4a856d']]
-      .forEach(([day, night], i) => set(`--mb${i + 1}`, mix(day, night, dim)));
-    set('--mbRim', (.16 + dim * .16).toFixed(3));
-    set('--mbRimR', (.04 + dim * .20).toFixed(3));
+      set('--sky1', sky1);
+      set('--sky2', sky2);
+      set('--wall1', wall1);
+      set('--wall2', wall2);
+      set('--desk1', desk1);
+      set('--desk2', desk2);
+      set('--star', starVal);
+      set('--ink', wallInk);
+      set('--ink-muted', isLightWall ? 'rgba(18,30,26,.72)' : 'rgba(245,239,227,.7)');
+      set('--sky-ink', ink([mix(sky1, sky2, .05), mix(sky1, sky2, .2)], '#0c2234'));
+      set('--desk-ink', ink([desk1, desk2], '#fff8eb'));
+      set('--accent', isLightWall ? '#8c531f' : '#e8b66c');
+      set('--accent-ink', isLightWall ? '#fffaf0' : '#17120c');
+      set('--danger', isLightWall ? '#a82c1d' : '#ff9886');
+      set('--glass', isLightWall ? 'rgba(251,247,239,.84)' : 'rgba(12,18,22,.62)');
+      set('--glass-card-bg', isLightWall ? 'rgba(255,252,246,.46)' : 'rgba(12,20,26,.36)');
+      set('--glass-card-border', isLightWall ? 'rgba(255,255,255,.58)' : 'rgba(255,248,234,.22)');
+      set('--glass-card-sheen', isLightWall ? 'rgba(255,255,255,.72)' : 'rgba(255,250,240,.22)');
+      set('--glass-card-text-shadow', isLightWall ? '0 1px 8px rgba(255,252,246,.65)' : '0 1px 10px rgba(4,9,13,.72)');
+      set('--glass-border', isLightWall ? 'rgba(18,30,26,.16)' : 'rgba(255,248,234,.15)');
+      set('--glass-hover', isLightWall ? 'rgba(18,30,26,.09)' : 'rgba(255,248,234,.12)');
+      set('--card-bg', isLightWall ? 'rgba(255,252,245,.52)' : 'rgba(255,248,234,.045)');
+      set('--card-hover-bg', isLightWall ? 'rgba(255,253,247,.76)' : 'rgba(255,248,234,.11)');
+      set('--card-active-bg', isLightWall ? 'rgba(255,252,242,.95)' : 'rgba(255,236,198,.18)');
+      set('--card-active-ring', isLightWall
+        ? '0 0 0 2px rgba(214,148,72,.30), 0 8px 22px rgba(20,32,28,.12)'
+        : '0 0 0 2px rgba(232,182,108,.34), 0 8px 24px rgba(0,0,0,.32)');
+      set('--card-border', isLightWall ? 'rgba(18,30,26,.14)' : 'rgba(255,248,234,.12)');
+      set('--wall', wall1);
+      // 책 나눔함: 벽이 어두워질수록 초록을 밝혀 밤에도 묻히지 않게 한다
+      const dim = Math.min(1, Math.max(0, (.42 - luminance(wall1)) / .32));
+      [['#35604f', '#5f9a80'], ['#26493e', '#468069'], ['#142c28', '#346a54'], ['#44735f', '#74ad92'], ['#2f584a', '#539076'], ['#1a3630', '#3b765e'], ['#5b8d77', '#90c4aa'], ['#3f6d5b', '#6aa68b'], ['#264a40', '#4a856d']]
+        .forEach(([day, night], i) => set(`--mb${i + 1}`, mix(day, night, dim)));
+      set('--mbRim', (.16 + dim * .16).toFixed(3));
+      set('--mbRimR', (.04 + dim * .20).toFixed(3));
 
-    const metaTheme = document.querySelector('meta[name=theme-color]');
-    if (metaTheme) metaTheme.content = wall1;
+      const metaTheme = document.querySelector('meta[name=theme-color]');
+      if (metaTheme) metaTheme.content = wall1;
+    }
 
-    const on = lampByHand ?? (h >= 17.3 || h < 6.8);
-    svg.classList.toggle('lit', on);
-    const lamp = svg.querySelector('.lamp');
-    if (lamp) lamp.setAttribute('aria-pressed', String(on));
-    if (lampToggleBtn) lampToggleBtn.setAttribute('aria-pressed', String(on));
+    if (force || lastLampOn !== on) {
+      lastLampOn = on;
+      svg.classList.toggle('lit', on);
+      const lamp = svg.querySelector('.lamp');
+      if (lamp) lamp.setAttribute('aria-pressed', String(on));
+      if (lampToggleBtn) lampToggleBtn.setAttribute('aria-pressed', String(on));
+    }
 
     const mode = TIME_MODES[timeModeIndex];
-    if (timeLabelEl) {
+    if (timeLabelEl && timeLabelEl.textContent !== mode.label) {
       timeLabelEl.textContent = mode.label;
     }
 
@@ -1298,12 +1308,12 @@
     };
   }
 
+  let tipW = 240, tipH = 76;
   function positionTooltip(clientX, clientY, anchorEl = null) {
     if (!tooltipEl || tooltipEl.hidden) return;
     const margin = 12;
-    const rect = tooltipEl.getBoundingClientRect();
-    const tw = rect.width || 240;
-    const th = rect.height || 76;
+    const tw = tipW || 240;
+    const th = tipH || 76;
     let x, y;
     if (anchorEl) {
       const ar = anchorEl.getBoundingClientRect();
@@ -1336,6 +1346,9 @@
     }
     tooltipEl.hidden = false;
     tooltipEl.setAttribute('aria-hidden', 'false');
+    const tipRect = tooltipEl.getBoundingClientRect();
+    tipW = tipRect.width || 240;
+    tipH = tipRect.height || 76;
     if (pointerEvent && typeof pointerEvent.clientX === 'number') {
       positionTooltip(pointerEvent.clientX, pointerEvent.clientY);
     } else {
@@ -1503,6 +1516,7 @@
       turn.innerHTML = [leaf(1, spread), leaf(0, next)].map((x, i) =>
         `<g>${x}<path class="shade" d="${i ? LEFT : RIGHT}"/></g>`).join('');
       const [front, back] = turn.children;
+      const shades = [...turn.querySelectorAll('.shade')];
       return [1.42, s => {
         const u = clamp(s / 1.42, 0, 1);
         const eased = u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2;
@@ -1512,7 +1526,8 @@
         back.setAttribute('transform', `matrix(${f(Math.max(-cos, .01))} ${f(lift)} 0 1 0 0)`);
         front.setAttribute('visibility', cos >= 0 ? 'visible' : 'hidden');
         back.setAttribute('visibility', cos < 0 ? 'visible' : 'hidden');
-        for (const shade of turn.querySelectorAll('.shade')) shade.setAttribute('opacity', f(Math.sin(angle) * .17));
+        const shadeOp = f(Math.sin(angle) * .17);
+        for (const shade of shades) shade.setAttribute('opacity', shadeOp);
         if (u >= 1) {
           spread = next;
           L.innerHTML = leaf(0, next);
@@ -4751,20 +4766,35 @@
     root.dataset.shelfLoaded = '1';
   }
 
-  // 폰에서 글을 쓰려고 자판이 올라와 화면 높이만 줄어든 때는 그리지 않고, 다 쓴 뒤에 크기가 달라져 있으면 그린다
+  // 폰에서 자판이 올라오거나 스크롤로 주소창 높이만 바뀔 때는 SVG 전체를 다시 그리지 않는다
   const touch = matchMedia('(pointer: coarse)');
   const typing = () => Boolean(document.activeElement && document.activeElement.matches('input, textarea, [contenteditable="true"]'));
   const sameWidth = () => (document.documentElement.clientWidth || innerWidth) === drawnW;
-  let resizeFrame = 0, resizeHeld = false;
+  let resizeFrame = 0, resizeTimer = 0, resizeHeld = false;
   addEventListener('resize', () => {
-    if (touch.matches && typing() && sameWidth() && innerHeight <= drawnH) {
-      resizeHeld = innerHeight < drawnH;
-      return;
+    if (touch.matches && sameWidth()) {
+      if (typing() && innerHeight <= drawnH) {
+        resizeHeld = innerHeight < drawnH;
+        return;
+      }
+      if (!decoratorState.active && Math.abs(innerHeight - drawnH) < 180) {
+        return;
+      }
     }
     resizeHeld = false;
-    cancelAnimationFrame(resizeFrame);
-    resizeFrame = requestAnimationFrame(draw);
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(draw);
+    }, 100);
   });
+  if (typeof IntersectionObserver === 'function') {
+    const studioIo = new IntersectionObserver(entries => {
+      const visible = entries.some(e => e.isIntersecting);
+      svg.classList.toggle('is-offscreen', !visible);
+    }, { threshold: 0.02 });
+    studioIo.observe(svg);
+  }
   addEventListener('focusout', () => {
     if (!resizeHeld) return;
     setTimeout(() => { // 자판이 내려가며 높이가 돌아올 시간을 준다
@@ -4779,6 +4809,6 @@
     document.fonts.addEventListener('loadingdone', refit);
     document.fonts.ready.then(refit);
   }
-  setInterval(light, 20000);
+  setInterval(() => { if (!document.hidden) light(); }, 20000);
   addEventListener('visibilitychange', () => { if (!document.hidden) light(); });
 })();

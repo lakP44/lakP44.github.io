@@ -216,7 +216,7 @@ const deskMotion = (() => {
 
     start(svg, g) {
       const myRun = ++run;
-      const still = want === 'still';
+      const still = want === 'still' || (want !== 'auto' && calm.matches);
       const ids = g.ids || {};
       over = null;
       busy = {};
@@ -249,22 +249,46 @@ const deskMotion = (() => {
 
       const sequence = [ids.book, ids.window, ids.clock, ids.camera, ids.phone].filter(id => id && acts[id]);
       if (!still && want !== 'hover' && sequence.length) (async () => {
+        let inView = true;
+        let wake = null;
+        const poke = () => { if (wake) { const fn = wake; wake = null; fn(); } };
+        const onVis = () => { if (!document.hidden) poke(); };
+        document.addEventListener('visibilitychange', onVis);
+        let io = null;
+        if (typeof IntersectionObserver === 'function') {
+          io = new IntersectionObserver(entries => {
+            inView = entries.some(e => e.isIntersecting);
+            if (inView) poke();
+          }, { threshold: 0.05 });
+          io.observe(svg);
+        }
+        const canRun = () => !document.hidden && inView && !document.body.classList.contains('gb-open') && Object.keys(busy).length === 0;
         const ready = async () => {
-          while (myRun === run && (document.hidden || Object.keys(busy).length > 0)) await wait(160);
-          return myRun === run && !document.hidden;
-        };
-        await wait(1200);
-        while (myRun === run) {
-          for (const name of sequence) {
-            if (myRun !== run) break;
-            if (await ready()) await play(name);
-            if (name === ids.book) {
-              await wait(650);
-              if (await ready()) await play(name);
-            }
-            await wait(1850);
+          while (myRun === run && !canRun()) {
+            await new Promise(resolve => {
+              wake = resolve;
+              setTimeout(() => { if (wake === resolve) { wake = null; resolve(); } }, document.hidden || !inView ? 4000 : 350);
+            });
           }
-          await wait(1800);
+          return myRun === run && canRun();
+        };
+        try {
+          await wait(1200);
+          while (myRun === run) {
+            for (const name of sequence) {
+              if (myRun !== run) break;
+              if (await ready()) await play(name);
+              if (name === ids.book) {
+                await wait(650);
+                if (await ready()) await play(name);
+              }
+              await wait(1850);
+            }
+            await wait(1800);
+          }
+        } finally {
+          document.removeEventListener('visibilitychange', onVis);
+          if (io) io.disconnect();
         }
       })();
     }

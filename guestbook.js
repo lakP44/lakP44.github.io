@@ -330,10 +330,11 @@
 
   async function saveOwnerReply(id, replyText) {
     const trimmed = replyText.trim();
-    return auth.sbFetch('rpc/guestbook_owner_reply', {
+    const updated = await auth.sbFetch('rpc/guestbook_owner_reply', {
       method: 'POST',
       body: JSON.stringify({ p_id: id, p_reply: trimmed || null })
     }, true);
+    return normalizeNote(updated);
   }
 
   async function deleteOwnerNote(id) {
@@ -618,6 +619,7 @@
   }
 
   function renderList() {
+    if (modal.hidden) return;
     listEl.innerHTML = '';
     if (isLoading) {
       for (let i = 0; i < 3; i++) {
@@ -816,6 +818,7 @@
               const updated = await saveOwnerReply(item.id, rInput.value);
               if (updated) notes = notes.map(n => n.id === item.id ? updated : n);
               activeAction = null;
+              updateCounts();
               renderList();
             } catch (err) {
               alert(`답글 저장 실패: ${err.message}`);
@@ -1029,8 +1032,9 @@
   }
 
   (async () => {
+    const initialLoad = loadNotes(true);
     await auth.ready();
-    await loadNotes(true);
+    await initialLoad;
     if (location.hash === '#guestbook') openGuestbook();
   })();
 })();

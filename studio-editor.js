@@ -2095,9 +2095,12 @@
     if (!draftSlots || !fromKey || !toKey || fromKey === toKey) return;
     const src = draftSlots[fromKey];
     let destKey = toKey;
+    const fromIsDesk = Boolean(desk.isDeskSlotKey ? desk.isDeskSlotKey(fromKey) : (desk.DESK_SLOT_KEYS && desk.DESK_SLOT_KEYS.includes(fromKey)));
+    const fromIsMobile = Boolean(desk.isMobileSlotKey && desk.isMobileSlotKey(fromKey));
     const destIsDesk = Boolean(desk.isDeskSlotKey ? desk.isDeskSlotKey(toKey) : (desk.DESK_SLOT_KEYS && desk.DESK_SLOT_KEYS.includes(toKey)));
     const destIsMobile = Boolean(desk.isMobileSlotKey && desk.isMobileSlotKey(toKey));
-    if (src && desk.WIDE_ROW_OBJECTS && desk.WIDE_ROW_OBJECTS.has(src.object)) {
+    const isWide = item => Boolean(item && desk.WIDE_ROW_OBJECTS && desk.WIDE_ROW_OBJECTS.has(item.object));
+    if (isWide(src)) {
       if (destIsDesk) {
         setHudStatus('와이드 책꽂이(2칸)는 책장 칸에만 배치할 수 있어요!', true);
         return;
@@ -2108,13 +2111,31 @@
         if (destKey === fromKey) return;
       }
     }
+    const dest = draftSlots[destKey];
+    let swapToFromKey = fromKey;
+    if (isWide(dest)) {
+      if (fromIsDesk) {
+        setHudStatus('와이드 책꽂이(2칸)는 책상 칸과 바꿀 수 없어요!', true);
+        return;
+      }
+      if (!fromIsMobile) {
+        const fromBayPrefix = fromKey.slice(0, fromKey.lastIndexOf('-'));
+        const siblingKey = fromKey.endsWith('-1') ? `${fromBayPrefix}-0` : `${fromBayPrefix}-1`;
+        if (draftSlots[siblingKey]) {
+          setHudStatus('옆 칸이 비어 있어야 와이드 책꽂이(2칸)와 자리를 바꿀 수 있어요!', true);
+          return;
+        }
+        swapToFromKey = `${fromBayPrefix}-0`;
+      }
+    }
     pushDecorHistory();
-    if (src && desk.WIDE_ROW_OBJECTS && desk.WIDE_ROW_OBJECTS.has(src.object) && !destIsMobile) {
+    if (isWide(src) && !destIsMobile) {
       const bayPrefix = toKey.slice(0, toKey.lastIndexOf('-'));
       draftSlots[`${bayPrefix}-1`] = null;
     }
     const tmp = draftSlots[fromKey];
-    draftSlots[fromKey] = draftSlots[destKey];
+    draftSlots[fromKey] = null;
+    draftSlots[swapToFromKey] = dest;
     draftSlots[destKey] = tmp;
     selectedKey = destKey;
     dirty = true;
@@ -2159,7 +2180,25 @@
     dragGhostEl.style.top = `${y - offsetY}px`;
   }
 
+  let dragListenersAttached = false;
+  function handleGlobalPointerCancel() { if (drag) endDragVisuals(); }
+  function bindGlobalDragListeners() {
+    if (dragListenersAttached) return;
+    dragListenersAttached = true;
+    window.addEventListener('pointermove', handleGlobalPointerMove, { passive: false });
+    window.addEventListener('pointerup', handleGlobalPointerUp);
+    window.addEventListener('pointercancel', handleGlobalPointerCancel);
+  }
+  function unbindGlobalDragListeners() {
+    if (!dragListenersAttached) return;
+    dragListenersAttached = false;
+    window.removeEventListener('pointermove', handleGlobalPointerMove, { passive: false });
+    window.removeEventListener('pointerup', handleGlobalPointerUp);
+    window.removeEventListener('pointercancel', handleGlobalPointerCancel);
+  }
+
   function endDragVisuals() {
+    unbindGlobalDragListeners();
     if (dragGhostEl) {
       dragGhostEl.hidden = true;
       dragGhostEl.classList.remove('is-over-slot', 'is-over-remove');
@@ -2220,20 +2259,24 @@
       const slotKey = desk.getSlotKeyAtPoint(e.clientX, hitY);
       const overDock = drag.source === 'slot' && !slotKey && isPointOverDock(e.clientX, e.clientY);
 
+      const prevHover = drag.hoverKey;
+      const prevOverDock = drag.overDock;
       drag.hoverKey = slotKey;
       drag.overDock = overDock;
-      desk.setDecoratorState({ hoverKey: slotKey });
+      if (prevHover !== slotKey) desk.setDecoratorState({ hoverKey: slotKey });
 
-      if (dragGhostEl) {
-        dragGhostEl.classList.toggle('is-over-slot', Boolean(slotKey));
-        dragGhostEl.classList.toggle('is-over-remove', overDock);
+      if (prevHover !== slotKey || prevOverDock !== overDock) {
+        if (dragGhostEl) {
+          dragGhostEl.classList.toggle('is-over-slot', Boolean(slotKey));
+          dragGhostEl.classList.toggle('is-over-remove', overDock);
+        }
+        if (dragLabelEl) {
+          dragLabelEl.textContent = overDock
+            ? '놓아서 비우기'
+            : (slotKey ? `${getSlotLabel(slotKey)}에 놓기` : drag.label);
+        }
+        if (dockEl) dockEl.classList.toggle('is-drop-remove', overDock);
       }
-      if (dragLabelEl) {
-        dragLabelEl.textContent = overDock
-          ? '놓아서 비우기'
-          : (slotKey ? `${getSlotLabel(slotKey)}에 놓기` : drag.label);
-      }
-      if (dockEl) dockEl.classList.toggle('is-drop-remove', overDock);
     }
   }
 
@@ -2266,9 +2309,7 @@
     }
   }
 
-  window.addEventListener('pointermove', handleGlobalPointerMove, { passive: false });
-  window.addEventListener('pointerup', handleGlobalPointerUp);
-  window.addEventListener('pointercancel', () => { if (drag) endDragVisuals(); });
+  // 전역 pointermove는 실제 드래그 시작 시에만 동적으로 바인딩한다 (평소 방문객 성능 보호)
 
   function attachTrayCardPointer(card, obj) {
     card.addEventListener('dragstart', e => e.preventDefault());
@@ -2291,6 +2332,7 @@
         hoverKey: null,
         overDock: false
       };
+      bindGlobalDragListeners();
     });
   }
 
@@ -2321,6 +2363,7 @@
         hoverKey: null,
         overDock: false
       };
+      bindGlobalDragListeners();
     });
   }
 
@@ -2433,10 +2476,24 @@
     }
   }
 
+  let propApplyTimer = 0;
+  function scheduleApplyDraftSlots() {
+    clearTimeout(propApplyTimer);
+    propApplyTimer = setTimeout(() => {
+      if (draftSlots) desk.applySlots(draftSlots);
+    }, 140);
+  }
   function bindPropField(el, field) {
     if (!el) return;
     el.addEventListener('focus', () => { textUndoField = ''; });
-    el.addEventListener('blur', () => { textUndoField = ''; });
+    el.addEventListener('blur', () => {
+      textUndoField = '';
+      if (propApplyTimer) {
+        clearTimeout(propApplyTimer);
+        propApplyTimer = 0;
+        if (draftSlots) desk.applySlots(draftSlots);
+      }
+    });
     el.addEventListener('input', () => {
       if (!draftSlots || !draftSlots[selectedKey]) return;
       const now = Date.now();
@@ -2448,7 +2505,7 @@
       textUndoStamp = now;
       draftSlots[selectedKey][field] = el.value;
       dirty = true;
-      desk.applySlots(draftSlots);
+      if (field === 'name') scheduleApplyDraftSlots();
       if (field === 'name' || field === 'href') updateWorksHintState();
     });
   }
@@ -3153,8 +3210,11 @@
     setTimeout(() => openBookEditor(true), 120);
   }
 
+  let isSavingDirectBook = false;
   async function saveDirectBookEditor() {
-    if (!isDirectBookEdit || !draftSlots) return;
+    if (!isDirectBookEdit || !draftSlots || isSavingDirectBook) return;
+    isSavingDirectBook = true;
+    const savedSnapshot = JSON.parse(JSON.stringify(draftSlots));
     if (sbeDoneBtn) {
       sbeDoneBtn.disabled = true;
       sbeDoneBtn.textContent = '저장 중...';
@@ -3163,15 +3223,17 @@
     try {
       await auth.sbFetch('rpc/studio_save_shelf', {
         method: 'POST',
-        body: JSON.stringify({ p_slots: buildCompactSavePayload(draftSlots) })
+        body: JSON.stringify({ p_slots: buildCompactSavePayload(savedSnapshot) })
       }, true);
-      directBackupSlots = JSON.parse(JSON.stringify(draftSlots));
+      directBackupSlots = savedSnapshot;
       dirty = false;
-      if (desk.cacheSlots) desk.cacheSlots(directBackupSlots);
-      desk.applySlots(directBackupSlots);
+      if (desk.cacheSlots) desk.cacheSlots(savedSnapshot);
+      desk.applySlots(savedSnapshot);
       setBookEditorStatus('저장 완료! 책장에 바로 반영되었습니다.');
+      isSavingDirectBook = false;
       setTimeout(() => closeBookEditor(true), 450);
     } catch (err) {
+      isSavingDirectBook = false;
       setBookEditorStatus(`저장 실패: ${formatSaveError(err)}`, true);
       if (sbeDoneBtn) {
         sbeDoneBtn.disabled = false;
@@ -3181,7 +3243,7 @@
   }
 
   function closeBookEditor(skipRevert = false) {
-    if (!bookEditorModal) return;
+    if (!bookEditorModal || isSavingDirectBook) return;
     if (isDirectBookEdit && !skipRevert) {
       if (dirty && !confirm('저장하지 않은 변경을 취소하고 닫을까요?')) return;
       if (directBackupSlots) desk.applySlots(directBackupSlots);
@@ -4026,5 +4088,8 @@
     if (postitEditBtn) postitEditBtn.hidden = !isOwner;
     if (!isOwner && isDecorating) exitDecoratingMode(true);
     if (!isOwner && hubOpen) closeStudioHub(true);
+    if (!isOwner && isDirectBookEdit) closeBookEditor(true);
+    if (!isOwner && postitEditing) setPostitEditMode(false);
+    if (!isOwner && typeof closeInlineBookEdit === 'function') closeInlineBookEdit();
   });
 })();

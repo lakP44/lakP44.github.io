@@ -17,6 +17,14 @@
       else localStorage.setItem(key, JSON.stringify(value));
     } catch (_) {}
   };
+  const sget = key => { try { return JSON.parse(sessionStorage.getItem(key)); } catch (_) { return null; } };
+  const sput = (key, value) => {
+    try {
+      if (value == null) sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {}
+  };
+  try { localStorage.removeItem(MINE_KEY); } catch (_) {}
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const day = iso => {
     const d = new Date(iso);
@@ -33,14 +41,14 @@
   const heard = [];   // 로그인이나 내 글이 바뀌면 알려 줄 곳(방명록)
   let publicNotes = []; // 방명록 화면이 불러온 전체 글. 새 답글이 있는지 서버에 따로 묻지 않고 여기서 본다
 
-  const kept = () => { const k = get(MINE_KEY) || {}; return { ids: Array.isArray(k.ids) ? k.ids : [], seen: Number(k.seen) || Date.now() }; };
+  const kept = () => { const k = sget(MINE_KEY) || {}; return { ids: Array.isArray(k.ids) ? k.ids : [], seen: Number(k.seen) || Date.now() }; };
   const isMine = id => store.signedIn() && kept().ids.includes(id);
   const isNew = (note, seen) => Boolean(note.owner_reply) && Date.parse(note.replied_at) > seen;
 
   async function loadNotes() {
     const list = await store.run('guestbook_my_notes', {});
     mine = Array.isArray(list) ? list : [];
-    put(MINE_KEY, { ids: mine.map(n => n.id), seen: kept().seen });
+    sput(MINE_KEY, { ids: mine.map(n => n.id), seen: kept().seen });
     paintButton();
     heard.forEach(fn => fn());
     return mine;
@@ -171,7 +179,7 @@
     loadNotes().then(() => {
       if (!isOpen()) return;
       render();
-      put(MINE_KEY, { ids: kept().ids, seen: Date.now() }); // 답글을 보여 줬으니 버튼의 숫자를 지운다
+      sput(MINE_KEY, { ids: kept().ids, seen: Date.now() }); // 답글을 보여 줬으니 버튼의 숫자를 지운다
       paintButton();
     }, e => { mine = mine || []; fail(e); });
     store.me().then(b => { books = b; if (isOpen()) render(); }, e => { books = books || {}; fail(e); });
@@ -197,7 +205,16 @@
     if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
   }
   // 다른 창을 이어서 열 때는 뒤의 화면이 깜빡이지 않게 바로 숨긴다
-  function hand(next) { modal.classList.remove('is-open'); modal.hidden = true; next(); }
+  function hand(fn, arg) {
+    modal.classList.remove('is-open');
+    modal.hidden = true;
+    if (typeof fn === 'function') {
+      if (btn && btn.isConnected) btn.focus({ preventScroll: true });
+      fn(arg);
+    } else {
+      document.body.classList.remove('gb-open');
+    }
+  }
 
   modal.addEventListener('click', async e => {
     if (e.target === modal) return close();
@@ -207,9 +224,9 @@
     switch (b.dataset.a) {
       case 'close': return close();
       case 'more': more = true; return render();
-      case 'hub': return hand(() => window.openStudioHub && window.openStudioHub(v));
-      case 'books': return hand(() => window.openExchange && window.openExchange(v));
-      case 'guestbook': return hand(() => window.openGuestbook && window.openGuestbook());
+      case 'hub': return hand(window.openStudioHub, v);
+      case 'books': return hand(window.openExchange, v);
+      case 'guestbook': return hand(window.openGuestbook);
       case 'google':
         b.disabled = true;
         try { await store.signIn(null, 'settings'); } catch (x) { message = x.message; render(); }
@@ -230,7 +247,9 @@
     if (!isOpen()) return;
     if (e.key === 'Escape') { e.stopPropagation(); return close(); }
     if (e.key !== 'Tab') return;
-    const list = [...modal.querySelectorAll('button,input,a[href],summary')].filter(x => x.offsetParent && !x.disabled), first = list[0], last = list[list.length - 1];
+    const list = [...modal.querySelectorAll('button,input,a[href],summary')].filter(x => x.offsetParent && !x.disabled);
+    if (!list.length) return;
+    const first = list[0], last = list[list.length - 1];
     if (e.shiftKey && (document.activeElement === first || !list.includes(document.activeElement))) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
   }, true);
@@ -247,7 +266,7 @@
     sync(notes) { publicNotes = notes; paintButton(); },
     async post(args) {
       const note = await store.run('guestbook_member_post', args), { ids, seen } = kept();
-      put(MINE_KEY, { ids: [note.id, ...ids], seen });
+      sput(MINE_KEY, { ids: [note.id, ...ids], seen });
       mine = null;
       return note;
     },
@@ -264,12 +283,13 @@
 
   let was = store.signedIn();
   store.onAccount(on => {
-    if (was && !on) { mine = null; books = null; put(MINE_KEY, null); }
+    const prevWas = was;
+    if (prevWas && !on) { mine = null; books = null; sput(MINE_KEY, null); }
     was = on;
     paintButton();
     if (isOpen()) { render(); if (on) load(); }
-    // 이 기기에서 처음이면 내 글이 어느 것인지 받아 둔다. 그래야 방명록에서 바로 고칠 수 있다
-    else if (on && !get(MINE_KEY)) loadNotes().catch(() => {});
+    // 새로 로그인됐거나 이 탭에 내 글 목록이 없으면 받아 둔다. 그래야 방명록에서 바로 고칠 수 있다
+    else if (on && (!prevWas || !sget(MINE_KEY))) loadNotes().catch(() => {});
     heard.forEach(fn => fn());
   });
   auth.onChange(() => {
