@@ -1080,8 +1080,8 @@
           sp.type = 'button';
           sp.className = 'sb-spine';
           const titleLen = String(b.title || '').trim().length;
-          const baseH = 132 + ((idx * 17 + titleLen * 7) % 24);
-          const extraH = Math.min(34, Math.max(0, (titleLen - 6) * 2.8));
+          const baseH = 122 + ((idx * 17 + titleLen * 7) % 20);
+          const extraH = Math.min(28, Math.max(0, (titleLen - 6) * 2.4));
           const h = Math.round(baseH + extraH);
           sp.style.height = `${h}px`;
           sp.style.background = b.color || '#8f3d32';
@@ -1243,6 +1243,11 @@
       booksModal.classList.add('is-open');
       fitModalSpines();
     });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (!booksModal.hidden) fitModalSpines();
+      }).catch(() => {});
+    }
     if (typeof initialIdx === 'number' && initialIdx >= 0 && initialIdx < books.length) {
       setTimeout(() => highlightBook(initialIdx, true), 90);
     }
