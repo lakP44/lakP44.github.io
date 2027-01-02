@@ -521,14 +521,16 @@
           return cb;
         });
       } else if (k === '_works' && Array.isArray(v)) {
-        out._works = v.map(w => {
-          const cw = { id: w.id, name: w.name, href: w.href };
-          if (w.category) cw.category = w.category;
-          if (w.desc) cw.desc = w.desc;
-          if (w.story) cw.story = w.story;
-          if (w.cta) cw.cta = w.cta;
-          return cw;
-        });
+        out._works = v
+          .filter(w => w && String(w.name || '').trim() && sanitizeWorkHref(w.href))
+          .map(w => {
+            const cw = { id: w.id, name: String(w.name).trim(), href: sanitizeWorkHref(w.href) };
+            if (w.category) cw.category = w.category;
+            if (w.desc) cw.desc = w.desc;
+            if (w.story) cw.story = w.story;
+            if (w.cta) cw.cta = w.cta;
+            return cw;
+          });
       } else if (k === '_ownerPostit' && v && typeof v === 'object') {
         const title = String(v.title || '').trim().slice(0, 60);
         const body = String(v.body || '').trim().slice(0, 500);
@@ -1811,6 +1813,9 @@
         pushDecorHistory();
         draftSlots[selectedKey].category = cat;
         if (categoryInput) categoryInput.value = cat;
+        if (draftSlots[selectedKey].showInWorks) {
+          syncSlotWorkToMaster(draftSlots, selectedKey, draftSlots[selectedKey].href);
+        }
         dirty = true;
         desk.applySlots(draftSlots);
         renderWorkCategoryChips(draftSlots[selectedKey]);
@@ -1875,35 +1880,37 @@
     if (hrefInput) { hrefInput.value = cfg ? cfg.href : ''; hrefInput.disabled = disabled; }
     if (noteInput) { noteInput.value = cfg ? cfg.note : ''; noteInput.disabled = disabled; }
 
-    const isStaticWork = Boolean(cfg && desk.isStaticWorkSlot && desk.isStaticWorkSlot(cfg));
-    const showInWorks = Boolean(cfg && (cfg.showInWorks || isStaticWork));
+    const isManagedOnly = isManagedOnlyWorkSlot(draftSlots, cfg);
+    const showInWorks = Boolean(cfg && (cfg.showInWorks || isManagedOnly));
     if (inWorksInput) {
       inWorksInput.checked = showInWorks;
-      inWorksInput.disabled = disabled || isStaticWork;
+      inWorksInput.disabled = disabled || isManagedOnly;
     }
     if (worksFieldsEl) {
-      worksFieldsEl.hidden = !cfg || isStaticWork || !cfg.showInWorks;
+      worksFieldsEl.hidden = !cfg || isManagedOnly || !cfg.showInWorks;
       if (!worksFieldsEl.hidden) renderWorkCategoryChips(cfg);
     }
     if (categoryInput) {
       categoryInput.value = cfg && cfg.category ? cfg.category : '';
-      categoryInput.disabled = disabled || isStaticWork;
+      categoryInput.disabled = disabled || isManagedOnly;
     }
     if (descInput) {
       descInput.value = cfg && cfg.desc ? cfg.desc : '';
-      descInput.disabled = disabled || isStaticWork;
+      descInput.disabled = disabled || isManagedOnly;
     }
     if (storyInput) {
       storyInput.value = cfg && cfg.story ? cfg.story : '';
-      storyInput.disabled = disabled || isStaticWork;
+      storyInput.disabled = disabled || isManagedOnly;
     }
     if (worksHintEl) {
       if (!cfg) {
         worksHintEl.hidden = true;
-      } else if (isStaticWork) {
-        worksHintEl.textContent = '기본 Works에 이미 등록된 프로젝트입니다';
+      } else if (isManagedOnly) {
+        worksHintEl.textContent = Array.isArray(draftSlots && draftSlots._works)
+          ? 'Works 관리에 이미 등록된 프로젝트입니다'
+          : '기본 Works에 이미 등록된 프로젝트입니다';
         worksHintEl.hidden = false;
-      } else if (cfg.showInWorks && (!cfg.name.trim() || !cfg.href.trim())) {
+      } else if (cfg.showInWorks && (!String(cfg.name || '').trim() || !sanitizeWorkHref(cfg.href))) {
         worksHintEl.textContent = '이름표와 링크 URL을 입력하면 Works 카드에 나타납니다';
         worksHintEl.hidden = false;
       } else {
@@ -2457,22 +2464,27 @@
   function updateWorksHintState() {
     if (!draftSlots) return;
     const cfg = draftSlots[selectedKey];
-    const isStaticWork = Boolean(cfg && desk.isStaticWorkSlot && desk.isStaticWorkSlot(cfg));
+    const isManagedOnly = isManagedOnlyWorkSlot(draftSlots, cfg);
     if (inWorksInput) {
-      inWorksInput.checked = Boolean(cfg && (cfg.showInWorks || isStaticWork));
-      inWorksInput.disabled = !cfg || isStaticWork;
+      inWorksInput.checked = Boolean(cfg && (cfg.showInWorks || isManagedOnly));
+      inWorksInput.disabled = !cfg || isManagedOnly;
     }
     if (worksFieldsEl) {
-      worksFieldsEl.hidden = !cfg || isStaticWork || !cfg.showInWorks;
+      worksFieldsEl.hidden = !cfg || isManagedOnly || !cfg.showInWorks;
       if (!worksFieldsEl.hidden) renderWorkCategoryChips(cfg);
     }
+    if (categoryInput) categoryInput.disabled = !cfg || isManagedOnly;
+    if (descInput) descInput.disabled = !cfg || isManagedOnly;
+    if (storyInput) storyInput.disabled = !cfg || isManagedOnly;
     if (worksHintEl) {
       if (!cfg) {
         worksHintEl.hidden = true;
-      } else if (isStaticWork) {
-        worksHintEl.textContent = '기본 Works에 이미 등록된 프로젝트입니다';
+      } else if (isManagedOnly) {
+        worksHintEl.textContent = Array.isArray(draftSlots._works)
+          ? 'Works 관리에 이미 등록된 프로젝트입니다'
+          : '기본 Works에 이미 등록된 프로젝트입니다';
         worksHintEl.hidden = false;
-      } else if (cfg.showInWorks && (!String(cfg.name || '').trim() || !String(cfg.href || '').trim())) {
+      } else if (cfg.showInWorks && (!String(cfg.name || '').trim() || !sanitizeWorkHref(cfg.href))) {
         worksHintEl.textContent = '이름표와 링크 URL을 입력하면 Works 카드에 나타납니다';
         worksHintEl.hidden = false;
       } else {
@@ -2508,9 +2520,15 @@
         textUndoField = keyTag;
       }
       textUndoStamp = now;
+      const prevHref = draftSlots[selectedKey].href;
       draftSlots[selectedKey][field] = el.value;
       dirty = true;
-      if (field === 'name') scheduleApplyDraftSlots();
+      if (draftSlots[selectedKey].showInWorks && (field === 'name' || field === 'href' || field === 'category' || field === 'desc' || field === 'story' || field === 'note')) {
+        syncSlotWorkToMaster(draftSlots, selectedKey, prevHref);
+        scheduleApplyDraftSlots();
+      } else if (field === 'name') {
+        scheduleApplyDraftSlots();
+      }
       if (field === 'name' || field === 'href') updateWorksHintState();
     });
   }
@@ -2539,8 +2557,10 @@
     inWorksInput.addEventListener('change', () => {
       if (!draftSlots || !draftSlots[selectedKey]) return;
       pushDecorHistory();
+      const prevHref = draftSlots[selectedKey].href;
       if (inWorksInput.checked) draftSlots[selectedKey].showInWorks = true;
       else delete draftSlots[selectedKey].showInWorks;
+      syncSlotWorkToMaster(draftSlots, selectedKey, prevHref);
       dirty = true;
       desk.applySlots(draftSlots);
       renderSelectedProps();
@@ -2627,6 +2647,7 @@
       saveBtn.textContent = '저장 중...';
       setHudStatus('책장 배치를 저장하는 중...');
       try {
+        if (Array.isArray(draftSlots._works)) syncAllSlotWorksToMaster(draftSlots);
         await auth.sbFetch('rpc/studio_save_shelf', {
           method: 'POST',
           body: JSON.stringify({ p_slots: buildCompactSavePayload(draftSlots) })
@@ -3413,28 +3434,193 @@
     if (hubDiscardBtn) hubDiscardBtn.hidden = !hubDirty;
   }
 
+  /* ── 공용 Works(_works) ↔ 슬롯(showInWorks) 동기화 헬퍼 ──────────────── */
+  function normWorkHref(h) {
+    if (desk && desk.normHref) return desk.normHref(h);
+    const raw = String(h || '').trim().toLowerCase();
+    if (!raw) return '';
+    return raw
+      .replace(/^https?:\/\/lakp44\.github\.io(?=\/|$)/, '')
+      .replace(/\/+$/, '');
+  }
+
+  function sanitizeWorkHref(raw) {
+    if (desk && desk.sanitizeHref) return desk.sanitizeHref(raw);
+    const s = String(raw || '').trim().slice(0, 300);
+    if (!s || /[\x00-\x1f\x7f]/.test(s)) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^\/(?!\/)/.test(s)) return s;
+    return '';
+  }
+
+  function makeUniqueWorkId(worksList, preferred) {
+    const used = new Set((worksList || []).map(w => w && w.id).filter(Boolean));
+    let id = preferred && !String(preferred).startsWith('slot-')
+      ? String(preferred).trim().slice(0, 40)
+      : `wk-${Date.now().toString(36)}`;
+    while (!id || used.has(id)) {
+      id = `wk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+    }
+    return id;
+  }
+
+  function findWorkIndexForSlot(worksList, cfg, prevHref) {
+    if (!Array.isArray(worksList) || !cfg) return -1;
+    const cid = String(cfg.id || '').trim();
+    if (cid && !cid.startsWith('slot-')) {
+      const byId = worksList.findIndex(w => w && w.id === cid);
+      if (byId >= 0) return byId;
+    }
+    const prevNorm = normWorkHref(prevHref);
+    if (prevNorm) {
+      const byPrev = worksList.findIndex(w => w && normWorkHref(w.href) === prevNorm);
+      if (byPrev >= 0) return byPrev;
+    }
+    const curNorm = normWorkHref(cfg.href);
+    if (curNorm) {
+      const byHref = worksList.findIndex(w => w && normWorkHref(w.href) === curNorm);
+      if (byHref >= 0) return byHref;
+    }
+    return -1;
+  }
+
+  function isManagedOnlyWorkSlot(slotsObj, cfg) {
+    if (!cfg || cfg.showInWorks) return false;
+    if (slotsObj && Array.isArray(slotsObj._works)) {
+      return findWorkIndexForSlot(slotsObj._works, cfg) >= 0;
+    }
+    return Boolean(desk && desk.isStaticWorkSlot && desk.isStaticWorkSlot(cfg));
+  }
+
+  function syncSlotWorkToMaster(slotsObj, slotKey, prevHref) {
+    if (!slotsObj || !slotKey) return;
+    const cfg = slotsObj[slotKey];
+    if (!cfg) return;
+    const hasManaged = Array.isArray(slotsObj._works);
+    const prevNorm = normWorkHref(prevHref);
+    const curNorm = normWorkHref(cfg.href);
+
+    if (!cfg.showInWorks) {
+      const targetId = cfg.id && !String(cfg.id).startsWith('slot-') ? cfg.id : '';
+      const targetNorm = prevNorm || curNorm;
+      if (hasManaged) {
+        const idx = findWorkIndexForSlot(slotsObj._works, cfg, prevHref);
+        if (idx >= 0) slotsObj._works.splice(idx, 1);
+      }
+      for (const { key } of getAllSlotEntries(slotsObj)) {
+        if (key === slotKey) continue;
+        const other = slotsObj[key];
+        if (!other || !other.showInWorks) continue;
+        const sameId = Boolean(targetId && other.id === targetId);
+        const sameHref = Boolean(targetNorm && normWorkHref(other.href) === targetNorm);
+        if (sameId || sameHref) delete other.showInWorks;
+      }
+      return;
+    }
+
+    if (!hasManaged) return;
+
+    const works = slotsObj._works;
+    const idx = findWorkIndexForSlot(works, cfg, prevHref);
+    const existing = idx >= 0 ? works[idx] : null;
+    const name = String(cfg.name || '').trim().slice(0, 40);
+    const validHref = sanitizeWorkHref(cfg.href);
+
+    if (existing) {
+      if (!existing.id || String(existing.id).startsWith('slot-')) {
+        existing.id = makeUniqueWorkId(works, '');
+      }
+      const clashIdx = validHref
+        ? works.findIndex((w, i) => i !== idx && w && normWorkHref(w.href) === normWorkHref(validHref))
+        : -1;
+      if (clashIdx < 0) {
+        existing.name = name;
+        existing.href = validHref;
+        existing.category = String(cfg.category || '').trim().slice(0, 28) || existing.category || 'Project';
+        existing.desc = (String(cfg.desc || '').trim() || String(cfg.note || '').trim()).slice(0, 160);
+        existing.story = String(cfg.story || '').trim().slice(0, 140);
+      }
+      cfg.id = existing.id;
+    } else if (name && validHref && works.length < MAX_WORKS) {
+      const id = makeUniqueWorkId(works, cfg.id);
+      works.push({
+        id,
+        name,
+        href: validHref,
+        category: String(cfg.category || '').trim().slice(0, 28) || 'Project',
+        desc: (String(cfg.desc || '').trim() || String(cfg.note || '').trim()).slice(0, 160),
+        story: String(cfg.story || '').trim().slice(0, 140),
+        cta: ''
+      });
+      cfg.id = id;
+    }
+  }
+
+  function syncAllSlotWorksToMaster(slotsObj) {
+    if (!slotsObj || !Array.isArray(slotsObj._works)) return;
+    slotsObj._works = slotsObj._works.filter(w =>
+      w && String(w.name || '').trim() && sanitizeWorkHref(w.href)
+    );
+    const seen = new Set(slotsObj._works.map(w => normWorkHref(w.href)).filter(Boolean));
+    for (const { key } of getAllSlotEntries(slotsObj)) {
+      const s = slotsObj[key];
+      if (!s || !s.showInWorks) continue;
+      const name = String(s.name || '').trim().slice(0, 40);
+      const href = sanitizeWorkHref(s.href);
+      const nh = normWorkHref(href);
+      if (!name || !href || !nh || seen.has(nh)) continue;
+      if (slotsObj._works.length >= MAX_WORKS) break;
+      const id = makeUniqueWorkId(slotsObj._works, s.id);
+      slotsObj._works.push({
+        id,
+        name,
+        href,
+        category: String(s.category || '').trim().slice(0, 28) || 'Project',
+        desc: (String(s.desc || '').trim() || String(s.note || '').trim()).slice(0, 160),
+        story: String(s.story || '').trim().slice(0, 140),
+        cta: ''
+      });
+      s.id = id;
+      seen.add(nh);
+    }
+  }
+
+  function getEffectiveWorksList(slotsObj) {
+    if (!slotsObj) return [];
+    const base = Array.isArray(slotsObj._works)
+      ? slotsObj._works
+          .filter(w => w && String(w.name || '').trim() && sanitizeWorkHref(w.href))
+          .map(w => ({ ...w }))
+      : (desk.getDefaultWorks ? desk.getDefaultWorks() : []);
+    const seen = new Set(base.map(w => normWorkHref(w.href)).filter(Boolean));
+    for (const { key } of getAllSlotEntries(slotsObj)) {
+      const s = slotsObj[key];
+      if (!s || !s.showInWorks) continue;
+      const name = String(s.name || '').trim().slice(0, 40);
+      const href = sanitizeWorkHref(s.href);
+      const nh = normWorkHref(href);
+      if (!name || !href || !nh || seen.has(nh)) continue;
+      if (base.length >= MAX_WORKS) break;
+      seen.add(nh);
+      base.push({
+        id: makeUniqueWorkId(base, s.id),
+        name,
+        href,
+        category: String(s.category || '').trim().slice(0, 28) || 'Project',
+        desc: (String(s.desc || '').trim() || String(s.note || '').trim()).slice(0, 160),
+        story: String(s.story || '').trim().slice(0, 140),
+        cta: ''
+      });
+    }
+    return base;
+  }
+
   function ensureHubWorksList() {
     if (!hubDraftSlots) return [];
     if (!Array.isArray(hubDraftSlots._works)) {
-      const seeded = desk.getDefaultWorks ? desk.getDefaultWorks() : [];
-      const seen = new Set(seeded.map(w => String(w.href || '').trim().replace(/\/+$/, '').toLowerCase()));
-      for (const { key } of getAllSlotEntries(hubDraftSlots)) {
-        const s = hubDraftSlots[key];
-        if (!s || !s.showInWorks || !s.name || !s.href) continue;
-        const nh = String(s.href).trim().replace(/\/+$/, '').toLowerCase();
-        if (seen.has(nh)) continue;
-        seen.add(nh);
-        seeded.push({
-          id: s.id || `wk-${key}`,
-          name: s.name,
-          href: s.href,
-          category: s.category || 'Project',
-          desc: s.desc || s.note || '',
-          story: s.story || '',
-          cta: ''
-        });
-      }
-      hubDraftSlots._works = seeded;
+      hubDraftSlots._works = getEffectiveWorksList(hubDraftSlots);
+    } else {
+      syncAllSlotWorksToMaster(hubDraftSlots);
     }
     return hubDraftSlots._works;
   }
@@ -3451,9 +3637,7 @@
     }
     const pcPages = desk.getPageCount(hubDraftSlots, 'pc');
     const mobPages = desk.getPageCount(hubDraftSlots, 'mobile');
-    const worksCnt = Array.isArray(hubDraftSlots._works)
-      ? hubDraftSlots._works.length
-      : (desk.getDefaultWorks ? desk.getDefaultWorks().length : 0);
+    const worksCnt = getEffectiveWorksList(hubDraftSlots).length;
     const booksCnt = ensureMasterBooks(hubDraftSlots).length;
 
     hubDecorStatsEl.innerHTML = '';
@@ -3602,6 +3786,15 @@
       delBtn.addEventListener('click', () => {
         if (!confirm(`'${w.name}'을(를) Works 목록에서 삭제할까요?`)) return;
         works.splice(idx, 1);
+        const remId = w.id ? String(w.id) : '';
+        const remNorm = normWorkHref(w.href);
+        for (const { key } of getAllSlotEntries(hubDraftSlots)) {
+          const s = hubDraftSlots[key];
+          if (!s || !s.showInWorks) continue;
+          const sameId = Boolean(remId && s.id === remId);
+          const sameHref = Boolean(remNorm && normWorkHref(s.href) === remNorm);
+          if (sameId || sameHref) delete s.showInWorks;
+        }
         if (editingWorkIdx === idx) resetHubWorkForm();
         else if (editingWorkIdx > idx) editingWorkIdx--;
         hubDirty = true;
@@ -3837,9 +4030,7 @@
     resetHubWorkForm();
     resetHubBookForm();
 
-    const worksCnt = Array.isArray(hubDraftSlots._works)
-      ? hubDraftSlots._works.length
-      : (desk.getDefaultWorks ? desk.getDefaultWorks().length : 0);
+    const worksCnt = getEffectiveWorksList(hubDraftSlots).length;
     if (hubWorksCountEl) hubWorksCountEl.textContent = String(worksCnt);
     if (hubBooksCountEl) hubBooksCountEl.textContent = String(ensureMasterBooks(hubDraftSlots).length);
 
@@ -3878,6 +4069,7 @@
     setHubStatus('변경 내용을 저장하는 중...');
     try {
       syncMasterBooksToSlots(hubDraftSlots);
+      if (Array.isArray(hubDraftSlots._works)) syncAllSlotWorksToMaster(hubDraftSlots);
       await auth.sbFetch('rpc/studio_save_shelf', {
         method: 'POST',
         body: JSON.stringify({ p_slots: buildCompactSavePayload(hubDraftSlots) })
@@ -3950,9 +4142,10 @@
     hubWorkForm.addEventListener('submit', e => {
       e.preventDefault();
       const name = hubWorkName ? hubWorkName.value.trim() : '';
-      const href = hubWorkHref ? hubWorkHref.value.trim() : '';
+      const rawHref = hubWorkHref ? hubWorkHref.value.trim() : '';
+      const href = sanitizeWorkHref(rawHref);
       if (!name) { if (hubWorkName) hubWorkName.focus(); return; }
-      if (!href || !/^(https?:\/\/|\/)/i.test(href)) {
+      if (!href) {
         setHubStatus('링크 URL은 /경로 또는 https://... 형식으로 입력해 주세요.', true);
         if (hubWorkHref) hubWorkHref.focus();
         return;
@@ -3962,11 +4155,11 @@
         alert(`Works는 최대 ${MAX_WORKS}개까지 등록할 수 있습니다.`);
         return;
       }
+      const prevWork = (editingWorkIdx >= 0 && editingWorkIdx < works.length) ? works[editingWorkIdx] : null;
       const entry = {
-        id: (editingWorkIdx >= 0 && works[editingWorkIdx] && works[editingWorkIdx].id)
-          || `wk-${Date.now().toString(36)}`,
+        id: (prevWork && prevWork.id) || makeUniqueWorkId(works, ''),
         name: name.slice(0, 40),
-        href: href.slice(0, 300),
+        href,
         category: (hubWorkCategory ? hubWorkCategory.value.trim().slice(0, 28) : '') || 'Project',
         desc: hubWorkDesc ? hubWorkDesc.value.trim().slice(0, 160) : '',
         story: hubWorkStory ? hubWorkStory.value.trim().slice(0, 140) : '',
@@ -3974,6 +4167,25 @@
       };
       if (editingWorkIdx >= 0 && editingWorkIdx < works.length) {
         works[editingWorkIdx] = entry;
+        if (prevWork) {
+          const prevId = prevWork.id ? String(prevWork.id) : '';
+          const prevNorm = normWorkHref(prevWork.href);
+          for (const { key } of getAllSlotEntries(hubDraftSlots)) {
+            const s = hubDraftSlots[key];
+            if (!s || !s.showInWorks) continue;
+            const sameId = Boolean(prevId && s.id === prevId);
+            const sameHref = Boolean(prevNorm && normWorkHref(s.href) === prevNorm);
+            if (!sameId && !sameHref) continue;
+            s.id = entry.id;
+            s.href = entry.href;
+            s.category = entry.category;
+            s.desc = entry.desc.slice(0, 140);
+            s.story = entry.story.slice(0, 140);
+            if (!s.name || s.name === prevWork.name || s.name === String(prevWork.name || '').slice(0, 28)) {
+              s.name = entry.name.slice(0, 28);
+            }
+          }
+        }
       } else {
         works.push(entry);
       }

@@ -4607,6 +4607,8 @@
       return next;
     },
     isStaticWorkSlot,
+    normHref,
+    sanitizeHref,
     getWorkCategories,
     getDefaultWorks,
     getOwnerPostit,
